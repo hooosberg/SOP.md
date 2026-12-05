@@ -207,6 +207,18 @@ python3 scripts/sop_cli.py graph examples/multi-project-network/sop-workspace.ya
 python3 scripts/sop_cli.py sanitize .
 ```
 
+### Drop-In GitHub Action (`action.yml`)
+
+Validate contracts, DAG acyclicity, and secret-leak sanitization automatically on every pull request:
+
+```yaml
+- uses: hooosberg/SOP.md@main
+  with:
+    path: "."
+    workspace: "sop-workspace.yaml" # optional
+    sanitize: "true"
+```
+
 ### Reference Blueprints (`examples/`)
 - [`examples/multi-project-network/`](./examples/multi-project-network/) — Cross-domain Procedural Memory Graph with shared nodes, `bind:`, `@mounts`, `run.yaml`, and `trails.log`.
 - [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) — Deterministic three-way ledger reconciliation and controller sign-off.

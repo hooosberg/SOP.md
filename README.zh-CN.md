@@ -164,6 +164,18 @@ python3 scripts/sop_cli.py graph examples/multi-project-network/sop-workspace.ya
 python3 scripts/sop_cli.py sanitize .
 ```
 
+### 一行接入 GitHub Actions CI（`action.yml`）
+
+在任意仓库的 PR 流水线中零依赖自动运行契约校验、图谱体检与隐私脱敏扫描：
+
+```yaml
+- uses: hooosberg/SOP.md@main
+  with:
+    path: "."
+    workspace: "sop-workspace.yaml" # 可选
+    sanitize: "true"
+```
+
 ### 跨领域参考范例（`examples/`）
 - [`examples/multi-project-network/`](./examples/multi-project-network/) — 跨领域多项目程序性记忆网络（含共享节点、`bind:`、`@mounts`、`run.yaml` 与 `trails.log`）。
 - [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) — 确定性三方财务对账与财务负责人终审门控。

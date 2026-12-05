@@ -1,0 +1,38 @@
+name: "SOP.md Validator & Sanitizer"
+description: "Validate SOP.md contracts, Procedural Memory Graphs (sop-workspace.yaml), and scan for credential/path leaks with zero dependencies."
+author: "hooosberg"
+
+branding:
+  icon: "check-circle"
+  color: "gray-dark"
+
+inputs:
+  path:
+    description: "Directory containing SOP.md / *.sop.md files to validate and sanitize."
+    required: false
+    default: "."
+  workspace:
+    description: "Optional path to sop-workspace.yaml for DAG cycle, bind-contract, mount, and env-SSOT validation."
+    required: false
+    default: ""
+  sanitize:
+    description: "Run privacy and secret leak sanitization scan ('true' or 'false')."
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Validate SOP.md contracts
+      shell: bash
+      run: python3 "${{ github.action_path }}/scripts/sop_cli.py" validate "${{ inputs.path }}"
+
+    - name: Validate Procedural Memory Graph
+      if: ${{ inputs.workspace != '' }}
+      shell: bash
+      run: python3 "${{ github.action_path }}/scripts/sop_cli.py" validate-graph "${{ inputs.workspace }}"
+
+    - name: Run privacy & leak sanitization scan
+      if: ${{ inputs.sanitize == 'true' }}
+      shell: bash
+      run: python3 "${{ github.action_path }}/scripts/sop_cli.py" sanitize "${{ inputs.path }}"
