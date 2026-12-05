@@ -1,5 +1,5 @@
 ---
-sop_version: "0.2"
+sop_version: "0.3"
 id: shared-change-digest
 kind: sub
 title: Structured Run Digest & Field Notes Backpropagation

@@ -1,23 +1,28 @@
 ---
 name: sop-runner
-description: Execute, resume, and evolve stateful information-flow procedures and multi-project Procedural Memory Graphs written in the SOP.md format. Use whenever the user asks to run an SOP pipeline, resume an unfinished run.yaml batch, structure local operational workflows, or backpropagate lessons into shared Sub-SOP Field Notes.
+description: Execute, resume, and evolve stateful information-flow procedures, multi-project Procedural Memory Graphs, and stigmergic trail logs written in the SOP.md v0.3 format. Use whenever the user asks to run an SOP pipeline, resume an unfinished run.yaml batch, check live routing trails, or backpropagate lessons into shared Sub-SOP Field Notes.
 license: Apache-2.0
 compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, Codex, Antigravity, Cursor, WorkBuddy) in code, local-file, CLI, database, or GUI environments.
 ---
 
-# `SOP.md` Procedural Memory Graph Runner & Living Wiki Maintainer
+# `SOP.md` v0.3 Procedural Memory Graph & Stigmergy Runner
 
-## 1. Sparse Activation First (Workspace Mode)
+## 1. Sparse Activation & Trail Smelling First (Workspace Mode)
 
 1. **Check for `sop-workspace.yaml` Before Scanning Folders**:
-   - If a workspace contains `sop-workspace.yaml`, read it FIRST instead of recursively scanning unrelated project directories or sprawling historical diaries.
+   - If a workspace contains `sop-workspace.yaml`, read it FIRST (respecting any `extends:` parent hubs) instead of recursively scanning unrelated project directories or sprawling historical diaries.
    - Read runtime constants from `env:` (Single Source of Truth) and expand physical asset paths via `mounts:` (`@alias/...`).
    - Match the operator's intent against `masters:` (`triggers` / `title`), then load ONLY the matched Master SOP, its required `sop://` shared units (respecting any `bind:` slot mappings), and the specific local unit(s) needed.
-2. **Auto-Resume Unfinished Episodic State (`run.yaml`)**:
+2. **Smell Stigmergic Trails (`trails.log`) Before Routing**:
+   - Check `trails.log` (workspace + any inherited parent `trails.log` via `extends:`) or run `sop_cli.py smell` / `activate`:
+     - Prioritize high-strength **`+`** active trails.
+     - Skip targets under active **`~`** refractory cooldown (`until:YYYY-MM-DD`).
+     - **NEVER auto-route** to **`x`** hard-inhibited targets (Negative Procedural Memory); if an `x` trail is older than 150 days, ask the human whether to re-verify.
+     - Treat **`!`** transient blips as informational only (zero penalty) and flag long-unwalked faded paths ("regrown grass") for lightweight confirmation.
+3. **Auto-Resume Unfinished Episodic State (`run.yaml`)**:
    - Inspect `runs/*/run.yaml` for unfinished records (`status` in `running`, `blocked`, `awaiting_signoff`) matching the active Master SOP.
    - Resume from the exact unfinished `stage` and `blockers` without re-running already committed units.
-   - When starting a fresh batch, initialize `runs/<YYYY-MM-DD_slug>/run.yaml` from the Master SOP contract.
-3. **Standalone Procedure Mode**:
+4. **Standalone Procedure Mode (Level 0)**:
    - If no `sop-workspace.yaml` exists, read `SOP.md` directly and progressively load child `units/*.sop.md` files as their `inputs` become available in `run.yaml`.
 
 ## 2. Governance Gates & Resource Concurrency
@@ -26,11 +31,14 @@ compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, Codex
   - `auto`: Transition automatically once verification assertions pass.
   - `checkpoint`: Persist verification evidence in `run.yaml` before advancing.
   - `human_signoff`: Halt cleanly in a staged state before any irreversible financial, production, legal, or external side effect, and present a concise summary for explicit human approval.
-- **Shared Resource Serialization (`resources`)**: Stateless units run concurrently. When a Sub-SOP declares `isolation: dedicated_slot` or `mutex: <lock_name>`, serialize access to that shared database, device, or interactive session accordingly.
-- **Compliance & Privacy Red Line**: Never store credentials in `env:`, `.sop.md`, or `run.yaml`, and never bypass authentication, CAPTCHAs, access controls, or verification boundaries.
+- **Shared Resource Serialization (`resources`)**: Stateless units run concurrently. When a Sub-SOP declares `isolation: dedicated_slot` or `mutex: <lock_name>`, serialize access accordingly.
+- **Compliance & Privacy Red Line**: Never store credentials in `env:`, `.sop.md`, `trails.log`, or `run.yaml`, and never bypass authentication, CAPTCHAs, access controls, or verification boundaries.
 
-## 3. Living Memory Backpropagation & Consolidation
+## 3. Lazy Footprint Logging & Living Memory Backpropagation
 
-- When an operator walks through a procedure manually and asks to capture it, generate modular `master` / `sub` SOP files with explicit `inputs` -> `outputs` contracts (and register reusable cross-project checks under `registry:` in `sop-workspace.yaml`).
-- When a run uncovers a durable edge case, backpropagate a concise 1–3 line pattern-level entry tagged `[verified: YYYY-MM]` into the responsible Sub-SOP's `Field Notes`—never leak personal paths (`/Users/<username>/`), secrets, or one-off log dumps.
-- Keep each unit's `Field Notes` at or below 12 entries; consolidate overlapping rules or archive obsolete notes when the cap is reached.
+- **Drop 1-Line Stigmergic Footprints (Never Mutate Static Station YAML for Weights)**:
+  - Keep station `.sop.md` files clean and static. Whenever a real run yields a notable outcome, append ONE line to `trails.log` (directly or via `sop_cli.py trail`):
+    `YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise reason>`
+  - Never record `x` (hard inhibit) unilaterally on a single transient network blip; use `!` for transient timeouts and obtain `human_signoff` before permanently inhibiting a shared node.
+- **Durable Qualitative Lessons (`Field Notes`)**:
+  - When a run uncovers a durable structural edge case, backpropagate a concise 1–3 line pattern-level entry tagged `[verified: YYYY-MM]` into the responsible Sub-SOP's `Field Notes` (soft cap `<= 12` entries; never leak personal paths or secrets).

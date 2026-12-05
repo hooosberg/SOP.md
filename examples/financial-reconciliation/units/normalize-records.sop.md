@@ -1,5 +1,5 @@
 ---
-sop_version: "0.2"
+sop_version: "0.3"
 id: normalize-records
 kind: sub
 title: "Statement & Invoice Schema Normalization Unit"

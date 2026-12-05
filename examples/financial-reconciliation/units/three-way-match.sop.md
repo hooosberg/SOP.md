@@ -1,5 +1,5 @@
 ---
-sop_version: "0.2"
+sop_version: "0.3"
 id: three-way-match
 kind: sub
 title: "Decimal Three-Way Matching & Exception Staging Unit"

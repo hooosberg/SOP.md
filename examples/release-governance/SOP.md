@@ -1,5 +1,5 @@
 ---
-sop_version: "0.2"
+sop_version: "0.3"
 id: release-governance
 kind: master
 title: "Production Software Release & Rollback Governance Flow"

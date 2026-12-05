@@ -1,19 +1,19 @@
-# SOP.md (v0.2)
+# SOP.md (v0.3)
 
-> A domain-agnostic, plain-text open specification for stateful information flows, loosely coupled procedures, and Procedural Memory Graphs across AI agents.
+> A domain-agnostic, plain-text open specification for stateful information flows, Procedural Memory Graphs, and stigmergic trail routing across AI agents.
 
 ## Core Thesis
 - `MCP` connects external tools and interfaces (Interface).
 - `SKILL.md` encapsulates stateless atomic capabilities (Node / Action).
-- `SOP.md` structures stateful information flows, governance gates (`auto`, `checkpoint`, `human_signoff`), episodic state (`run.yaml`), and many-to-many shared Procedural Memory Graphs (`sop-workspace.yaml` + `Field Notes` backpropagation).
+- `SOP.md` combines a **Hard Skeleton** (stateful `inputs -> gate -> outputs` contracts, `human_signoff` locks, `run.yaml` auto-resume, `sop-workspace.yaml` with `extends:`) with a **Stigmergic Trail Layer** (append-only 5-symbol `trails.log` with read-time half-life evaporation for Positive Trails, Mild Friction, Inhibitory Negative Memory, Refractory Cooldowns, and Transient Incidents).
 
 ## Key Files
-- [README.md](./README.md): English overview, Procedural Memory Graph architecture, A/B benchmark summary, quick start.
+- [README.md](./README.md): English overview, Procedural Memory Graph + Stigmergy architecture, dual controlled A/B benchmarks, quick start.
 - [README.zh-CN.md](./README.zh-CN.md): Simplified Chinese overview.
-- [SPEC.md](./SPEC.md): Full RFC 2119 specification (v0.2).
-- [schema/sop-frontmatter.schema.json](./schema/sop-frontmatter.schema.json): JSON Schema Draft 2020-12 for Master & Sub-SOP contracts (supports `triggers` and `use`/`bind`).
-- [schema/sop-workspace.schema.json](./schema/sop-workspace.schema.json): JSON Schema for `sop-workspace.yaml` (`env`, `mounts`, `registry`, `masters`).
+- [SPEC.md](./SPEC.md): Full RFC 2119 specification (v0.3).
+- [schema/sop-frontmatter.schema.json](./schema/sop-frontmatter.schema.json): JSON Schema Draft 2020-12 for Master & Sub-SOP contracts.
+- [schema/sop-workspace.schema.json](./schema/sop-workspace.schema.json): JSON Schema for `sop-workspace.yaml` (`extends`, `env`, `mounts`, `registry`, `trails_file`, `masters`).
 - [skills/sop-runner/SKILL.md](./skills/sop-runner/SKILL.md): Drop-in `agentskills.io`-compatible agent skill.
-- [scripts/sop_cli.py](./scripts/sop_cli.py): Zero-dependency Python 3 stdlib CLI (`validate`, `validate-graph`, `activate`, `impact`, `graph`, `backprop`, `sanitize`, `init-run`).
-- [examples/multi-project-network/sop-workspace.yaml](./examples/multi-project-network/sop-workspace.yaml): Cross-domain Procedural Memory Graph blueprint.
+- [scripts/sop_cli.py](./scripts/sop_cli.py): Zero-dependency Python 3 stdlib CLI (`validate`, `validate-graph`, `activate`, `trail`, `smell`, `impact`, `graph`, `backprop`, `sanitize`, `init-run`).
+- [examples/multi-project-network/sop-workspace.yaml](./examples/multi-project-network/sop-workspace.yaml): Cross-domain Procedural Memory Graph & Stigmergy blueprint.
 - [SAFETY_AND_COMPLIANCE.md](./SAFETY_AND_COMPLIANCE.md): Governance, privacy, and anti-abuse charter.

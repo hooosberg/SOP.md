@@ -1,5 +1,5 @@
 ---
-sop_version: "0.2"
+sop_version: "0.3"
 id: stage-endpoint
 kind: sub
 title: "Isolated Endpoint Draft Staging Unit"

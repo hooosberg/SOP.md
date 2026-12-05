@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-sop_cli.py — Domain-agnostic validator, sanitizer & Procedural Memory Graph CLI for SOP.md (v0.2).
+sop_cli.py — Domain-agnostic validator, sanitizer, Procedural Memory Graph & Stigmergy Trail CLI for SOP.md (v0.3).
 
 Requires ONLY Python 3.8+ standard library (zero external dependencies).
 
 Commands:
   python3 scripts/sop_cli.py validate <path>
   python3 scripts/sop_cli.py validate-graph <sop-workspace.yaml>
-  python3 scripts/sop_cli.py activate <sop-workspace.yaml> --query "<intent>" [--unit <filter>]
+  python3 scripts/sop_cli.py activate <sop-workspace.yaml> --query "<intent>" [--unit <filter>] [--today YYYY-MM-DD]
+  python3 scripts/sop_cli.py trail <sop-workspace.yaml> <+|-|x|~|!> <target> "<note>" [--date YYYY-MM-DD]
+  python3 scripts/sop_cli.py smell <sop-workspace.yaml> [--today YYYY-MM-DD]
   python3 scripts/sop_cli.py impact <sop-workspace.yaml> <unit_ref>
   python3 scripts/sop_cli.py graph <sop-workspace.yaml>
   python3 scripts/sop_cli.py backprop <sop-workspace.yaml> <unit_ref> --title "<t>" --note "<n>"
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import math
 import re
 import sys
 from pathlib import Path
@@ -30,7 +33,8 @@ from typing import Dict, List, Optional, Set, Tuple
 RFC2119_PATTERN = re.compile(r"\b(MUST|MUST NOT|REQUIRED|SHALL|SHALL NOT|SHOULD|SHOULD NOT|MAY|NEVER)\b")
 ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VALID_GATES = {"auto", "checkpoint", "human_signoff"}
-VALID_VERSIONS = {"0.2"}
+VALID_VERSIONS = {"0.3"}
+VALID_TRAIL_SYMBOLS = {"+", "-", "x", "~", "!"}
 
 LOCAL_PATH_PATTERNS = [
     (
@@ -94,7 +98,7 @@ def parse_yaml_block(text: str) -> Dict[str, object]:
                 multiline_buf = []
             elif rest == "":
                 section = key
-                data[key] = [] if key in ("masters", "units", "blockers", "triggers", "inputs", "outputs") else {}
+                data[key] = [] if key in ("masters", "units", "blockers", "triggers", "inputs", "outputs", "extends") else {}
             elif rest.startswith("[") and rest.endswith("]"):
                 inner = rest[1:-1].strip()
                 data[key] = [x.strip().strip("\"'") for x in inner.split(",") if x.strip()] if inner else []
@@ -202,29 +206,201 @@ def find_nearest_workspace(start_path: Path) -> Optional[Path]:
     return None
 
 
-def load_workspace(ws_file: Path) -> Dict[str, object]:
-    ws_dir = ws_file.resolve().parent
-    ws = parse_yaml_block(ws_file.read_text(encoding="utf-8"))
+def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None) -> Dict[str, object]:
+    ws_resolved = ws_file.resolve()
+    seen = set(_seen) if _seen is not None else set()
+    if ws_resolved in seen:
+        return {"ws_dir": ws_resolved.parent, "env": {}, "mounts": {}, "registry": {}, "masters": [], "runs_dir": ws_resolved.parent / "runs", "trails_files": []}
+    seen.add(ws_resolved)
+
+    ws_dir = ws_resolved.parent
+    ws = parse_yaml_block(ws_resolved.read_text(encoding="utf-8"))
+
+    env: Dict[str, str] = {}
+    mounts: Dict[str, Path] = {}
+    registry: Dict[str, Path] = {}
+    trails_files: List[Path] = []
+
+    raw_extends = ws.get("extends") if isinstance(ws.get("extends"), list) else []
+    for ext in raw_extends:
+        parent_ws = (ws_dir / str(ext)).resolve()
+        if parent_ws.exists():
+            pctx = load_workspace(parent_ws, seen)
+            env.update(pctx["env"])  # type: ignore[arg-type]
+            mounts.update(pctx["mounts"])  # type: ignore[arg-type]
+            registry.update(pctx["registry"])  # type: ignore[arg-type]
+            for tf in pctx["trails_files"]:  # type: ignore[union-attr]
+                if tf not in trails_files:
+                    trails_files.append(tf)
+
     raw_mounts = ws.get("mounts") if isinstance(ws.get("mounts"), dict) else {}
     raw_reg = ws.get("registry") if isinstance(ws.get("registry"), dict) else {}
     raw_masters = ws.get("masters") if isinstance(ws.get("masters"), list) else []
     raw_env = ws.get("env") if isinstance(ws.get("env"), dict) else {}
 
-    mounts = {str(k): (ws_dir / str(v)).resolve() for k, v in raw_mounts.items()}
-    registry = {
+    env.update({str(k): str(v) for k, v in raw_env.items()})
+    mounts.update({str(k): (ws_dir / str(v)).resolve() for k, v in raw_mounts.items()})
+    registry.update({
         (str(k) if str(k).startswith("sop://") else f"sop://{k}"): (ws_dir / str(v)).resolve()
         for k, v in raw_reg.items()
-    }
+    })
     masters = [(ws_dir / str(m)).resolve() for m in raw_masters]
     runs_dir = (ws_dir / str(ws.get("runs_dir", "runs"))).resolve()
+    local_trails = (ws_dir / str(ws.get("trails_file", "trails.log"))).resolve()
+    if local_trails not in trails_files:
+        trails_files.append(local_trails)
+
     return {
         "ws_dir": ws_dir,
-        "env": {str(k): str(v) for k, v in raw_env.items()},
+        "env": env,
         "mounts": mounts,
         "registry": registry,
         "masters": masters,
         "runs_dir": runs_dir,
+        "trails_file": local_trails,
+        "trails_files": trails_files,
     }
+
+
+def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[Tuple[str, float, str, str]]]:
+    """Compute read-time half-life evaporated stigmergic trail strength across workspace + inherited trails.log."""
+    state: Dict[str, Dict[str, object]] = {}
+    for tf in trails_files:
+        if not tf.exists():
+            continue
+        for raw in tf.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = [p.strip() for p in line.split("|", 3)]
+            if len(parts) < 4:
+                continue
+            d_str, sym, target, note = parts
+            if sym not in VALID_TRAIL_SYMBOLS:
+                continue
+            try:
+                ev_date = dt.date.fromisoformat(d_str)
+            except ValueError:
+                continue
+            age = max(0, (today - ev_date).days)
+            info = state.setdefault(
+                target,
+                {"score": 0.0, "last_pos": None, "last_neg": None, "hard_inhibit_date": None, "cooldown_until": None, "notes": []},
+            )
+            info["notes"].append(f"[{d_str} {sym}] {note}")  # type: ignore[union-attr]
+            if sym == "+":
+                info["score"] = float(info["score"]) + 1.0 * math.pow(2.0, -age / 30.0)  # type: ignore[arg-type]
+                info["last_pos"] = ev_date
+            elif sym == "-":
+                info["score"] = float(info["score"]) - 0.6 * math.pow(2.0, -age / 45.0)  # type: ignore[arg-type]
+                info["last_neg"] = ev_date
+            elif sym == "x":
+                info["score"] = float(info["score"]) - 2.5 * math.pow(2.0, -age / 150.0)  # type: ignore[arg-type]
+                info["hard_inhibit_date"] = ev_date
+            elif sym == "~":
+                m = re.search(r"until:(\d{4}-\d{2}-\d{2})", note)
+                if m:
+                    cd = dt.date.fromisoformat(m.group(1))
+                    cur_cd = info["cooldown_until"]
+                    if cur_cd is None or cd > cur_cd:  # type: ignore[operator]
+                        info["cooldown_until"] = cd
+            elif sym == "!":
+                pass  # Transient incident: zero weight penalty
+
+    active: List[Tuple[str, float, str, str]] = []
+    cooling: List[Tuple[str, float, str, str]] = []
+    inhibited: List[Tuple[str, float, str, str]] = []
+    regrown: List[Tuple[str, float, str, str]] = []
+
+    for target, info in state.items():
+        score = round(float(info["score"]), 3)  # type: ignore[arg-type]
+        cd: Optional[dt.date] = info["cooldown_until"]  # type: ignore[assignment]
+        inh_d: Optional[dt.date] = info["hard_inhibit_date"]  # type: ignore[assignment]
+        last_pos: Optional[dt.date] = info["last_pos"]  # type: ignore[assignment]
+        last_neg: Optional[dt.date] = info["last_neg"]  # type: ignore[assignment]
+        notes: List[str] = info["notes"]  # type: ignore[assignment]
+        latest = notes[-1] if notes else ""
+
+        if cd and today <= cd:
+            cooling.append((target, score, f"cooldown until {cd}", latest))
+        elif inh_d is not None and (last_pos is None or inh_d >= last_pos):
+            age = (today - inh_d).days
+            tag = f"OLD INHIBIT ({age}d ago) — still pruned, ask human if re-check needed" if age >= 150 else f"HARD INHIBITED ({age}d ago)"
+            inhibited.append((target, score, tag, latest))
+        elif score <= -0.15:
+            inhibited.append((target, score, "recent negative friction", latest))
+        elif abs(score) < 0.15 and ((last_pos and (today - last_pos).days >= 90) or (last_neg and (today - last_neg).days >= 90)):
+            ref_d = last_pos or last_neg
+            age = (today - ref_d).days if ref_d else 0
+            regrown.append((target, score, f"grass regrown (unwalked {age}d)", latest))
+        else:
+            active.append((target, score, "active trail", latest))
+
+    active.sort(key=lambda x: x[1], reverse=True)
+    return {"active": active, "cooling": cooling, "inhibited": inhibited, "regrown": regrown}
+
+
+def print_trails_summary(summary: Dict[str, List[Tuple[str, float, str, str]]], indent: str = "   ") -> None:
+    if summary["active"]:
+        print(f"{indent}[ACTIVE]")
+        for t, sc, tag, note in summary["active"]:
+            print(f"{indent}  - {t:20s} | strength={sc:+.3f} | {tag} | {note}")
+    if summary["cooling"]:
+        print(f"{indent}[COOLDOWN]")
+        for t, sc, tag, note in summary["cooling"]:
+            print(f"{indent}  - {t:20s} | base={sc:+.3f}     | {tag} | {note}")
+    if summary["inhibited"]:
+        print(f"{indent}[INHIBITED — DO NOT ROUTE]")
+        for t, sc, tag, note in summary["inhibited"]:
+            print(f"{indent}  - {t:20s} | strength={sc:+.3f} | {tag} | {note}")
+    if summary["regrown"]:
+        print(f"{indent}[REGROWN GRASS — FADED]")
+        for t, sc, tag, note in summary["regrown"]:
+            print(f"{indent}  - {t:20s} | strength={sc:+.3f} | {tag} | {note}")
+
+
+def cmd_trail(ws_file_str: str, symbol: str, target: str, note: str, date_str: Optional[str]) -> int:
+    if symbol not in VALID_TRAIL_SYMBOLS:
+        print(f"[ERROR] Invalid trail symbol `{symbol}`. Use one of: + (positive), - (friction), x (hard inhibit), ~ (cooldown), ! (transient blip).")
+        return 1
+    ws_path = Path(ws_file_str).resolve()
+    if not ws_path.exists():
+        print(f"[ERROR] Workspace index not found: {ws_path}")
+        return 1
+    ctx = load_workspace(ws_path)
+    tf: Path = ctx["trails_file"]  # type: ignore[assignment]
+    day = date_str or dt.date.today().isoformat()
+    dt.date.fromisoformat(day)  # validate ISO date
+    clean_note = " ".join(note.splitlines()).strip()
+    line = f"{day} | {symbol} | {target.strip()} | {clean_note}\n"
+    if not tf.exists():
+        tf.write_text(
+            "# SOP.md v0.3 Append-Only Stigmergic Trail Log\n"
+            "# Format: YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise note (for ~ include until:YYYY-MM-DD)>\n",
+            encoding="utf-8",
+        )
+    with tf.open("a", encoding="utf-8") as f:
+        f.write(line)
+    print(f"Dropped trail footprint in `{tf.name}`:\n  {line.strip()}")
+    return 0
+
+
+def cmd_smell(ws_file_str: str, today_str: Optional[str]) -> int:
+    ws_path = Path(ws_file_str).resolve()
+    if not ws_path.exists():
+        print(f"[ERROR] Workspace index not found: {ws_path}")
+        return 1
+    ctx = load_workspace(ws_path)
+    today = dt.date.fromisoformat(today_str) if today_str else dt.date.today()
+    tfiles: List[Path] = ctx["trails_files"]  # type: ignore[assignment]
+    summary = evaluate_trails(tfiles, today)
+    existing = [p.name for p in tfiles if p.exists()]
+    print(f"=== SOP.md STIGMERGY SMELL REPORT (today={today}, sources={len(existing)}) ===")
+    if not any(summary.values()):
+        print("   (Untouched grass — no trail footprints recorded yet.)")
+    else:
+        print_trails_summary(summary, indent="   ")
+    return 0
 
 
 def resolve_unit_ref(ref: str, parent_sop: Path, registry: Dict[str, Path]) -> Optional[Path]:
@@ -455,7 +631,7 @@ def cmd_validate_graph(ws_file_str: str) -> int:
     return 0
 
 
-def cmd_activate(ws_file_str: str, query: str, unit_filter: Optional[str]) -> int:
+def cmd_activate(ws_file_str: str, query: str, unit_filter: Optional[str], today_str: Optional[str] = None) -> int:
     ws_path = Path(ws_file_str).resolve()
     if not ws_path.exists():
         print(f"[ERROR] Workspace index not found: {ws_path}")
@@ -467,6 +643,8 @@ def cmd_activate(ws_file_str: str, query: str, unit_filter: Optional[str]) -> in
     registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
     masters: List[Path] = ctx["masters"]  # type: ignore[assignment]
     runs_dir: Path = ctx["runs_dir"]  # type: ignore[assignment]
+    tfiles: List[Path] = ctx["trails_files"]  # type: ignore[assignment]
+    today = dt.date.fromisoformat(today_str) if today_str else dt.date.today()
 
     q = query.lower()
     best_score, best_master, best_fm = 0, None, None
@@ -546,8 +724,13 @@ def cmd_activate(ws_file_str: str, query: str, unit_filter: Optional[str]) -> in
         for n in notes:
             print(f"   [{uref}] {n}")
 
+    trails_summary = evaluate_trails(tfiles, today)
+    if any(trails_summary.values()):
+        print(f"\n4. Stigmergic Trail Routing (today={today}):")
+        print_trails_summary(trails_summary, indent="   ")
+
     reduction = (1.0 - act_bytes / total_bytes) * 100.0 if total_bytes else 0.0
-    print("\n4. Sparse Activation Footprint:")
+    print("\n5. Sparse Activation Footprint:")
     print(f"   - Activated: {len(act_paths)}/{len(all_files)} files ({act_bytes:,}/{total_bytes:,} bytes, {reduction:.1f}% filtered)")
     return 0
 
@@ -657,7 +840,7 @@ def cmd_sanitize(target_str: str, allow_domains: List[str]) -> int:
         return 1
 
     allowed = set(SAFE_EMAIL_DOMAINS) | {d.lower() for d in allow_domains}
-    text_exts = {".md", ".yaml", ".yml", ".json", ".cff", ".txt", ".py", ".sh", ".csv"}
+    text_exts = {".md", ".yaml", ".yml", ".json", ".cff", ".txt", ".py", ".sh", ".csv", ".log"}
     files = [target] if target.is_file() else sorted(target.rglob("*"))
 
     findings: List[str] = []
@@ -735,7 +918,7 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
     now_iso = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
     lines = [
-        f"# Shared State Bus (SOP.md v{fm.get('sop_version', '0.2')})",
+        f"# Shared State Bus (SOP.md v{fm.get('sop_version', '0.3')})",
         f"sop_id: {fm.get('id', 'unnamed-sop')}",
         f"run_id: {run_id}",
         "stage: 01_init",
@@ -781,7 +964,7 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="sop_cli.py",
-        description="Domain-agnostic validator, sanitizer & Procedural Memory Graph CLI for SOP.md (v0.2).",
+        description="Domain-agnostic validator, sanitizer, Procedural Memory Graph & Stigmergy CLI for SOP.md (v0.3).",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -791,10 +974,22 @@ def main() -> int:
     p_vg = sub.add_parser("validate-graph", help="Validate a sop-workspace.yaml procedural memory graph.")
     p_vg.add_argument("workspace")
 
-    p_act = sub.add_parser("activate", help="Intent-driven sparse activation & unfinished run.yaml auto-resume.")
+    p_act = sub.add_parser("activate", help="Intent-driven sparse activation, run.yaml resume & live stigmergy smell.")
     p_act.add_argument("workspace")
     p_act.add_argument("--query", required=True)
     p_act.add_argument("--unit", default=None, help="Optional filter to narrow non-shared platform/unit nodes.")
+    p_act.add_argument("--today", default=None, help="Optional YYYY-MM-DD reference date for trail decay.")
+
+    p_tr = sub.add_parser("trail", help="Append a 1-line stigmergic footprint (+/-/x/~/!) to trails.log.")
+    p_tr.add_argument("workspace")
+    p_tr.add_argument("symbol", choices=["+", "-", "x", "~", "!"])
+    p_tr.add_argument("target")
+    p_tr.add_argument("note")
+    p_tr.add_argument("--date", default=None, help="Optional YYYY-MM-DD date (default: today).")
+
+    p_sm = sub.add_parser("smell", help="Evaluate live half-life decayed stigmergic trails across workspace + extends.")
+    p_sm.add_argument("workspace")
+    p_sm.add_argument("--today", default=None, help="Optional YYYY-MM-DD date (default: today).")
 
     p_imp = sub.add_parser("impact", help="Show all Master SOPs mounting a shared unit (blast/propagation radius).")
     p_imp.add_argument("workspace")
@@ -823,7 +1018,11 @@ def main() -> int:
     if args.command == "validate-graph":
         return cmd_validate_graph(args.workspace)
     if args.command == "activate":
-        return cmd_activate(args.workspace, args.query, args.unit)
+        return cmd_activate(args.workspace, args.query, args.unit, args.today)
+    if args.command == "trail":
+        return cmd_trail(args.workspace, args.symbol, args.target, args.note, args.date)
+    if args.command == "smell":
+        return cmd_smell(args.workspace, args.today)
     if args.command == "impact":
         return cmd_impact(args.workspace, args.unit_ref)
     if args.command == "graph":

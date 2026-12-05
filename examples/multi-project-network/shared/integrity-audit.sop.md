@@ -1,5 +1,5 @@
 ---
-sop_version: "0.2"
+sop_version: "0.3"
 id: shared-integrity-audit
 kind: sub
 title: Cross-Domain Artifact Presence & Checksum Audit

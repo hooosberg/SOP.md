@@ -4,6 +4,19 @@ All notable changes to the `SOP.md` specification and reference tooling will be 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-05
+
+### Added
+- **Stigmergic Trail Layer (`trails.log` + Read-Time Half-Life Evaporation)**:
+  - Introduces an append-only 5-symbol pheromone trail format (`+` positive trail, `-` mild friction, `x` hard inhibit / Negative Procedural Memory, `~` refractory cooldown `until:YYYY-MM-DD`, `!` zero-penalty transient incident) inspired by slime-mold (*Physarum*) flow networks and ant-colony stigmergy.
+  - Eliminates manual float tuning and multi-file YAML churn: in a controlled 6-agent, 6-month amnesiac relay A/B benchmark vs. static YAML weights, stigmergic trails reduced output tokens by **48.3%**, file writes by **72.2%**, write churn by **76.9%**, and kept static station SOPs **100% untouched**.
+- **Lazy Workspace Inheritance (`extends:`)**:
+  - `sop-workspace.yaml` now supports inheriting parent hubs (`env`, `mounts`, `registry`, and `trails.log`) via relative paths with cycle protection and local child overrides.
+- **CLI Stigmergy Commands (`scripts/sop_cli.py`)**:
+  - Added `trail` (1-line append-only footprint logger) and `smell` (live decayed routing report across Active / Cooldown / Inhibited / Regrown Grass states); integrated live trail smelling directly into `activate` and `.log` coverage into `sanitize`.
+- **Visual Benchmark Asset & Archival DOI**:
+  - Embedded both SVG and Retina PNG comparison diagrams (`docs/assets/sop-memory-graph-comparison.*`) and registered CERN Zenodo DOI (`10.5281/zenodo.24857582`).
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

@@ -53,13 +53,19 @@ flowchart LR
     M1 & M2 & M3 <--> RUN
 ```
 
-### 六项极简原语
+### 七项极简原语（硬骨架 + 黏菌/蚁群痕量层）
 1. **可组合 `master` / `sub` 榫卯契约**：通过显式 `inputs` -> `gate` -> `outputs` 接口松耦合连接脚本、表格、数据库、代码库或桌面/网页系统。
-2. **多对多共享注册表与 `env` 单点真源（`sop-workspace.yaml`）**：公共红线与环境常量只存唯一真身，彻底根除跨文件复制粘贴带来的规则漂移。
+2. **多对多共享注册表、`env` 单点真源与 `extends:` 按需继承（`sop-workspace.yaml`）**：公共红线与环境常量只存唯一真身，子项目可轻量继承上级中枢，彻底根除跨文件漂移。
 3. **可选槽位绑定（`bind:`）**：不同领域保留各自自然的工件命名（如 `ledger_summary`、`release_summary`），挂载共享节点时一行 `bind:` 精准咬合。
 4. **物理目录与逻辑拓扑解耦（`mounts:`）**：用 `@alias/...` 指向硬盘现有目录，零搬家成本收编历史项目。
 5. **情景记忆自动断点回挂（`run.yaml`）**：30 行结构化状态总线替代动辄上千行的流水总日志，跨会话秒级定位阻塞点。
 6. **`Field Notes` 反向传播与记忆代谢**：每条模式级教训标注 `[verified: YYYY-MM]`（单节点软上限 `<= 12` 条），防止长期记忆膨胀腐化。
+7. **黏菌/蚁群痕量路由层（`trails.log` · 零心算自适应权重）**：面向“惰性 AI”的现实，绝不强迫 AI 手改静态站点 YAML 浮点数——只需文末追加 1 行 5 符号足迹（`+` 正向强化、`-` 轻度摩擦、`x` 硬抑制负向记忆、`~` 生物不应期冷却 `until:YYYY-MM-DD`、`!` 零惩罚瞬时故障）。读取时按半衰期自动挥发，常走的路越踩越宽，长期不走的路自然“长回草坪”。
+
+### 三级有机生长模型（绝不强求一上来画大蓝图）
+- **Level 0（第 1 天）**：只需 1 份 `SOP.md` + `run.yaml`，零配置、零权重心智负担。
+- **Level 1（多项目组网）**：当多个项目开始共享红线时，按需添加 `sop-workspace.yaml` 与 `extends:` 局部继承。
+- **Level 2（自剪枝痕量演化）**：真实运行中出现高频成功、封禁只读或频率冷却时，随手往 `trails.log` 追加 1 行足迹即可自然长出动态路由权重。
 
 ---
 
@@ -77,6 +83,19 @@ flowchart LR
 | **20 项规则准确召回率** | 20 / 20 | **20 / 20** | **同等 100% 精度，成本降至 1/5** |
 
 > 值得强调：测试中 B 组代理**全程未调用任何 Python 脚本、仅靠纯文本阅读规范结构**即获得上述收益，验证了协议本身的纯文本结构红利；叠加 `sop_cli.py` 更可获得静态防呆与图谱校验。
+
+### 基准测试 #2：静态 YAML 手工权重 vs 黏菌/蚁群 `trails.log`（跨 6 个月 6 代理失忆接力盲测）
+
+为验证在“AI 天生惰性 + 跨半年时间演化”下的长期维护成本，我们用同模型 6 个独立失忆子代理模拟了 `Day 1 → Day 12 → Day 185`（含永久封禁、频率冷却到期、单次 502 瞬时故障与半年荒废）：
+
+| 三阶段累计指标 | A 组（静态 YAML 显式权重） | B 组（`trails.log` 痕量挥发） | 实测提升 |
+| :--- | :---: | :---: | :---: |
+| **总输出 Token（思考 + 修改成本）** | 27,048 tokens | **13,995 tokens** | **-48.3%（几乎腰斩）** |
+| **文件写入/编辑次数** | 18 次 | **5 次** | **-72.2%（少写 3.6×）** |
+| **静态站点 `.sop.md` 被改动数** | 5 个站点文件 | **0 个站点文件** | **站点契约零污染** |
+| **总写入载荷体积** | 14.3 KB | **3.3 KB** | **-76.9%（少 4.3×）** |
+| **工具调用 / 总耗时** | 55 次 / 153 秒 | **43 次 / 121 秒** | **-21.8% / -20.9%** |
+| **半年未走“自然长草”与旧封号软化** | 权重冻在 `0.72`，靠 AI 心算日期 | **读取时半衰期自动挥发** | **确定性剪枝与复核提醒** |
 
 ---
 
@@ -101,8 +120,12 @@ python3 scripts/sop_cli.py validate examples/
 # 校验工作区记忆网络图谱：DAG 环检测、bind 数据流契约、挂载路径与 env 单点防漂移
 python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
 
-# 意图驱动稀疏激活 + 自动回挂未完结 run.yaml 断点
+# 意图驱动稀疏激活 + 自动回挂未完结 run.yaml 断点 + 实时嗅探 trails.log 权重
 python3 scripts/sop_cli.py activate examples/multi-project-network/sop-workspace.yaml --query "software release"
+
+# 单独嗅探实时半衰期挥发路由，或追加 1 行 5 符号足迹（+ / - / x / ~ / !）
+python3 scripts/sop_cli.py smell examples/multi-project-network/sop-workspace.yaml
+python3 scripts/sop_cli.py trail examples/multi-project-network/sop-workspace.yaml + release-mirror-a "Canary verified cleanly"
 
 # 查询任意共享节点的反向影响面与经验传播半径
 python3 scripts/sop_cli.py impact examples/multi-project-network/sop-workspace.yaml shared/privacy-sanitize

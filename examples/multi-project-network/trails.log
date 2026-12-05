@@ -1,0 +1,8 @@
+# SOP.md v0.3 Append-Only Stigmergic Trail Log (Synthetic Cross-Domain Example)
+# Format: YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise reason (for ~ include until:YYYY-MM-DD)>
+2026-12-01 | + | endpoint-primary-cdn | Clean staging and zero-error checksum receipt
+2026-12-03 | + | endpoint-primary-cdn | Fast verification on second release cycle
+2026-12-04 | ~ | endpoint-social-feed | High posting volume this week; cooldown until:2026-12-09
+2026-12-04 | x | endpoint-legacy-forum | Account permanently restricted to read-only (Negative Procedural Memory)
+2026-12-05 | ! | endpoint-weekly-digest | Single 502 gateway timeout (transient blip; zero weight penalty)
+2026-06-01 | + | endpoint-archive-mirror | Old path untouched for 6+ months (demonstrates natural grass regrowth)

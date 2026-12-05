@@ -1,6 +1,9 @@
-# SOP.md v0.2 Reference Blueprint — Multi-Project Procedural Memory Graph
-workspace_version: "0.2"
+# SOP.md v0.3 Reference Blueprint — Multi-Project Procedural Memory Graph & Stigmergy
+workspace_version: "0.3"
 name: "cross-domain-memory-network-demo"
+
+# Optional lazy inheritance from parent hubs:
+# extends: ["../../shared-hub/sop-workspace.yaml"]
 
 # Single Source of Truth for non-secret runtime defaults (units reference env.<key>)
 env:
@@ -26,4 +29,5 @@ masters:
   - "masters/financial-close.sop.md"
   - "masters/public-syndication.sop.md"
 
+trails_file: "trails.log"
 runs_dir: "runs"

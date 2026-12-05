@@ -1,5 +1,5 @@
 ---
-sop_version: "0.2"
+sop_version: "0.3"
 id: network-financial-close
 kind: master
 title: Monthly Financial Close Flow (Shared Memory Network)

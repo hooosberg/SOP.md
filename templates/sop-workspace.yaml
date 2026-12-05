@@ -1,7 +1,11 @@
-# SOP.md v0.2 Workspace Index Template
+# SOP.md v0.3 Workspace Index Template
 # Decouples physical storage folders from logical procedural memory graphs.
-workspace_version: "0.2"
+workspace_version: "0.3"
 name: "my-procedural-memory-workspace"
+
+# Optional lazy inheritance from a parent hub (inherits env, mounts, registry, and trails.log)
+# extends:
+#   - "../shared-hub/sop-workspace.yaml"
 
 # Single Source of Truth for non-secret runtime constants (NEVER put credentials here)
 env:
@@ -23,4 +27,5 @@ masters:
   - "masters/project-a-flow.sop.md"
   - "masters/project-b-flow.sop.md"
 
+trails_file: "trails.log"
 runs_dir: "runs"

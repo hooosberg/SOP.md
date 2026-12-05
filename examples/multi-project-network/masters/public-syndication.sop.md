@@ -1,5 +1,5 @@
 ---
-sop_version: "0.2"
+sop_version: "0.3"
 id: network-public-syndication
 kind: master
 title: Public Announcement Syndication Flow (Shared Memory Network)

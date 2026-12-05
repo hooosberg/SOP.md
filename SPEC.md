@@ -1,8 +1,9 @@
-# `SOP.md` Specification (v0.2)
+# `SOP.md` Specification (v0.3)
 
-- **Version**: `0.2.0`
+- **Version**: `0.3.0`
 - **Status**: Draft / Living Standard
 - **Originated by**: Yuanbo Hu ([@Hooosberg](https://hooosberg.com))
+- **DOI**: `10.5281/zenodo.24857582`
 - **License**: CC BY 4.0
 
 ---
@@ -18,6 +19,7 @@ Existing AI agent standards solve **interfaces** and **atomic actions**, while m
 1. **Local Procedural Knowledge**: Foundation models can pre-train public skills, but no vendor can pre-train your organization's internal information flow, accountability gates, or hard-won edge cases.
 2. **Storage–Topology Decoupling**: Traditional hierarchical folders were designed for human browsing. In multi-project AI workflows, physical assets stay where they live (`mounts`), while logical execution graphs live in declarative `SOP.md` networks.
 3. **Many-to-Many Procedural Memory Graph**: Shared Sub-SOP units act as reusable nodes mounted by multiple Master SOPs across different projects. When a pitfall is backpropagated into a shared unit's `Field Notes`, every connected Master thread inherits the lesson automatically.
+4. **Hard Skeleton + Stigmergic Trail Layer (Organic 3-Level Growth)**: Real-world AI agents are lazy and locally scoped. Instead of forcing upfront enterprise blueprints or manual floating-point weight edits across dozens of YAML files, `SOP.md` separates **static contracts & safety gates** (the Hard Skeleton) from **1-line append-only pheromone footprints** (`trails.log`) evaluated with read-time half-life evaporation—allowing workspaces to grow organically from Level 0 (single `SOP.md`) -> Level 1 (`sop-workspace.yaml` + `extends`) -> Level 2 (`trails.log` dynamic routing).
 
 The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **SHOULD**, **SHOULD NOT**, **RECOMMENDED**, **MAY**, and **OPTIONAL** in this document and in compliant `.sop.md` files are to be interpreted as described in [RFC 2119](https://datatracker.ietf.org/doc/html/rfc2119).
 
@@ -83,6 +85,10 @@ For multi-project workspaces where multiple Master SOPs share common guardrails,
 - `registry:` maps clean namespace keys (e.g., `shared/privacy-sanitize: "shared/privacy-sanitize.sop.md"`) to reusable Sub-SOP files.
 - Master SOPs reference registered units via `sop://<namespace-key>` (e.g., `sop://shared/privacy-sanitize`). Using colon-free keys in `registry:` ensures zero ambiguity across lightweight YAML parsers.
 
+### 3.4 Lazy Workspace Inheritance (`extends`) & Stigmergic Trails (`trails_file`)
+- `extends:` accepts an optional list of relative paths to parent `sop-workspace.yaml` hubs (e.g., `extends: ["../../shared-hub/sop-workspace.yaml"]`). Child workspaces lazily inherit parent `env`, `mounts`, `registry`, and `trails.log` without duplicating paths, while local declarations cleanly override inherited keys.
+- `trails_file:` (default `"trails.log"`) points to an append-only stigmergic pheromone log evaluated at read time.
+
 ---
 
 ## 4. Frontmatter Contract Schema
@@ -90,7 +96,7 @@ For multi-project workspaces where multiple Master SOPs share common guardrails,
 All `SOP.md` and `*.sop.md` files MUST use UTF-8 encoding and begin with a YAML frontmatter block validated against [`schema/sop-frontmatter.schema.json`](./schema/sop-frontmatter.schema.json).
 
 ### 4.1 Master SOP (`kind: master`)
-Required fields: `sop_version` (`"0.2"`), `id` (kebab-case), `kind: master`, `title`, `gate`, `state_file`, `units`.
+Required fields: `sop_version` (`"0.3"`), `id` (kebab-case), `kind: master`, `title`, `gate`, `state_file`, `units`.
 Optional recommended fields: `triggers` (keyword list for intent-driven sparse activation), `inputs`, `outputs`, `summary`, `last_verified`.
 
 ### 4.2 Sub-SOP (`kind: sub`)
@@ -114,6 +120,22 @@ Each Sub-SOP SHOULD maintain a `## Field Notes` section capturing durable, patte
 - **Backpropagation**: When a run uncovers a reusable failure mode, append a concise 1–3 line rule to the responsible Sub-SOP's `Field Notes` tagged with `[verified: YYYY-MM]`. All Master SOPs mounting that shared unit inherit the lesson immediately.
 - **Memory Consolidation (Decay Prevention)**: To prevent unbounded bloat, each unit SHOULD keep `Field Notes` at or below a soft cap of **12 entries**. When exceeded, agents SHOULD propose consolidating overlapping entries or archiving obsolete notes.
 - **Sanitization Invariant**: `Field Notes` MUST remain pattern-level and MUST NOT contain raw timestamps from one-off logs, personal home paths, credentials, or confidential data.
+
+### 6.2 Stigmergic Trail Layer (`trails.log` — Slime-Mold / Ant-Pheromone Routing)
+For multi-target routing, channel selection, or fallback providers where static binary graphs cannot capture live reliability, workspaces MAY maintain a single append-only `trails.log` (keeping static station `.sop.md` files untouched):
+
+```text
+YYYY-MM-DD | <symbol> | <target_id> | <concise reason>
+```
+
+Five unambiguous single-character symbols govern read-time routing with **zero background daemons** and **zero manual float math**:
+1. **`+` (Positive Trail · Half-life 30d)**: Adds $+1.0 \cdot 2^{-\Delta t / 30}$. Frequently walked paths deepen; unwalked paths naturally fade ("regrow grass") after 90+ days (`|score| < 0.15`).
+2. **`-` (Mild Friction · Half-life 45d)**: Adds $-0.6 \cdot 2^{-\Delta t / 45}$. Temporarily suppresses low-signal paths while allowing natural recovery once faded (`|score| < 0.15`).
+3. **`x` (Hard Inhibit / Negative Memory · Half-life 150d)**: Adds $-2.5 \cdot 2^{-\Delta t / 150}$. Preserves explicit **Negative Procedural Memory** so fresh agents NEVER auto-route to banned, read-only, or deprecated targets. After 150+ days, tooling softens the notice to prompt human re-verification rather than silently re-enabling.
+4. **`~` (Refractory Cooldown)**: Includes `until:YYYY-MM-DD` in the note. Pauses routing until the date passes without erasing accumulated positive trail depth.
+5. **`!` (Transient Incident)**: Records a one-off timeout or 5xx error with **zero weight penalty**, preventing lazy agents from falsely inhibiting healthy resources.
+
+Agents MUST NOT place hard inhibition (`x`) on a shared node unilaterally after a single transient network blip; permanent inhibition SHOULD be confirmed under `human_signoff`.
 
 ---
 

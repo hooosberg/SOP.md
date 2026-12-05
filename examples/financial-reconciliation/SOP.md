@@ -1,5 +1,5 @@
 ---
-sop_version: "0.2"
+sop_version: "0.3"
 id: financial-reconciliation
 kind: master
 title: "Monthly Ledger Three-Way Reconciliation & Closing Flow"

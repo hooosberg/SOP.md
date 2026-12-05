@@ -55,13 +55,19 @@ flowchart LR
     M1 & M2 & M3 <--> RUN
 ```
 
-### Six Minimal Primitives
+### Seven Minimal Primitives (Hard Skeleton + Stigmergic Trail Layer)
 1. **Composable `master` & `sub` Hierarchy**: Loose coupling through explicit `inputs` -> `gate` -> `outputs` contracts across local scripts, spreadsheets, databases, codebases, or GUIs.
-2. **Many-to-Many Shared Registry & `env` SSOT (`sop-workspace.yaml`)**: Share common guardrails (`sop://shared/...`) and centralize runtime constants (`env:`) to eliminate cross-document drift.
+2. **Many-to-Many Shared Registry, `env` SSOT & `extends:` Inheritance (`sop-workspace.yaml`)**: Share common guardrails (`sop://shared/...`), centralize runtime constants (`env:`), and lazily inherit parent hubs (`extends:`) without duplicating paths.
 3. **Optional Slot Binding (`bind:`)**: Map domain-native artifact names (e.g., `ledger_summary`, `release_summary`) into shared Sub-SOP slots without renaming either side.
 4. **Storage–Topology Decoupling (`mounts:`)**: Reference existing directories via `@alias/...` without moving files.
 5. **Episodic Auto-Resume (`run.yaml`)**: Compact structured state bus tracking `stage`, `artifacts`, and `blockers`—replacing sprawling multi-thousand-line diaries.
-6. **Living `Field Notes` Backpropagation & Decay Cap**: Tag durable lessons `[verified: YYYY-MM]` (soft cap `<= 12` entries/unit) so shared nodes evolve cleanly without context bloat.
+6. **Living `Field Notes` Backpropagation & Consolidation**: Tag durable lessons `[verified: YYYY-MM]` (soft cap `<= 12` entries/unit) so shared nodes evolve cleanly without context bloat.
+7. **Stigmergic Trail Layer (`trails.log` · Zero-Math Adaptive Routing)**: Inspired by slime-mold (*Physarum*) networks and ant-colony pheromones, lazy agents never edit static station YAML weights—they simply append 1 line (`+` positive trail, `-` mild friction, `x` hard inhibit / Negative Procedural Memory, `~` refractory cooldown `until:YYYY-MM-DD`, `!` zero-penalty transient blip). At read time, half-life evaporation naturally strengthens active highways and lets untouched paths "regrow grass".
+
+### 3-Level Organic Growth (Start Tiny, Grow Lazily)
+- **Level 0 (Day 1)**: A single `SOP.md` + `run.yaml` — zero workspace config, zero trail files.
+- **Level 1 (Multi-Project)**: Add `sop-workspace.yaml` (and optional `extends:`) only when projects start sharing guardrails or constants.
+- **Level 2 (Self-Pruning Stigmergy)**: Append 1-line footprints to `trails.log` whenever real-world outcomes, bans, or rate-limit cooldowns happen.
 
 ---
 
@@ -80,14 +86,29 @@ In a controlled blind A/B benchmark on a 27-file real multi-project operational 
 
 > Notably, the Group B agent achieved these gains **purely by reading the plain-text structure—without invoking any CLI script**, proving that the specification itself carries structural efficiency before any tooling is added.
 
+### Benchmark #2: Static YAML Weights vs. Stigmergic Trails (`trails.log`, 6-Month Amnesiac Relay)
+
+To test long-term maintenance under realistic "lazy AI" behavior, 6 isolated same-model subagents ran a 3-era amnesiac relay (`Day 1` -> `Day 12` -> `Day 185`, 6 synthetic channels with bans, cooldowns, transient 502 blips, and 6-month inactivity):
+
+| Metric (Cumulative Across 3 Eras) | Arm A (Explicit YAML Weights) | Arm B (`trails.log` Stigmergy) | Improvement |
+| :--- | :---: | :---: | :---: |
+| **Total Output Tokens (Thinking + Edits)** | 27,048 tokens | **13,995 tokens** | **-48.3% output cost** |
+| **File Write Operations** | 18 writes | **5 writes** | **-72.2% fewer writes** |
+| **Static Station SOPs Mutated** | 5 station files | **0 station files** | **Zero station churn** |
+| **Total Write Payload Size** | 14.3 KB | **3.3 KB** | **-76.9% write churn** |
+| **Total Tool Calls / Latency** | 55 calls / 153 s | **43 calls / 121 s** | **-21.8% / -20.9%** |
+| **6-Month "Regrown Grass" & Old-Ban Softening** | Frozen YAML (`0.72`); manual date math | **Automatic half-life decay** | **Deterministic pruning** |
+
 ---
 
 ## Minimal Example (`sop-workspace.yaml` + `bind:`)
 
 ```yaml
 # sop-workspace.yaml
-workspace_version: "0.2"
+workspace_version: "0.3"
 name: "cross-domain-memory-network-demo"
+# Optional lazy inheritance from a parent hub:
+# extends: ["../shared-hub/sop-workspace.yaml"]
 env:
   hash_algorithm: "sha256"
 mounts:
@@ -99,11 +120,12 @@ registry:
 masters:
   - "masters/software-release.sop.md"
   - "masters/financial-close.sop.md"
+trails_file: "trails.log"
 ```
 
 ```markdown
 ---
-sop_version: "0.2"
+sop_version: "0.3"
 id: network-financial-close
 kind: master
 title: Monthly Financial Close Flow
@@ -145,8 +167,12 @@ python3 scripts/sop_cli.py validate examples/
 # Validate a workspace memory graph: cycles (DAG), bind dataflow contracts, mounts & env-SSOT drift
 python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
 
-# Intent-driven sparse activation + automatic unfinished run.yaml resume
+# Intent-driven sparse activation + automatic unfinished run.yaml resume + live trail smell
 python3 scripts/sop_cli.py activate examples/multi-project-network/sop-workspace.yaml --query "software release"
+
+# Drop a 1-line stigmergic footprint (+/-/x/~/!) or smell live half-life decayed routing paths
+python3 scripts/sop_cli.py smell examples/multi-project-network/sop-workspace.yaml
+python3 scripts/sop_cli.py trail examples/multi-project-network/sop-workspace.yaml + release-mirror-a "Canary verified cleanly"
 
 # Inspect blast / memory-propagation radius of any shared unit
 python3 scripts/sop_cli.py impact examples/multi-project-network/sop-workspace.yaml shared/privacy-sanitize

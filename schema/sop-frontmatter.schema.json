@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/hooosberg/SOP.md/schema/sop-frontmatter.schema.json",
-  "title": "SOP.md Frontmatter Schema (v0.2)",
+  "title": "SOP.md Frontmatter Schema (v0.3)",
   "description": "Domain-agnostic validation schema for Master Information-Flow SOPs and modular/shared Sub-SOP units.",
   "type": "object",
   "required": [
@@ -14,7 +14,7 @@
   "properties": {
     "sop_version": {
       "type": "string",
-      "const": "0.2"
+      "const": "0.3"
     },
     "id": {
       "type": "string",
