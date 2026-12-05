@@ -90,11 +90,13 @@ $$W(u, t) = \sum_{i \in E(u)} s_i \cdot 2^{-\frac{t - t_i}{H_i}}$$
 
 State evaluation in `evaluate_trails()` follows strict deterministic precedence: **`x` (Hard Inhibit) $>$ `~` (Active Cooldown) $>$ Friction ($W \le -0.15$) $>$ Regrown Grass ($|W| < 0.15$ and $\ge 90\text{d}$ since latest `+`/`-`) $>$ Active / Neutral**.
 
+> **Domain-Agnostic Semantics**: `<target>` identifiers in `trails.log` are opaque abstractions—whether CI runners, API endpoints, database replicas, LLM providers, or external web/publishing channels. Illustrative scenarios such as rate limits, maintenance windows, or read-only locks are domain instances rather than protocol dependencies.
+
 ### 3.3 Three-Level Progressive Adoption
 
 - **Level 0 (Single Workflow)**: One `SOP.md` + one `run.yaml`. No workspace file and no trail log required.
 - **Level 1 (Multi-Project DAG)**: Introduce `sop-workspace.yaml` (and optional `extends:`) only when multiple projects share guardrails or constants.
-- **Level 2 (Adaptive Stigmergic Routing)**: Append 1-line entries to `trails.log` as real-world successes, rate limits, or hard bans occur.
+- **Level 2 (Adaptive Stigmergic Routing)**: Append 1-line entries to `trails.log` as real-world successes, rate limits, maintenance windows, or hard inhibitions occur.
 
 ---
 
@@ -239,12 +241,12 @@ Operators interact in plain language—saying *"resume the release workflow"* or
 
 To prevent operational notes from degenerating into unbounded logs, trial-and-error discoveries are partitioned strictly by **knowledge lifespan**:
 
-| Knowledge Lifespan | Example (e.g., Web / Release Operations) | Storage Location | Evolution Rule |
+| Knowledge Lifespan | Illustrative Cross-Domain Examples (Release / API / Data / Web) | Storage Location | Evolution Rule |
 | :--- | :--- | :--- | :--- |
 | **Stable Contract** | Target endpoints, required inputs/outputs, `human_signoff` stop boundary | Dedicated `.sop.md` body | Rarely mutated; stores only target-specific invariants (zero cross-file copy-paste) |
-| **Durable Trial-and-Error Lessons** | *"External SVG proxy returns 0×0; embed 2× PNG"*, *"Editor rejects paste; use insertText"* | Unit `## Field Notes` (`[verified: YYYY-MM]`) | Soft cap $\le 12$ entries/unit; consolidate mature rules into body & prune obsolete entries. Cross-cutting lessons go to `shared/` nodes |
-| **Single-Run Episodic State** | *"3 of 5 targets staged; blocked awaiting sign-off"* | `runs/<run_id>/run.yaml` | Ephemeral per batch; move to `runs/archive/YYYY-QN/` once `completed` (skipped on routine resume) |
-| **Time-Varying Target Health** | Account read-only lock (`x`), rate cooldown (`~ until:T`), single 502 blip (`!`) | Append 1 line to `trails.log` | Decays at read-time; soft cap `150` entries with header-declared self-compaction into `archive/trails-YYYY.log` |
+| **Durable Trial-and-Error Lessons** | *"ARM64 runner requires `--no-cache` after base-image bump"*, *"Partner upload rejects raw SVG; export 2× PNG"* | Unit `## Field Notes` (`[verified: YYYY-MM]`) | Soft cap $\le 12$ entries/unit; consolidate mature rules into body & prune obsolete entries. Cross-cutting lessons go to `shared/` nodes |
+| **Single-Run Episodic State** | *"3 of 5 batch stages verified; final promotion awaiting `human_signoff`"* | `runs/<run_id>/run.yaml` | Ephemeral per batch; move to `runs/archive/YYYY-QN/` once `completed` (skipped on routine resume) |
+| **Time-Varying Target Health** | Deprecated/locked endpoint (`x`), API or channel rate cooldown (`~ until:T`), transient 502/timeout (`!`) | Append 1 line to `trails.log` | Decays at read-time; soft cap `150` entries with header-declared self-compaction into `archive/trails-YYYY.log` |
 
 ### 6.3 Long-Term Bounded Growth & Self-Compaction (Zero Over-Engineering)
 
@@ -288,7 +290,7 @@ Long-running operational logs inevitably grow if left unchecked. Instead of addi
 | :--- | :--- |
 | **Technical Whitepaper & Spec Page** | https://hooosberg.com/sop/ |
 | **Studio Product Page & Directory** | https://hooosberg.com/en/apps/sop-md/ · https://hooosberg.com/en/apps/ |
-| **Companion Browser MCP Bridge (`AgentLimb`)** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
+| **Reference Execution Pairing — Browser MCP (`AgentLimb`)** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
 | **Archival DOI (CERN Zenodo)** | https://doi.org/10.5281/zenodo.24857582 |
 
 ## License

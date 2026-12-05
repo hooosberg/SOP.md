@@ -18,7 +18,7 @@
 - **Local & Self-Hosted LLM Runtimes**: Ollama, llama.cpp, vLLM (zero external dependencies; pure Python 3.8+ stdlib CLI)
 - **Verification Scope**: Empirically verified in Google Antigravity and headless Python 3 GitHub Actions CI; protocol/plain-text portable to all other listed tools.
 - **Complementary Protocols**: MCP (Model Context Protocol), Agent Skills (`SKILL.md`), `AGENTS.md` / `CLAUDE.md`, JSON Schema 2020-12, IETF RFC 2119
-- **Companion Browser MCP Bridge**: AgentLimb (https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb) — MIT open-source Chrome extension + local 127.0.0.1 MCP bridge that pairs with `SOP.md` as real browser hands + cross-session procedural brain.
+- **Reference Execution Pairing (Browser MCP)**: AgentLimb (https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb) — MIT open-source Chrome extension + local 127.0.0.1 MCP bridge; one concrete execution layer for web-facing workflows (while `SOP.md` itself remains execution-agnostic across CLI, CI/CD, APIs, desktop, and browser tools).
 
 ## Invocation & Storage Rules
 - **Quick Install (Do Not Clone Whole Repo into Skills Dir)**: Copy only `skills/sop-runner/SKILL.md` to `<agent-skills-dir>/sop-runner/SKILL.md` (plus optional `scripts/sop_cli.py` for zero-dependency Python 3.8+ CLI checks), then add the ~5-line conditional trigger hook (and optional central `sop-workspace.yaml` path) to the client's global/repo instruction file.
