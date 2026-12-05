@@ -200,7 +200,47 @@ python3 scripts/sop_cli.py sanitize .
 
 ---
 
-## 6. Theoretical Lineage & References
+## 6. Invocation Model, Storage Topology & Knowledge Lifecycle
+
+Unlike atomic skills (`SKILL.md`), where an operator invokes one named capability on demand, `SOP.md` governs recurring, cross-session, and multi-step work. Two practical questions arise immediately in deployment: *when should an agent invoke `SOP.md`?* and *where should documents and trial-and-error operational lessons live?*
+
+### 6.1 Conditional Implicit Invocation (Zero Overhead on Trivial Tasks)
+
+Agents **should not** scan workspace graphs on trivial one-off prompts (e.g., quick syntax questions or single-line edits). Instead, `SOP.md` uses a **single Meta-Skill ([`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md)) paired with a compact conditional trigger rule** placed in your global or repository instruction file (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `.cursorrules`):
+
+```markdown
+<!-- Minimal Conditional Trigger Hook for AGENTS.md / CLAUDE.md / GEMINI.md -->
+- Invoke `sop-runner` automatically ONLY when a task involves:
+  (1) a multi-step or recurring workflow (releases, publishing, audits, reconciliation),
+  (2) resuming unfinished cross-session state (`runs/*/run.yaml`), or
+  (3) external targets with historical constraints or rate limits (check `trails.log` first).
+- Never scan SOP files for trivial one-off questions.
+- After resolving non-trivial trial-and-error (>= 2 retries), ask the operator whether
+  to append the durable lesson to the relevant unit's `Field Notes` or `trails.log`.
+```
+
+Operators interact in plain language—saying *"resume the release workflow"* or *"publish this batch"* triggers sparse activation (`triggers` matching + `run.yaml` resume + `trails.log` smell) without memorizing file paths or CLI flags. Explicit natural-language cues (*"check trail status"*, *"record this pitfall in Field Notes"*, *"validate graph"*) remain available whenever manual inspection is desired.
+
+### 6.2 Two-Tier Storage Topology & Knowledge Lifespan Partition
+
+`SOP.md` avoids forcing all procedures into a single monolithic vault or reorganizing existing folders:
+
+- **Project-local procedures** live inside their own project repository (versioned and archived with the project).
+- **Cross-project guardrails & shared `trails.log`** live in an optional parent hub workspace, inherited lazily via `extends:`.
+- **Legacy directories** remain untouched on disk and are referenced via logical `@mounts` aliases; existing documents are migrated incrementally only when actively used or updated.
+
+To prevent operational notes from degenerating into unbounded logs, trial-and-error discoveries are partitioned strictly by **knowledge lifespan**:
+
+| Knowledge Lifespan | Example (e.g., Web / Release Operations) | Storage Location | Evolution Rule |
+| :--- | :--- | :--- | :--- |
+| **Stable Contract** | Target endpoints, required inputs/outputs, `human_signoff` stop boundary | Dedicated `.sop.md` body | Rarely mutated; stores only target-specific invariants (zero cross-file copy-paste) |
+| **Durable Trial-and-Error Lessons** | *"External SVG proxy returns 0×0; embed 2× PNG"*, *"Editor rejects paste; use insertText"* | Unit `## Field Notes` (`[verified: YYYY-MM]`) | Soft cap $\le 12$ entries/unit; consolidate mature rules into body & prune obsolete entries. Cross-cutting lessons go to `shared/` nodes |
+| **Single-Run Episodic State** | *"3 of 5 targets staged; blocked awaiting sign-off"* | `runs/<run_id>/run.yaml` | Ephemeral per batch; archived on completion without touching static SOPs |
+| **Time-Varying Target Health** | Account read-only lock (`x`), rate cooldown (`~ until:T`), single 502 blip (`!`) | Append 1 line to `trails.log` | Decays automatically at read-time; static station `.sop.md` files stay read-only |
+
+---
+
+## 7. Theoretical Lineage & References
 
 1. **Tulving, E. (1972).** *Episodic and semantic memory.* In E. Tulving & W. Donaldson (Eds.), *Organization of Memory* (pp. 381–403). Academic Press. *(Episodic vs. semantic memory distinction.)*
 2. **Cohen, N. J., & Squire, L. R. (1980).** *Preserved learning and retention of pattern-analyzing skill in amnesia: Dissociation of knowing how and knowing that.* Science, 210(4466), 207–210. *(Declarative vs. procedural memory dissociation.)*

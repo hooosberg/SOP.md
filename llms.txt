@@ -18,6 +18,10 @@
 - **Verification Scope**: Empirically verified in Google Antigravity and headless Python 3 GitHub Actions CI; protocol/plain-text portable to all other listed tools.
 - **Complementary Protocols**: MCP (Model Context Protocol), Agent Skills (`SKILL.md`), `AGENTS.md` / `CLAUDE.md`, JSON Schema 2020-12, IETF RFC 2119
 
+## Invocation & Storage Rules
+- **Conditional Implicit Trigger**: Pair a single Meta-Skill (`skills/sop-runner/SKILL.md`) with a ~5-line hook in `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` that activates ONLY for multi-step/recurring workflows, cross-session resumes (`run.yaml`), or constrained external targets (`trails.log`)—skipping trivial one-off Q&A.
+- **Storage & Knowledge Lifespan Partition**: Project-local SOPs stay in their project repo; shared guardrails & `trails.log` live in an optional parent hub (`extends:`); legacy folders stay unmoved via `@mounts`. Single-run state goes to `runs/<id>/run.yaml`, time-varying target health appends 1 line to `trails.log`, and durable trial-and-error lessons go to unit `## Field Notes` (`[verified: YYYY-MM]`, soft cap <= 12).
+
 ## Core Specification & Reference Files
 - [README.md](./README.md): Formal English overview, mathematical model, agent compatibility matrix, empirical benchmarks, academic references, BibTeX.
 - [README.zh-CN.md](./README.zh-CN.md): Simplified Chinese edition.
