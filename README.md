@@ -1,113 +1,127 @@
-# SOP.md
+# SOP.md (`v0.3.0`)
 
-[![DOI](https://zenodo.org/badge/github/1484412735.svg)](https://doi.org/10.5281/zenodo.24857582) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![License: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-lightgrey.svg)](./LICENSE-SPEC) [![License: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-blue.svg)](./LICENSE-CODE)
+[![DOI](https://zenodo.org/badge/github/1484412735.svg)](https://doi.org/10.5281/zenodo.24857582) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
 
-A domain-agnostic, plain-text open specification for structuring **stateful information flows**, **loosely coupled procedures**, and **procedural memory graphs** across AI agents.
+**An Open, Plain-Text Specification for Stateful Information Flows, Procedural Memory Graphs, and Stigmergic Routing Across AI Agents**
 
-[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**Specification**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**Governance Charter**](./SAFETY_AND_COMPLIANCE.md) · [**Contributing**](./CONTRIBUTING.md) · [**Changelog**](./CHANGELOG.md)
-
-> **`MCP` connects interfaces. `SKILL.md` encapsulates atomic capabilities. `SOP.md` structures how information flows—and turns scattered multi-project folders into a plain-text Procedural Memory Graph.**
-
-![Flat Folders vs SOP.md v0.2 Procedural Memory Graph Benchmark Comparison](./docs/assets/sop-memory-graph-comparison.svg)
+[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**Specification (RFC 2119)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**Governance Charter**](./SAFETY_AND_COMPLIANCE.md) · [**Agent Index (`llms.txt`)**](./llms.txt) · [**Changelog**](./CHANGELOG.md)
 
 ---
 
-## Why `SOP.md`?
+## Abstract
 
-Current AI agent standards solve **tool connectivity** (`MCP`) and **atomic skills** (`SKILL.md`), while agent memory frameworks mostly focus on **chat history** (episodic) or **static fact stores** (semantic).
+Contemporary AI agent ecosystems standardize **tool connectivity** (`MCP`) and **stateless atomic actions** (`SKILL.md`), while agent memory systems predominantly address **episodic memory** (conversation transcripts) or **semantic memory** (vector retrieval over static facts). Across long-running, multi-project operations—such as software release engineering, financial reconciliation, compliance auditing, and cross-system publishing—failures occur primarily in **procedural memory**: coordinating stateful dataflow contracts, enforcing irreversible human sign-off boundaries, preventing cross-file rule drift, and adapting routing when external endpoints degrade over time.
 
-Yet across **software release engineering, financial close & auditing, banking compliance, legal review, and multi-project solo-operator workflows**, real work breaks down in the missing third quadrant—**Procedural Memory & Information Flow**:
+`SOP.md` (`v0.3.0`) defines a domain-agnostic, Git-native, zero-dependency plain-text specification structured as two decoupled layers:
+1. **Static Hard Skeleton — Directed Acyclic Graph ($G = (V, E_{\text{dag}})$)**: Typed `master` and reusable `sub` workflow contracts (`inputs -> gate -> outputs`), workspace-level single-source-of-truth constants (`env`), logical directory `@mounts`, lazy hub inheritance (`extends:`), and an episodic auto-resume state bus (`run.yaml`).
+2. **Dynamic Stigmergic Trail Overlay (`trails.log`)**: An append-only 5-symbol execution footprint log (`+`, `-`, `x`, `~`, `!`) evaluated lazily at read-time via exponential half-life decay, avoiding manual weight maintenance on static specification files while preserving negative procedural memory.
 
-| Long-Term Memory Type | What It Remembers | Typical Existing Tools | Gap Addressed by `SOP.md` |
+In two controlled blind A/B experiments (Section 5), structuring an existing 27-document operational corpus into an equivalent `SOP.md` DAG reduced blind-test context throughput by **81.5%** (`309.1 KB` $\to$ `57.3 KB`) at `20/20` recall parity; replacing mutable per-node YAML weights with `trails.log` reduced 3-era cumulative agent output tokens by **48.3%** and eliminated static specification churn (`5` mutated files $\to$ `0`).
+
+![Fig. 1: Dual-Layer Procedural Memory and Stigmergic Routing Architecture](./docs/assets/sop-architecture-bw.svg)
+
+---
+
+## 1. Position in the Agent Protocol Stack & Memory Taxonomy
+
+| Layer / Memory Type | Primary Responsibility | Representative Standards / Systems | Boundary Addressed by `SOP.md` |
 | :--- | :--- | :--- | :--- |
-| **Episodic Memory** | "What happened in yesterday's session?" | Chat logs, Mem0, flat diaries | Unbounded logs bloat context and bury active blockers -> **`run.yaml` auto-resume** |
-| **Semantic Memory** | "Static facts & definitions" | Vector RAG, GraphRAG, wikis | Static facts don't encode step causality, contracts, or sign-off gates |
-| **Procedural Memory** | **"How multi-step work connects assets, rules & edge cases across projects"** | **Mostly unstandardized** | **Plain-text `SOP.md` Procedural Memory Graph (zero DB, Git-native)** |
-
-### Three Core Realities
-1. **Capabilities are public; procedures are local tacit knowledge.** Foundation models can pre-train public skills, but no vendor can pre-train your internal rules, edge cases, or approval gates.
-2. **Physical folders were built for humans; AI navigates graphs.** Instead of forcing endless directory reorganizations, `sop-workspace.yaml` decouples physical storage (`mounts`) from logical many-to-many workflow graphs (`registry`).
-3. **One pitfall learned, every project protected.** When a shared Sub-SOP's `Field Notes` is updated via backpropagation, every connected Master SOP inherits the lesson automatically—while unrelated projects stay isolated from noise.
+| **Tool Interface** | External API / process / GUI connectivity | `MCP`, function calling | Defines *how* a tool is invoked, not workflow sequence or sign-off state |
+| **Atomic Capability** | Stateless, reusable single-task instructions | `Agent Skills` (`SKILL.md`), plugins | Encapsulates public skills; lacks project-specific dataflow contracts |
+| **Repo Static Context** | Repository-scoped coding style & rules | `AGENTS.md`, `CLAUDE.md`, `.cursorrules` | Scoped to a single repository; does not model cross-project DAGs or run state |
+| **Episodic Memory** | Historical session logs & diaries | Chat logs, Mem0, flat operational logs | Linear accumulation inflates context $\to$ bounded `runs/<id>/run.yaml` bus |
+| **Semantic Memory** | Static facts, definitions & corpora | Vector RAG, GraphRAG, wikis | Stores declarative facts without causal step order or irreversible gates |
+| **Procedural Memory** | **Cross-project stateful workflows, contracts, human gates & empirical routing** | **`SOP.md` (`v0.3`)** | **Plain-text DAG + append-only stigmergic decay (zero DB, Git-native)** |
 
 ---
 
-## Procedural Memory Graph Architecture
+## 2. AI Agent, IDE & Runtime Compatibility Matrix
 
-```mermaid
-flowchart LR
-    WS["sop-workspace.yaml<br/>env SSOT · @mounts · registry"]
-    M1["Master A: software-release"]
-    M2["Master B: financial-close"]
-    M3["Master C: public-syndication"]
-    S1(["[SHARED] integrity-audit<br/>mounted by 3 threads"])
-    S2(["[SHARED] privacy-sanitize<br/>mounted by 2 threads"])
-    S3(["[SHARED] change-digest<br/>via optional bind: slots"])
-    S4(["[SHARED] human-signoff-gate<br/>hard accountability stop"])
-    RUN[("runs/*/run.yaml<br/>Auto-Resumed Episodic Bus")]
+`SOP.md` is intentionally **agent-agnostic and runtime-neutral**. Because all contracts are plain Markdown + YAML frontmatter and all tooling uses pure Python 3 standard library (`scripts/sop_cli.py`, zero third-party packages), any agent capable of reading local files can execute the specification natively.
 
-    WS -. "sparse activation" .-> M1
-    WS -. "sparse activation" .-> M2
-    WS -. "sparse activation" .-> M3
-    M1 --> S1 & S2 & S3 & S4
-    M2 --> S1 & S3
-    M3 --> S1 & S2 & S3 & S4
-    S2 -. "Field Notes backprop" .-> M1 & M3
-    M1 & M2 & M3 <--> RUN
-```
-
-### Seven Minimal Primitives (Hard Skeleton + Stigmergic Trail Layer)
-1. **Composable `master` & `sub` Hierarchy**: Loose coupling through explicit `inputs` -> `gate` -> `outputs` contracts across local scripts, spreadsheets, databases, codebases, or GUIs.
-2. **Many-to-Many Shared Registry, `env` SSOT & `extends:` Inheritance (`sop-workspace.yaml`)**: Share common guardrails (`sop://shared/...`), centralize runtime constants (`env:`), and lazily inherit parent hubs (`extends:`) without duplicating paths.
-3. **Optional Slot Binding (`bind:`)**: Map domain-native artifact names (e.g., `ledger_summary`, `release_summary`) into shared Sub-SOP slots without renaming either side.
-4. **Storage–Topology Decoupling (`mounts:`)**: Reference existing directories via `@alias/...` without moving files.
-5. **Episodic Auto-Resume (`run.yaml`)**: Compact structured state bus tracking `stage`, `artifacts`, and `blockers`—replacing sprawling multi-thousand-line diaries.
-6. **Living `Field Notes` Backpropagation & Consolidation**: Tag durable lessons `[verified: YYYY-MM]` (soft cap `<= 12` entries/unit) so shared nodes evolve cleanly without context bloat.
-7. **Stigmergic Trail Layer (`trails.log` · Zero-Math Adaptive Routing)**: Inspired by slime-mold (*Physarum*) networks and ant-colony pheromones, lazy agents never edit static station YAML weights—they simply append 1 line (`+` positive trail, `-` mild friction, `x` hard inhibit / Negative Procedural Memory, `~` refractory cooldown `until:YYYY-MM-DD`, `!` zero-penalty transient blip). At read time, half-life evaporation naturally strengthens active highways and lets untouched paths "regrow grass".
-
-### 3-Level Organic Growth (Start Tiny, Grow Lazily)
-- **Level 0 (Day 1)**: A single `SOP.md` + `run.yaml` — zero workspace config, zero trail files.
-- **Level 1 (Multi-Project)**: Add `sop-workspace.yaml` (and optional `extends:`) only when projects start sharing guardrails or constants.
-- **Level 2 (Self-Pruning Stigmergy)**: Append 1-line footprints to `trails.log` whenever real-world outcomes, bans, or rate-limit cooldowns happen.
+| Ecosystem Category | Compatible Tools & Platforms | Integration Mechanism | Minimum Requirement |
+| :--- | :--- | :--- | :--- |
+| **CLI Coding Agents** | **Claude Code**, **OpenAI Codex CLI**, **Gemini CLI**, **OpenHands**, **Aider** | Copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) to `.agents/skills/sop-runner/` or `.claude/skills/sop-runner/`, or reference `sop-workspace.yaml` in `AGENTS.md` / `CLAUDE.md` | File read/write + optional Python 3.9+ |
+| **Agentic IDEs & Extensions** | **Google Antigravity**, **Cursor**, **Windsurf**, **GitHub Copilot (VS Code)**, **Cline**, **Roo Code**, **WorkBuddy** | Mount `skills/sop-runner/SKILL.md` as a workspace/global skill or rule; attach `sop-workspace.yaml` at workspace root | Plain-text file access (zero IDE plugin required) |
+| **Local & Self-Hosted LLMs** | **Ollama**, **llama.cpp**, **vLLM**, custom agent loops | Invoke `python3 scripts/sop_cli.py activate` & `smell` as pre-prompt context builders to keep small context windows bounded | Python 3.9+ stdlib only |
+| **Protocol Interoperability** | **`MCP`**, **`Agent Skills (SKILL.md)`**, **`AGENTS.md`**, **Git / GitHub Actions** | Sub-SOP execution bodies may invoke MCP tools or skills; CI runs `sop_cli.py validate`, `validate-graph`, and `sanitize` | Standard Git + YAML/JSON Schema 2020-12 |
 
 ---
 
-## Controlled A/B Benchmark Summary
+## 3. Formal Model & Core Primitives
 
-In a controlled blind A/B benchmark on a 27-file real multi-project operational corpus (252 KB), restructuring into an equivalent `SOP.md` Procedural Memory Graph (preserving 100% of business rules and invariants) yielded:
+### 3.1 Layer 1: Static Hard Skeleton — Directed Acyclic Graph ($G = (V, E_{\text{dag}})$)
 
-| Metric | Traditional Folder SOPs (Baseline) | `SOP.md` Memory Graph | Improvement |
+A workspace defines a finite Directed Acyclic Graph $G = (V, E_{\text{dag}})$ where $V = V_{\text{master}} \cup V_{\text{sub}}$ and every directed edge $(u, v) \in E_{\text{dag}}$ represents a typed dependency (`inputs -> gate -> outputs`) optionally mediated by a slot binding (`bind:`). Cycle freedom, referential integrity, dataflow satisfaction, and `env` single-source-of-truth invariants are verified statically via DFS in `sop_cli.py validate-graph`.
+
+- **`sop-workspace.yaml`**: Declares shared constants (`env`), physical-to-logical directory mappings (`mounts` via `@alias/...` without moving directories), many-to-many shared units (`registry` via `sop://...`), optional parent-hub inheritance (`extends:`), and `trails_file`.
+- **Master & Sub Contracts (`.sop.md`)**: YAML frontmatter specifies `sop_version: "0.3"`, `kind` (`master` | `sub`), `triggers`, `gate` (`auto` | `checkpoint` | `human_signoff`), `inputs`, `outputs`, and optional `bind:` mappings.
+- **Episodic Auto-Resume (`runs/<run_id>/run.yaml`)**: Compact state record tracking active `sop_id`, current `stage`, verified `artifacts`, and explicit `blockers` so any new session resumes without scanning historical chat logs.
+- **Bounded `Field Notes` Backpropagation**: Verified operational lessons are tagged `[verified: YYYY-MM]` (soft cap $\le 12$ entries per unit) in shared Sub-SOPs so all dependent Master flows inherit updates immediately.
+
+### 3.2 Layer 2: Dynamic Stigmergic Trail Overlay (`trails.log`)
+
+To accommodate bounded, stateless ("lazy") agents without mutating static specification files, empirical execution outcomes are appended as single lines (`YYYY-MM-DD | <sym> | <target> | <note>`) to `trails.log`. Routing salience is computed lazily at read-time via exponential half-life decay (zero background daemon):
+
+$$W(u, t) = \sum_{i \in E(u)} s_i \cdot 2^{-\frac{t - t_i}{H_i}}$$
+
+| Symbol | Semantics | Weight ($s_i$) | Half-Life ($H_i$) | Routing Effect at Read-Time (`sop_cli.py smell`) |
+| :---: | :--- | :---: | :---: | :--- |
+| **`+`** | Positive execution trail | $+1.0$ | `30 d` | Reinforces active pathways ($W \ge +0.15$); decays to neutral ("regrown grass") if unused |
+| **`-`** | Mild operational friction | $-0.6$ | `45 d` | Temporarily deprioritizes noisy targets; naturally recovers when $|W| < 0.15$ |
+| **`x`** | Hard inhibition (negative procedural memory) | Hard veto | Softens at `150 d` | Blocks automated routing permanently; surfaces a human re-verification notice after 150 days |
+| **`~`** | Refractory cooldown (`until:YYYY-MM-DD`) | Skipped until $T$ | Calendar expiry | Respects rate limits or cooling periods; automatically re-opens after date $T$ |
+| **`!`** | Transient incident (e.g., single 502/network blip) | $0.0$ | Audit log only | Recorded for traceability without penalizing routing weight |
+
+### 3.3 Three-Level Progressive Adoption
+
+- **Level 0 (Single Workflow)**: One `SOP.md` + one `run.yaml`. No workspace file and no trail log required.
+- **Level 1 (Multi-Project DAG)**: Introduce `sop-workspace.yaml` (and optional `extends:`) only when multiple projects share guardrails or constants.
+- **Level 2 (Adaptive Stigmergic Routing)**: Append 1-line entries to `trails.log` as real-world successes, rate limits, or hard bans occur.
+
+---
+
+## 4. Empirical Evaluation
+
+![Fig. 2: Controlled Blind A/B Empirical Evaluation of SOP.md v0.3](./docs/assets/sop-memory-graph-comparison.svg)
+
+### Experiment 1: Flat Operational Folders vs. `SOP.md` DAG ($N = 27$ Real Docs, `251.7 KB`)
+
+Two isolated same-model subagents executed 5 multi-step operational tasks (`20` scoring points) over an identical set of business rules and invariants. The `SOP.md` arm operated **purely by reading plain-text files without invoking any CLI script**, isolating the structural efficiency of the specification itself.
+
+| Metric | Flat Folders (Baseline) | `SOP.md` Memory Graph | Relative Change |
 | :--- | :---: | :---: | :---: |
-| **Total Blind-Test Context Throughput** | 309.1 KB | **57.3 KB** | **-81.5% context (5.4× leaner)** |
-| **End-to-End Task Latency (5 Tasks)** | 118 s | **58 s** | **-50.8% faster (2.0×)** |
-| **Tool Calls / File Lookups** | 27 calls (23 reads) | **15 calls (13 reads)** | **-44.4% search steps** |
-| **Cross-Session Resume Payload** | 28.9 KB | **3.2 KB** | **-88.8% context** |
-| **Active Cross-Document Rule Conflicts** | 5 drift conflicts | **0 conflicts** | **100% eliminated** |
-| **20-Point Rule Recall Accuracy** | 20 / 20 | **20 / 20** | **100% accuracy at 1/5 cost** |
+| Total Blind-Test Context Read (`transcript_full`) | `309.1 KB` | **`57.3 KB`** | **`-81.5%`** (5.4×) |
+| End-to-End Task Latency (5 Tasks) | `118 s` | **`58 s`** | **`-50.8%`** (2.0×) |
+| File Lookups / Tool Calls | `27` (23 reads) | **`15`** (13 reads) | **`-44.4%`** |
+| Cross-Session Resume Payload | `28.9 KB` | **`3.2 KB`** | **`-88.8%`** |
+| Active Cross-Document Rule Conflicts | `5` | **`0`** | **`-100%`** |
+| 20-Point Rule Recall Accuracy | `20 / 20` | **`20 / 20`** | Parity |
 
-> Notably, the Group B agent achieved these gains **purely by reading the plain-text structure—without invoking any CLI script**, proving that the specification itself carries structural efficiency before any tooling is added.
+### Experiment 2: Explicit YAML Weights vs. `trails.log` Stigmergy (3-Era Amnesiac Relay, 185 Days)
 
-### Benchmark #2: Static YAML Weights vs. Stigmergic Trails (`trails.log`, 6-Month Amnesiac Relay)
+Six isolated same-model subagents executed a 3-era amnesiac relay (`Day 1` $\to$ `Day 12` $\to$ `Day 185`) across 6 synthetic channels exhibiting hard bans, cooldown expiry, transient 502 errors, and 6-month inactivity.
 
-To test long-term maintenance under realistic "lazy AI" behavior, 6 isolated same-model subagents ran a 3-era amnesiac relay (`Day 1` -> `Day 12` -> `Day 185`, 6 synthetic channels with bans, cooldowns, transient 502 blips, and 6-month inactivity):
-
-| Metric (Cumulative Across 3 Eras) | Arm A (Explicit YAML Weights) | Arm B (`trails.log` Stigmergy) | Improvement |
+| Cumulative Metric Across 3 Eras | Arm A (Explicit YAML Weights) | Arm B (`trails.log` Stigmergy) | Relative Change |
 | :--- | :---: | :---: | :---: |
-| **Total Output Tokens (Thinking + Edits)** | 27,048 tokens | **13,995 tokens** | **-48.3% output cost** |
-| **File Write Operations** | 18 writes | **5 writes** | **-72.2% fewer writes** |
-| **Static Station SOPs Mutated** | 5 station files | **0 station files** | **Zero station churn** |
-| **Total Write Payload Size** | 14.3 KB | **3.3 KB** | **-76.9% write churn** |
-| **Total Tool Calls / Latency** | 55 calls / 153 s | **43 calls / 121 s** | **-21.8% / -20.9%** |
-| **6-Month "Regrown Grass" & Old-Ban Softening** | Frozen YAML (`0.72`); manual date math | **Automatic half-life decay** | **Deterministic pruning** |
+| Total Output Tokens (Reasoning + Edits) | `27,048` | **`13,995`** | **`-48.3%`** |
+| File Write / Edit Operations | `18` | **`5`** | **`-72.2%`** |
+| Static Station `.sop.md` Files Mutated | `5` | **`0`** | **`-100%`** |
+| Total Write Payload Size | `14.3 KB` | **`3.3 KB`** | **`-76.9%`** |
+| Total Tool Calls / Cumulative Latency | `55` / `153 s` | **`43`** / **`121 s`** | **`-21.8%` / `-20.9%`** |
+| 185-Day Inactivity & Old-Ban Handling | Frozen at `0.72`; manual date math | Deterministic read-time decay | Zero drift |
+
+> **Threats to Validity & Scope Limitations**: Experiment 1 evaluates a single real multi-project corpus ($N=27$ documents) under one model family; Experiment 2 uses a controlled 6-channel temporal simulation rather than a 6-month wall-clock longitudinal study. Results should be interpreted as controlled evidence of structural token and write-churn reduction rather than universal bounds across all models and domains.
 
 ---
 
-## Minimal Example (`sop-workspace.yaml` + `bind:`)
+## 5. Minimal Specification Example & CLI Reference
 
 ```yaml
 # sop-workspace.yaml
 workspace_version: "0.3"
 name: "cross-domain-memory-network-demo"
-# Optional lazy inheritance from a parent hub:
+# Optional lazy inheritance from an upstream hub:
 # extends: ["../shared-hub/sop-workspace.yaml"]
 env:
   hash_algorithm: "sha256"
@@ -144,49 +158,64 @@ units:
 ---
 ```
 
----
-
-## Quick Start
-
-### 1. Drop-In Agent Integration
-Copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) into `.agents/skills/sop-runner/SKILL.md` (or `.claude/skills/sop-runner/SKILL.md`). Any `SKILL.md`-compatible agent (Claude Code, OpenAI Codex, Google Antigravity, Cursor, WorkBuddy) immediately gains native support for sparse activation, auto-resume, and `Field Notes` backpropagation.
-
-### 2. Reference Blueprints Across Domains
-Explore [`examples/`](./examples/):
-- [`examples/multi-project-network/`](./examples/multi-project-network/) — **Procedural Memory Graph**: Three distinct domains sharing 4 registered Sub-SOPs via `sop-workspace.yaml`, `bind:` slot mapping, `@mounts`, and auto-resumed `run.yaml`.
-- [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) — **Finance & Accounting**: Pure local CSV normalization, decimal three-way matching, and controller sign-off.
-- [`examples/release-governance/`](./examples/release-governance/) — **Software Engineering**: Pre-flight build verification, canary health checks, rollback invariants, and release approval.
-- [`examples/information-syndication/`](./examples/information-syndication/) — **Cross-System Operations**: Multi-endpoint staging, asynchronous receipt backfill, and shared resource mutexes.
-
-### 3. Validate, Graph-Check & Sparsely Activate (Pure Python 3 Stdlib, Zero Dependencies)
+### Zero-Dependency Reference CLI (`scripts/sop_cli.py`, Python 3 Stdlib Only)
 
 ```bash
-# Validate all SOP frontmatter contracts, unit links & RFC 2119 invariants
+# 1. Validate frontmatter schemas, unit links & RFC 2119 structural invariants
 python3 scripts/sop_cli.py validate examples/
 
-# Validate a workspace memory graph: cycles (DAG), bind dataflow contracts, mounts & env-SSOT drift
+# 2. Static graph verification: DAG acyclicity, bind dataflow, mounts & env-SSOT drift
 python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
 
-# Intent-driven sparse activation + automatic unfinished run.yaml resume + live trail smell
+# 3. Intent-driven sparse activation + unfinished run.yaml resume + live trail smell
 python3 scripts/sop_cli.py activate examples/multi-project-network/sop-workspace.yaml --query "software release"
 
-# Drop a 1-line stigmergic footprint (+/-/x/~/!) or smell live half-life decayed routing paths
+# 4. Evaluate read-time half-life routing weights or append a 1-line footprint
 python3 scripts/sop_cli.py smell examples/multi-project-network/sop-workspace.yaml
-python3 scripts/sop_cli.py trail examples/multi-project-network/sop-workspace.yaml + release-mirror-a "Canary verified cleanly"
+python3 scripts/sop_cli.py trail examples/multi-project-network/sop-workspace.yaml + release-mirror-a "Canary verified"
 
-# Inspect blast / memory-propagation radius of any shared unit
+# 5. Inspect shared-node propagation radius or export Mermaid DAG topology
 python3 scripts/sop_cli.py impact examples/multi-project-network/sop-workspace.yaml shared/privacy-sanitize
-
-# Render the workspace Procedural Memory Graph as a Mermaid flowchart
 python3 scripts/sop_cli.py graph examples/multi-project-network/sop-workspace.yaml
 
-# Scan before committing/sharing to ensure zero leaked local paths, secrets, or private emails
+# 6. Pre-commit sanitization audit (blocks leaked paths, secrets, profiles & personal emails)
 python3 scripts/sop_cli.py sanitize .
+```
+
+### Reference Blueprints (`examples/`)
+- [`examples/multi-project-network/`](./examples/multi-project-network/) — Cross-domain Procedural Memory Graph with shared nodes, `bind:`, `@mounts`, `run.yaml`, and `trails.log`.
+- [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) — Deterministic three-way ledger reconciliation and controller sign-off.
+- [`examples/release-governance/`](./examples/release-governance/) — Build verification, canary health checks, rollback invariants, and release approval.
+- [`examples/information-syndication/`](./examples/information-syndication/) — Multi-endpoint staging, asynchronous receipt backfill, and resource mutexes.
+
+---
+
+## 6. Theoretical Lineage & References
+
+1. **Tulving, E. (1972).** *Episodic and semantic memory.* In E. Tulving & W. Donaldson (Eds.), *Organization of Memory* (pp. 381–403). Academic Press.
+2. **Squire, L. R. (2004).** *Memory systems of the brain: A brief history and current perspective.* Neurobiology of Learning and Memory, 82(3), 171–177.
+3. **Grassé, P.-P. (1959).** *La reconstruction du nid et les coordinations interindividuelles chez Bellicositermes natalensis et Cubitermes sp. La théorie de la stigmergie.* Insectes Sociaux, 6(1), 41–80.
+4. **Tero, A., Takagi, S., Saigusa, T., Ito, K., Bebber, D. P., Fricker, M. D., Yumiki, K., Kobayashi, R., & Nakagaki, T. (2010).** *Rules for Biologically Inspired Adaptive Network Design.* Science, 327(5964), 439–442.
+5. **Robinson, E. J. H., Jackson, D. E., Holcombe, M., & Ratnieks, F. L. W. (2005).** *Insect communication: 'No entry' signal in ant foraging.* Nature, 438(7067), 442.
+6. **Bradner, S. (1997).** *Key words for use in RFCs to Indicate Requirement Levels.* IETF RFC 2119.
+
+### Citation
+
+```bibtex
+@software{hu2026sopmd,
+  author       = {Hu, Yuanbo},
+  title        = {SOP.md: An Open Plain-Text Specification for Stateful Information Flows, Procedural Memory Graphs, and Stigmergic Trail Routing Across AI Agents},
+  version      = {0.3.0},
+  year         = {2026},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.24857582},
+  url          = {https://github.com/hooosberg/SOP.md}
+}
 ```
 
 ---
 
 ## License
 
-- **Specification, Schema, Templates & Examples**: [CC BY 4.0](./LICENSE-SPEC) (Originated by Yuanbo Hu / [@Hooosberg](https://hooosberg.com)).
-- **Scripts & Integration Tooling (`scripts/`, `skills/`)**: [Apache License 2.0](./LICENSE-CODE).
+- **Specification, Schemas, Templates & Examples**: [CC BY 4.0](./LICENSE-SPEC) (Originated by Yuanbo Hu / [@Hooosberg](https://hooosberg.com)).
+- **Reference CLI & Agent Skills (`scripts/`, `skills/`)**: [Apache License 2.0](./LICENSE-CODE).

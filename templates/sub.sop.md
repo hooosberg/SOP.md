@@ -41,4 +41,4 @@ last_verified: "2026-12-05"
 
 | Date | Revision | Field Lesson Recorded |
 | :--- | :--- | :--- |
-| 2026-12-05 | v0.2 | Initial unit contract established. |
+| 2026-12-05 | v0.3 | Initial unit contract established. |
