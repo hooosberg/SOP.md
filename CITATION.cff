@@ -7,7 +7,8 @@ authors:
     given-names: Yuanbo
     alias: Hooosberg
     website: "https://hooosberg.com"
-version: 0.2.0
+version: 0.2.1
+doi: 10.5281/zenodo.24857582
 date-released: "2026-12-05"
 license: CC-BY-4.0
 url: "https://github.com/hooosberg/SOP.md"
