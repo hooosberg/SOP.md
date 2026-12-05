@@ -235,8 +235,16 @@ To prevent operational notes from degenerating into unbounded logs, trial-and-er
 | :--- | :--- | :--- | :--- |
 | **Stable Contract** | Target endpoints, required inputs/outputs, `human_signoff` stop boundary | Dedicated `.sop.md` body | Rarely mutated; stores only target-specific invariants (zero cross-file copy-paste) |
 | **Durable Trial-and-Error Lessons** | *"External SVG proxy returns 0×0; embed 2× PNG"*, *"Editor rejects paste; use insertText"* | Unit `## Field Notes` (`[verified: YYYY-MM]`) | Soft cap $\le 12$ entries/unit; consolidate mature rules into body & prune obsolete entries. Cross-cutting lessons go to `shared/` nodes |
-| **Single-Run Episodic State** | *"3 of 5 targets staged; blocked awaiting sign-off"* | `runs/<run_id>/run.yaml` | Ephemeral per batch; archived on completion without touching static SOPs |
-| **Time-Varying Target Health** | Account read-only lock (`x`), rate cooldown (`~ until:T`), single 502 blip (`!`) | Append 1 line to `trails.log` | Decays automatically at read-time; static station `.sop.md` files stay read-only |
+| **Single-Run Episodic State** | *"3 of 5 targets staged; blocked awaiting sign-off"* | `runs/<run_id>/run.yaml` | Ephemeral per batch; move to `runs/archive/YYYY-QN/` once `completed` (skipped on routine resume) |
+| **Time-Varying Target Health** | Account read-only lock (`x`), rate cooldown (`~ until:T`), single 502 blip (`!`) | Append 1 line to `trails.log` | Decays at read-time; soft cap `150` entries with header-declared self-compaction into `archive/trails-YYYY.log` |
+
+### 6.3 Long-Term Bounded Growth & Self-Compaction (Zero Over-Engineering)
+
+Long-running operational logs inevitably grow if left unchecked. Instead of adding a heavy database or background GC daemon, `SOP.md` borrows the **hot-index cap + type-based pruning** principle (similar to Claude Code's 200-line `MEMORY.md` cap and micro-compaction) and leverages the weight/frequency signals already encoded in `SOP.md`:
+
+- **Hot/Cold `runs/` Boundary**: `runs/` keeps only active batches; completed batches move to `runs/archive/YYYY-QN/`, which `sop_cli.py activate` automatically skips so auto-resume stays $O(1)$.
+- **Self-Compacting `trails.log` (`150`-entry soft cap)**: A 3-line `# Compaction Policy` header lives at the top of `trails.log`, and `sop_cli.py` emits a read-only `[Compaction Hint]` once entries exceed `150` (or when `>= 10` completed runs sit in hot `runs/`). Any agent reading the header can fold stale lines into cold `archive/trails-YYYY.log`—dropping expired `~` and `> 30d` `!` blips, folding repetitive `+`/`-` streaks by frequency, and **always preserving active `x` hard vetoes**.
+- **Thin Hub Index**: `sop-workspace.yaml` stays strictly a routing table (never a diary), while unit `Field Notes` stay capped at $\le 12$ entries.
 
 ---
 

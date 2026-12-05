@@ -20,8 +20,8 @@ compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, Codex
      - **NEVER auto-route** to **`x`** hard-inhibited targets (Negative Procedural Memory); if an `x` trail is older than 150 days, ask the human whether to re-verify.
      - Treat **`!`** transient blips as informational only (zero penalty) and flag long-unwalked faded paths ("regrown grass") for lightweight confirmation.
 3. **Auto-Resume Unfinished Episodic State (`run.yaml`)**:
-   - Inspect `runs/*/run.yaml` for unfinished records (`status` in `running`, `blocked`, `awaiting_signoff`) matching the active Master SOP.
-   - Resume from the exact unfinished `stage` and `blockers` without re-running already committed units.
+   - Inspect hot `runs/*/run.yaml` (skipping cold `runs/archive/`) for unfinished records (`status` in `running`, `blocked`, `awaiting_signoff`) matching the active Master SOP.
+   - Resume from the exact unfinished `stage` and `blockers` without re-running already committed units. Move completed/abandoned batches into `runs/archive/YYYY-QN/` to keep hot scans $O(1)$.
 4. **Standalone Procedure Mode (Level 0)**:
    - If no `sop-workspace.yaml` exists, read `SOP.md` directly and progressively load child `units/*.sop.md` files as their `inputs` become available in `run.yaml`.
 
@@ -41,4 +41,7 @@ compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, Codex
     `YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise reason>`
   - Never record `x` (hard inhibit) unilaterally on a single transient network blip; use `!` for transient timeouts and obtain `human_signoff` before permanently inhibiting a shared node.
 - **Durable Qualitative Lessons (`Field Notes`)**:
-  - When a run uncovers a durable structural edge case, backpropagate a concise 1–3 line pattern-level entry tagged `[verified: YYYY-MM]` into the responsible Sub-SOP's `Field Notes` (soft cap `<= 12` entries; never leak personal paths or secrets).
+  - When a run uncovers a durable structural edge case (especially after `>= 2` retries), ask the operator and backpropagate a concise 1–3 line pattern-level entry tagged `[verified: YYYY-MM]` into the responsible Sub-SOP's `Field Notes` (soft cap `<= 12` entries; never leak personal paths or secrets).
+- **Bounded Growth & Self-Compaction (Hot/Cold Consolidation)**:
+  - Keep `sop-workspace.yaml` a thin routing index (never append diaries into it), and never scan `archive/` directories during routine execution.
+  - When `trails.log` exceeds its `150`-entry soft cap (flagged by `[Compaction Hint]` or header inspection), propose folding stale entries per its header `# Compaction Policy`: append evicted lines to cold `archive/trails-YYYY.log`, drop expired `~` and `> 30d` `!`, summarize repetitive old `+`/`-` by frequency, and **ALWAYS preserve active `x` hard vetoes**.

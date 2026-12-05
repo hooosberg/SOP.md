@@ -110,7 +110,7 @@ Optional fields: `status` (`active` | `experimental` | `deprecated`), `resources
 Instead of ingesting an entire workspace or unbounded historical logs into an LLM context window:
 1. **Intent Matching**: Match the operator's request against Master SOP `triggers`, `id`, and `title`.
 2. **Minimal Subgraph Loading**: Load only the matched Master SOP, its active shared/local Sub-SOPs (optionally narrowed to a requested unit), and referenced `@mount` assets.
-3. **Episodic Auto-Resume**: Scan `runs/*/run.yaml` for unfinished records (`status` in `running`, `blocked`, `awaiting_signoff`) associated with the matched Master SOP and inject their `stage` and `blockers` directly into context.
+3. **Episodic Auto-Resume**: Scan hot `runs/*/run.yaml` (skipping cold `runs/archive/`) for unfinished records (`status` in `running`, `blocked`, `awaiting_signoff`) associated with the matched Master SOP and inject their `stage` and `blockers` directly into context.
 
 ---
 
@@ -138,6 +138,14 @@ Five unambiguous single-character symbols govern read-time routing with **zero b
 State evaluation precedence MUST follow: **Hard Inhibit (`x`) > Active Cooldown (`~`) > Friction ($W \le -0.15$) > Regrown Grass ($|W| < 0.15$ and $\ge 90\text{d}$ since latest `+`/`-` activity) > Active / Neutral**.
 
 Agents MUST NOT place hard inhibition (`x`) on a shared node unilaterally after a single transient network blip; permanent inhibition SHOULD be confirmed under `human_signoff`.
+
+### 6.3 Bounded Long-Term Growth & Self-Compaction (Hot/Cold Consolidation)
+To prevent workspace files from degrading into unbounded logs over months or years—without introducing heavy compaction daemons—`SOP.md` enforces lightweight **hot/cold boundaries** and **header-declared self-compaction** where bounded signals guide agent consolidation:
+
+1. **Hot vs. Cold `runs/` Isolation**: Keep only unfinished batches (`running`, `blocked`, `awaiting_signoff`) directly under `runs/`. Move completed or abandoned batches to `runs/archive/YYYY-QN/`; tooling and agents MUST skip `runs/archive/` during routine auto-resume scans to keep lookups $O(1)$.
+2. **Self-Compacting `trails.log` (Soft Cap: `150` entries)**: Keep a 3-line `# Compaction Policy` header at the top of `trails.log`. When active entries exceed `150`, tooling surfaces a read-only compaction hint (never mutating silently); on consolidation, the agent or operator appends evicted lines to a cold audit log (`archive/trails-YYYY.log`, skipped on routine reads), drops expired `~` cooldowns and `> 30d` transient `!` blips, folds repetitive old `+`/`-` entries by target frequency, and **MUST preserve all active `x` hard-inhibit vetoes**.
+3. **Thin Hub Index (`sop-workspace.yaml`)**: The workspace hub MUST remain a thin routing index (no execution diaries or logs); human evolution narratives belong in separate cold-archive documents excluded from routine task activation.
+4. **Bounded `Field Notes` (Soft Cap: `12` entries/unit)**: Consolidate overlapping entries or promote mature invariants into the unit body once the soft cap is exceeded.
 
 ---
 

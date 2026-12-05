@@ -35,6 +35,17 @@ ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VALID_GATES = {"auto", "checkpoint", "human_signoff"}
 VALID_VERSIONS = {"0.3"}
 VALID_TRAIL_SYMBOLS = {"+", "-", "x", "~", "!"}
+TRAILS_SOFT_CAP_LINES = 150
+RUNS_ARCHIVE_DIRNAME = "archive"
+RUNS_STALE_HINT_THRESHOLD = 10
+
+TRAILS_HEADER = (
+    "# SOP.md v0.3 Append-Only Stigmergic Trail Log\n"
+    "# Format: YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise note (for ~ include until:YYYY-MM-DD)>\n"
+    "# Compaction Policy (Soft Cap: 150 entries; no daemon required):\n"
+    "#   When entries > 150, append stale lines to archive/trails-YYYY.log (cold audit; skip on hot reads),\n"
+    "#   drop expired (~) and >30d (!), fold repetitive (+)/(-) by frequency, and ALWAYS keep active (x) vetoes.\n"
+)
 
 LOCAL_PATH_PATTERNS = [
     (
@@ -394,6 +405,34 @@ def print_trails_summary(summary: Dict[str, List[Tuple[str, float, str, str]]], 
             print(f"{indent}  - {t:20s} | strength={sc:+.3f} | {tag} | {note}")
 
 
+def check_compaction_hints(tfiles: List[Path], runs_dir: Optional[Path] = None) -> List[str]:
+    """Lightweight read-only sentinel hints for hot/cold memory consolidation (zero automatic file mutation)."""
+    hints: List[str] = []
+    for tf in tfiles:
+        if not tf.exists():
+            continue
+        entries = sum(1 for raw in tf.read_text(encoding="utf-8").splitlines() if raw.strip() and not raw.strip().startswith("#"))
+        if entries > TRAILS_SOFT_CAP_LINES:
+            hints.append(
+                f"`{tf.name}` has {entries} entries (soft cap: {TRAILS_SOFT_CAP_LINES}); "
+                "fold stale lines into `archive/trails-YYYY.log` per header Compaction Policy (ALWAYS preserve active `x` vetoes)."
+            )
+    if runs_dir and runs_dir.exists():
+        stale_runs = 0
+        for rf in runs_dir.rglob("run.yaml"):
+            if RUNS_ARCHIVE_DIRNAME in rf.relative_to(runs_dir).parts:
+                continue
+            rdata = parse_yaml_block(rf.read_text(encoding="utf-8"))
+            if str(rdata.get("status", "")) in ("completed", "abandoned"):
+                stale_runs += 1
+        if stale_runs >= RUNS_STALE_HINT_THRESHOLD:
+            hints.append(
+                f"{stale_runs} completed/abandoned run(s) remain in hot `{runs_dir.name}/`; "
+                f"move them to `{runs_dir.name}/{RUNS_ARCHIVE_DIRNAME}/YYYY-QN/` to keep auto-resume O(1)."
+            )
+    return hints
+
+
 def cmd_trail(ws_file_str: str, symbol: str, target: str, note: str, date_str: Optional[str]) -> int:
     if symbol not in VALID_TRAIL_SYMBOLS:
         print(f"[ERROR] Invalid trail symbol `{symbol}`. Use one of: + (positive), - (friction), x (hard inhibit), ~ (cooldown), ! (transient blip).")
@@ -409,14 +448,12 @@ def cmd_trail(ws_file_str: str, symbol: str, target: str, note: str, date_str: O
     clean_note = " ".join(note.splitlines()).strip()
     line = f"{day} | {symbol} | {target.strip()} | {clean_note}\n"
     if not tf.exists():
-        tf.write_text(
-            "# SOP.md v0.3 Append-Only Stigmergic Trail Log\n"
-            "# Format: YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise note (for ~ include until:YYYY-MM-DD)>\n",
-            encoding="utf-8",
-        )
+        tf.write_text(TRAILS_HEADER, encoding="utf-8")
     with tf.open("a", encoding="utf-8") as f:
         f.write(line)
     print(f"Dropped trail footprint in `{tf.name}`:\n  {line.strip()}")
+    for hint in check_compaction_hints([tf]):
+        print(f"[Compaction Hint] {hint}")
     return 0
 
 
@@ -428,6 +465,7 @@ def cmd_smell(ws_file_str: str, today_str: Optional[str]) -> int:
     ctx = load_workspace(ws_path)
     today = dt.date.fromisoformat(today_str) if today_str else dt.date.today()
     tfiles: List[Path] = ctx["trails_files"]  # type: ignore[assignment]
+    runs_dir: Path = ctx["runs_dir"]  # type: ignore[assignment]
     summary = evaluate_trails(tfiles, today)
     existing = [p.name for p in tfiles if p.exists()]
     print(f"=== SOP.md STIGMERGY SMELL REPORT (today={today}, sources={len(existing)}) ===")
@@ -435,6 +473,11 @@ def cmd_smell(ws_file_str: str, today_str: Optional[str]) -> int:
         print("   (Untouched grass — no trail footprints recorded yet.)")
     else:
         print_trails_summary(summary, indent="   ")
+    hints = check_compaction_hints(tfiles, runs_dir)
+    if hints:
+        print("\n[Compaction Hints]")
+        for h in hints:
+            print(f"   - {h}")
     return 0
 
 
@@ -742,6 +785,8 @@ def cmd_activate(ws_file_str: str, query: str, unit_filter: Optional[str], today
     active_runs: List[Tuple[Path, Dict[str, object]]] = []
     if runs_dir.exists():
         for rf in sorted(runs_dir.rglob("run.yaml")):
+            if RUNS_ARCHIVE_DIRNAME in rf.relative_to(runs_dir).parts:
+                continue
             rdata = parse_yaml_block(rf.read_text(encoding="utf-8"))
             st = str(rdata.get("status", ""))
             touches = rdata.get("also_touches", []) if isinstance(rdata.get("also_touches"), list) else []
@@ -784,6 +829,11 @@ def cmd_activate(ws_file_str: str, query: str, unit_filter: Optional[str], today
     reduction = (1.0 - act_bytes / total_bytes) * 100.0 if total_bytes else 0.0
     print("\n5. Sparse Activation Footprint:")
     print(f"   - Activated: {len(act_paths)}/{len(all_files)} files ({act_bytes:,}/{total_bytes:,} bytes, {reduction:.1f}% filtered)")
+    hints = check_compaction_hints(tfiles, runs_dir)
+    if hints:
+        print("\n6. Compaction Hints (Hot/Cold Consolidation):")
+        for h in hints:
+            print(f"   - {h}")
     return 0
 
 

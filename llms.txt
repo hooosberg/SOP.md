@@ -21,6 +21,7 @@
 ## Invocation & Storage Rules
 - **Conditional Implicit Trigger**: Pair a single Meta-Skill (`skills/sop-runner/SKILL.md`) with a ~5-line hook in `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` that activates ONLY for multi-step/recurring workflows, cross-session resumes (`run.yaml`), or constrained external targets (`trails.log`)—skipping trivial one-off Q&A.
 - **Storage & Knowledge Lifespan Partition**: Project-local SOPs stay in their project repo; shared guardrails & `trails.log` live in an optional parent hub (`extends:`); legacy folders stay unmoved via `@mounts`. Single-run state goes to `runs/<id>/run.yaml`, time-varying target health appends 1 line to `trails.log`, and durable trial-and-error lessons go to unit `## Field Notes` (`[verified: YYYY-MM]`, soft cap <= 12).
+- **Long-Term Bounded Growth & Self-Compaction**: Completed runs move to cold `runs/archive/YYYY-QN/` (skipped automatically by `sop_cli.py activate` for O(1) resume); `trails.log` carries a 3-line `# Compaction Policy` header (soft cap: 150 entries) with read-only CLI sentinel hints to fold stale lines into cold `archive/trails-YYYY.log` (dropping expired `~` and >30d `!`, folding repetitive `+`/`-` by frequency, ALWAYS preserving active `x` hard vetoes).
 
 ## Core Specification & Reference Files
 - [README.md](./README.md): Formal English overview, mathematical model, agent compatibility matrix, empirical benchmarks, academic references, BibTeX.
