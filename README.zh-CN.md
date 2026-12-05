@@ -55,6 +55,9 @@
 ```bash
 # 方式 A — 通用 Agent Skills CLI（自动识别或通过 -a opencode / codex / claude-code / gemini-cli / cursor / zed / codebuddy 指定）
 npx skills add hooosberg/SOP.md --skill sop-runner
+
+# 方式 B — 通过 uvx 一行直跑零依赖校验 CLI（无需克隆仓库）
+uvx --from git+https://github.com/hooosberg/SOP.md sop-md validate-graph sop-workspace.yaml
 ```
 
 1. **手动零依赖方式（不要把整个仓库直接塞进技能目录）**：将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制到客户端的技能目录 `<skills-dir>/sop-runner/SKILL.md`（例如 `.agents/skills/sop-runner/SKILL.md`、`.opencode/skills/sop-runner/SKILL.md`、`~/.codex/skills/sop-runner/SKILL.md`、`~/.gemini/skills/sop-runner/SKILL.md` 或 `~/.claude/skills/sop-runner/SKILL.md`）。针对 **OpenCode**（兼容 `v1` 与 `v2`），可放入项目 `.opencode/skills/sop-runner/SKILL.md` 或全局 `~/.config/opencode/skills/sop-runner/SKILL.md`，并将下方触发钩子写入 `AGENTS.md` 或 `~/.config/opencode/AGENTS.md`。

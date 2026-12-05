@@ -55,6 +55,9 @@ Install directly into any supported agent (**OpenCode**, **Claude Code**, **Code
 ```bash
 # Option A — Universal Agent Skills CLI (auto-detects or targets -a opencode / codex / claude-code / gemini-cli / cursor / zed / codebuddy)
 npx skills add hooosberg/SOP.md --skill sop-runner
+
+# Option B — Run the zero-dependency CLI directly via uvx (no repo clone required)
+uvx --from git+https://github.com/hooosberg/SOP.md sop-md validate-graph sop-workspace.yaml
 ```
 
 1. **Manual zero-dependency option (do not clone the whole repo into your skills folder)**: copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) to `<your-agent-skills-dir>/sop-runner/SKILL.md` (e.g., `.agents/skills/sop-runner/SKILL.md`, `.opencode/skills/sop-runner/SKILL.md`, `~/.codex/skills/sop-runner/SKILL.md`, `~/.gemini/skills/sop-runner/SKILL.md`, or `~/.claude/skills/sop-runner/SKILL.md`). For **OpenCode** (`v1` & `v2`), place the skill in `.opencode/skills/sop-runner/SKILL.md` (project) or `~/.config/opencode/skills/sop-runner/SKILL.md` (global) and add the trigger rule below to `AGENTS.md` or `~/.config/opencode/AGENTS.md`.
