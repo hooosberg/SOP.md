@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-sop_cli.py — Domain-agnostic validator, sanitizer, Procedural Memory Graph & Stigmergy Trail CLI for SOP.md (v0.3).
+sop_cli.py — Domain-agnostic validator, sanitizer, Procedural Memory Graph & Stigmergy Trail CLI for SOP.md (v0.3.1).
 
 Requires ONLY Python 3.8+ standard library (zero external dependencies).
 
@@ -8,7 +8,7 @@ Commands:
   python3 scripts/sop_cli.py validate <path>
   python3 scripts/sop_cli.py validate-graph <sop-workspace.yaml>
   python3 scripts/sop_cli.py activate <sop-workspace.yaml> --query "<intent>" [--unit <filter>] [--today YYYY-MM-DD]
-  python3 scripts/sop_cli.py trail <sop-workspace.yaml> <+|-|x|~|!> <target> "<note>" [--date YYYY-MM-DD]
+  python3 scripts/sop_cli.py trail <sop-workspace.yaml> <+|-|x|~|!> <target> "<note>" [--date YYYY-MM-DD] [--until YYYY-MM-DD] [--req "<cond>"]
   python3 scripts/sop_cli.py smell <sop-workspace.yaml> [--today YYYY-MM-DD]
   python3 scripts/sop_cli.py impact <sop-workspace.yaml> <unit_ref>
   python3 scripts/sop_cli.py graph <sop-workspace.yaml>
@@ -24,24 +24,29 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import math
+import os
 import re
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 
+CLI_VERSION = "0.3.1"
 RFC2119_PATTERN = re.compile(r"\b(MUST|MUST NOT|REQUIRED|SHALL|SHALL NOT|SHOULD|SHOULD NOT|MAY|NEVER)\b")
 ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VALID_GATES = {"auto", "checkpoint", "human_signoff"}
 VALID_VERSIONS = {"0.3"}
 VALID_TRAIL_SYMBOLS = {"+", "-", "x", "~", "!"}
+TRAIL_DATE_PREFIX = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:T.*)?$")
+TRAIL_REQ_PATTERN = re.compile(r"\breq:([^\s;,|]+)")
 TRAILS_SOFT_CAP_LINES = 150
 RUNS_ARCHIVE_DIRNAME = "archive"
 RUNS_STALE_HINT_THRESHOLD = 10
 
 TRAILS_HEADER = (
     "# SOP.md v0.3 Append-Only Stigmergic Trail Log\n"
-    "# Format: YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise note (for ~ include until:YYYY-MM-DD)>\n"
+    "# Format: YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise note (for ~ include until:YYYY-MM-DD and/or req:<cond>)>\n"
+    "# Scope: Global trails.log tracks cross-project channel/tool/env signals; keep single-project release logs in runs/.\n"
     "# Compaction Policy (Soft Cap: 150 entries; no daemon required):\n"
     "#   When entries > 150, append stale lines to archive/trails-YYYY.log (cold audit; skip on hot reads),\n"
     "#   drop expired (~) and >30d (!), fold repetitive (+)/(-) by frequency, and ALWAYS keep active (x) vetoes.\n"
@@ -300,6 +305,34 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Opt
     }
 
 
+def lint_trails_file(tf: Path) -> List[str]:
+    """Check a trails.log file for schema drift (blank lines, non-YYYY-MM-DD dates, redundant prefixes, extra pipes)."""
+    issues: List[str] = []
+    if not tf.exists():
+        return issues
+    for idx, raw in enumerate(tf.read_text(encoding="utf-8").splitlines(), start=1):
+        line = raw.strip()
+        if not line:
+            issues.append(f"{tf.name}:{idx}: blank line detected (prefer atomic `sop_cli.py trail` writes)")
+            continue
+        if line.startswith("#"):
+            continue
+        parts = [p.strip() for p in line.split("|")]
+        if len(parts) < 4:
+            issues.append(f"{tf.name}:{idx}: fewer than 4 pipe-separated columns")
+            continue
+        if len(parts) > 4:
+            issues.append(f"{tf.name}:{idx}: extra `|` delimiter(s) in note column ({len(parts)} columns; expected 4)")
+        d_raw, sym, target = parts[0], parts[1], parts[2]
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", d_raw):
+            issues.append(f"{tf.name}:{idx}: non-canonical date `{d_raw}` (expected `YYYY-MM-DD`)")
+        if sym not in VALID_TRAIL_SYMBOLS:
+            issues.append(f"{tf.name}:{idx}: invalid symbol `{sym}`")
+        if target.startswith("target:") or " " in target:
+            issues.append(f"{tf.name}:{idx}: non-canonical target `{target}` (omit `target:` prefix and spaces)")
+    return issues
+
+
 def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[Tuple[str, float, str, str]]]:
     """Compute read-time half-life evaporated stigmergic trail strength across workspace + inherited trails.log."""
     state: Dict[str, Dict[str, object]] = {}
@@ -313,17 +346,33 @@ def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[
             parts = [p.strip() for p in line.split("|", 3)]
             if len(parts) < 4:
                 continue
-            d_str, sym, target, note = parts
+            d_raw, sym, target_raw, note = parts
             if sym not in VALID_TRAIL_SYMBOLS:
                 continue
+            m_date = TRAIL_DATE_PREFIX.match(d_raw)
+            if not m_date:
+                continue
+            d_str = m_date.group(1)
             try:
                 ev_date = dt.date.fromisoformat(d_str)
             except ValueError:
                 continue
+            target = target_raw[7:].strip() if target_raw.startswith("target:") else target_raw
+            if not target:
+                continue
             age = max(0, (today - ev_date).days)
             info = state.setdefault(
                 target,
-                {"score": 0.0, "last_pos": None, "last_neg": None, "hard_inhibit_date": None, "cooldown_until": None, "notes": []},
+                {
+                    "score": 0.0,
+                    "last_pos": None,
+                    "last_neg": None,
+                    "hard_inhibit_date": None,
+                    "cooldown_until": None,
+                    "cooldown_date": None,
+                    "cooldown_reqs": [],
+                    "notes": [],
+                },
             )
             info["notes"].append(f"[{d_str} {sym}] {note}")  # type: ignore[union-attr]
             if sym == "+":
@@ -339,23 +388,34 @@ def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[
                 if info["hard_inhibit_date"] is None or ev_date > info["hard_inhibit_date"]:  # type: ignore[operator]
                     info["hard_inhibit_date"] = ev_date
             elif sym == "~":
+                if info["cooldown_date"] is None or ev_date > info["cooldown_date"]:  # type: ignore[operator]
+                    info["cooldown_date"] = ev_date
                 m = re.search(r"until:(\d{4}-\d{2}-\d{2})", note)
                 if m:
                     cd = dt.date.fromisoformat(m.group(1))
                     cur_cd = info["cooldown_until"]
                     if cur_cd is None or cd > cur_cd:  # type: ignore[operator]
                         info["cooldown_until"] = cd
+                reqs = TRAIL_REQ_PATTERN.findall(note)
+                if reqs:
+                    cur_reqs: List[str] = info["cooldown_reqs"]  # type: ignore[assignment]
+                    for r in reqs:
+                        if r not in cur_reqs:
+                            cur_reqs.append(r)
             elif sym == "!":
                 pass  # Transient incident: zero weight penalty
 
     active: List[Tuple[str, float, str, str]] = []
     cooling: List[Tuple[str, float, str, str]] = []
+    check_req: List[Tuple[str, float, str, str]] = []
     inhibited: List[Tuple[str, float, str, str]] = []
     regrown: List[Tuple[str, float, str, str]] = []
 
     for target, info in state.items():
         score = round(float(info["score"]), 3)  # type: ignore[arg-type]
         cd: Optional[dt.date] = info["cooldown_until"]  # type: ignore[assignment]
+        cd_date: Optional[dt.date] = info["cooldown_date"]  # type: ignore[assignment]
+        cd_reqs: List[str] = info["cooldown_reqs"]  # type: ignore[assignment]
         inh_d: Optional[dt.date] = info["hard_inhibit_date"]  # type: ignore[assignment]
         last_pos: Optional[dt.date] = info["last_pos"]  # type: ignore[assignment]
         last_neg: Optional[dt.date] = info["last_neg"]  # type: ignore[assignment]
@@ -364,14 +424,17 @@ def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[
 
         activity_dates = [d for d in (last_pos, last_neg) if d is not None]
         last_activity = max(activity_dates) if activity_dates else None
+        req_suffix = f" (req: {', '.join(cd_reqs)})" if cd_reqs else ""
 
-        # Precedence: Hard inhibit (x) > Refractory cooldown (~) > Active friction (-) > Regrown grass (>=90d & |W|<0.15) > Active/Neutral
+        # Precedence: Hard inhibit (x) > Active cooldown (~) > Unverified precondition gate (req:) > Active friction (-) > Regrown grass > Active/Neutral
         if inh_d is not None and (last_pos is None or inh_d >= last_pos):
             age = (today - inh_d).days
             tag = f"OLD INHIBIT ({age}d ago) — still pruned, ask human if re-check needed" if age >= 150 else f"HARD INHIBITED ({age}d ago)"
             inhibited.append((target, score, tag, latest))
         elif cd and today <= cd:
-            cooling.append((target, score, f"cooldown until {cd}", latest))
+            cooling.append((target, score, f"cooldown until {cd}{req_suffix}", latest))
+        elif cd_reqs and (last_pos is None or (cd_date is not None and cd_date >= last_pos)):
+            check_req.append((target, score, f"verify precondition: {', '.join(cd_reqs)}", latest))
         elif score <= -0.15:
             inhibited.append((target, score, "recent negative friction", latest))
         elif last_activity is not None and abs(score) < 0.15 and (today - last_activity).days >= 90:
@@ -383,7 +446,7 @@ def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[
             active.append((target, score, "active trail", latest))
 
     active.sort(key=lambda x: x[1], reverse=True)
-    return {"active": active, "cooling": cooling, "inhibited": inhibited, "regrown": regrown}
+    return {"active": active, "cooling": cooling, "check_req": check_req, "inhibited": inhibited, "regrown": regrown}
 
 
 def print_trails_summary(summary: Dict[str, List[Tuple[str, float, str, str]]], indent: str = "   ") -> None:
@@ -394,6 +457,10 @@ def print_trails_summary(summary: Dict[str, List[Tuple[str, float, str, str]]], 
     if summary["cooling"]:
         print(f"{indent}[COOLDOWN]")
         for t, sc, tag, note in summary["cooling"]:
+            print(f"{indent}  - {t:20s} | base={sc:+.3f}     | {tag} | {note}")
+    if summary.get("check_req"):
+        print(f"{indent}[PRECONDITION GATE — VERIFY BEFORE ROUTING]")
+        for t, sc, tag, note in summary["check_req"]:
             print(f"{indent}  - {t:20s} | base={sc:+.3f}     | {tag} | {note}")
     if summary["inhibited"]:
         print(f"{indent}[INHIBITED — DO NOT ROUTE]")
@@ -433,9 +500,23 @@ def check_compaction_hints(tfiles: List[Path], runs_dir: Optional[Path] = None) 
     return hints
 
 
-def cmd_trail(ws_file_str: str, symbol: str, target: str, note: str, date_str: Optional[str]) -> int:
+def cmd_trail(
+    ws_file_str: str,
+    symbol: str,
+    target: str,
+    note: str,
+    date_str: Optional[str],
+    until_str: Optional[str] = None,
+    reqs: Optional[List[str]] = None,
+) -> int:
     if symbol not in VALID_TRAIL_SYMBOLS:
         print(f"[ERROR] Invalid trail symbol `{symbol}`. Use one of: + (positive), - (friction), x (hard inhibit), ~ (cooldown), ! (transient blip).")
+        return 1
+    clean_target = target.strip()
+    if clean_target.startswith("target:"):
+        clean_target = clean_target[7:].strip()
+    if not clean_target or "|" in clean_target or any(ch.isspace() for ch in clean_target):
+        print(f"[ERROR] Invalid trail target `{target}`. Use a single slug without spaces or `|` (e.g. `ci-runner-eu`).")
         return 1
     ws_path = Path(ws_file_str).resolve()
     if not ws_path.exists():
@@ -445,12 +526,34 @@ def cmd_trail(ws_file_str: str, symbol: str, target: str, note: str, date_str: O
     tf: Path = ctx["trails_file"]  # type: ignore[assignment]
     day = date_str or dt.date.today().isoformat()
     dt.date.fromisoformat(day)  # validate ISO date
-    clean_note = " ".join(note.splitlines()).strip()
-    line = f"{day} | {symbol} | {target.strip()} | {clean_note}\n"
+    clean_note = " ".join(note.splitlines()).replace("|", "/").strip()
+    tags: List[str] = []
+    if until_str:
+        dt.date.fromisoformat(until_str)  # validate ISO date
+        if f"until:{until_str}" not in clean_note:
+            tags.append(f"until:{until_str}")
+    for r in reqs or []:
+        r_clean = r.strip()
+        if not r_clean or any(ch.isspace() for ch in r_clean) or "|" in r_clean:
+            print(f"[ERROR] Invalid --req precondition `{r}`. Avoid spaces and `|` (e.g. `stars>=25`).")
+            return 1
+        token = r_clean if r_clean.startswith("req:") else f"req:{r_clean}"
+        if token not in clean_note:
+            tags.append(token)
+    if tags:
+        clean_note = f"{clean_note} {' '.join(tags)}".strip()
+    line = f"{day} | {symbol} | {clean_target} | {clean_note}\n"
     if not tf.exists():
         tf.write_text(TRAILS_HEADER, encoding="utf-8")
-    with tf.open("a", encoding="utf-8") as f:
-        f.write(line)
+    else:
+        existing_bytes = tf.read_bytes()
+        if existing_bytes and not existing_bytes.endswith(b"\n"):
+            line = "\n" + line
+    fd = os.open(str(tf), os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try:
+        os.write(fd, line.encode("utf-8"))
+    finally:
+        os.close(fd)
     print(f"Dropped trail footprint in `{tf.name}`:\n  {line.strip()}")
     for hint in check_compaction_hints([tf]):
         print(f"[Compaction Hint] {hint}")
@@ -473,6 +576,15 @@ def cmd_smell(ws_file_str: str, today_str: Optional[str]) -> int:
         print("   (Untouched grass — no trail footprints recorded yet.)")
     else:
         print_trails_summary(summary, indent="   ")
+    lint_issues: List[str] = []
+    for tf in tfiles:
+        lint_issues.extend(lint_trails_file(tf))
+    if lint_issues:
+        print(f"\n[Trail Format Lint — {len(lint_issues)} issue(s)]")
+        for li in lint_issues[:10]:
+            print(f"   - {li}")
+        if len(lint_issues) > 10:
+            print(f"   - ... ({len(lint_issues) - 10} more)")
     hints = check_compaction_hints(tfiles, runs_dir)
     if hints:
         print("\n[Compaction Hints]")
@@ -710,6 +822,10 @@ def cmd_validate_graph(ws_file_str: str) -> int:
     for node in list(adj.keys()):
         if node not in visited:
             dfs_cycle(node, set())
+
+    for tf in ctx["trails_files"]:  # type: ignore[union-attr]
+        for li in lint_trails_file(tf):
+            warnings.append(f"[TRAIL-LINT] {li}")
 
     print(
         f"SOP.md Graph Validation for `{ws_path.name}` "
@@ -1066,8 +1182,9 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="sop_cli.py",
-        description="Domain-agnostic validator, sanitizer, Procedural Memory Graph & Stigmergy CLI for SOP.md (v0.3).",
+        description=f"Domain-agnostic validator, sanitizer, Procedural Memory Graph & Stigmergy CLI for SOP.md (v{CLI_VERSION}).",
     )
+    parser.add_argument("--version", action="version", version=f"sop-md {CLI_VERSION}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_val = sub.add_parser("validate", help="Validate SOP.md / *.sop.md contracts and unit links.")
@@ -1082,12 +1199,14 @@ def main() -> int:
     p_act.add_argument("--unit", default=None, help="Optional filter to narrow non-shared platform/unit nodes.")
     p_act.add_argument("--today", default=None, help="Optional YYYY-MM-DD reference date for trail decay.")
 
-    p_tr = sub.add_parser("trail", help="Append a 1-line stigmergic footprint (+/-/x/~/!) to trails.log.")
+    p_tr = sub.add_parser("trail", help="Atomically append a canonical 1-line stigmergic footprint (+/-/x/~/!) to trails.log.")
     p_tr.add_argument("workspace")
     p_tr.add_argument("symbol", choices=["+", "-", "x", "~", "!"])
     p_tr.add_argument("target")
     p_tr.add_argument("note")
     p_tr.add_argument("--date", default=None, help="Optional YYYY-MM-DD date (default: today).")
+    p_tr.add_argument("--until", default=None, help="Optional YYYY-MM-DD cooldown expiry for `~` footprints.")
+    p_tr.add_argument("--req", action="append", default=[], help="Optional precondition gate token (e.g. `stars>=25`, repeatable).")
 
     p_sm = sub.add_parser("smell", help="Evaluate live half-life decayed stigmergic trails across workspace + extends.")
     p_sm.add_argument("workspace")
@@ -1122,7 +1241,7 @@ def main() -> int:
     if args.command == "activate":
         return cmd_activate(args.workspace, args.query, args.unit, args.today)
     if args.command == "trail":
-        return cmd_trail(args.workspace, args.symbol, args.target, args.note, args.date)
+        return cmd_trail(args.workspace, args.symbol, args.target, args.note, args.date, args.until, args.req)
     if args.command == "smell":
         return cmd_smell(args.workspace, args.today)
     if args.command == "impact":

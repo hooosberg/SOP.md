@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sop-md"
-version = "0.3.0"
+version = "0.3.1"
 description = "Zero-dependency validator, Procedural Memory Graph checker, and stigmergic trail router for the SOP.md v0.3 specification."
 readme = "README.md"
 license = { text = "Apache-2.0" }

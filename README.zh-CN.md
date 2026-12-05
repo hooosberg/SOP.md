@@ -155,9 +155,10 @@ python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-wor
 # 3. 意图驱动稀疏激活 + 自动回挂未完结 run.yaml + 实时痕量嗅探
 python3 scripts/sop_cli.py activate examples/multi-project-network/sop-workspace.yaml --query "software release"
 
-# 4. 读取期半衰期嗅探或追加单行 5 符号足迹（+ / - / x / ~ / !）
+# 4. 读取期半衰期嗅探或原子追加单行 5 符号足迹（支持 --until 冷却与 --req 前置条件门控）
 python3 scripts/sop_cli.py smell examples/multi-project-network/sop-workspace.yaml
 python3 scripts/sop_cli.py trail examples/multi-project-network/sop-workspace.yaml + release-mirror-a "Canary verified"
+python3 scripts/sop_cli.py trail examples/multi-project-network/sop-workspace.yaml "~" registry-x "Cooldown" --until 2026-06-01 --req "age>=30d"
 
 # 5. 查询共享节点影响半径与导出 Mermaid 拓扑图
 python3 scripts/sop_cli.py impact examples/multi-project-network/sop-workspace.yaml shared/privacy-sanitize
@@ -172,7 +173,7 @@ python3 scripts/sop_cli.py sanitize .
 在任意仓库的 PR 流水线中零依赖自动运行契约校验、图谱体检与隐私脱敏扫描：
 
 ```yaml
-- uses: hooosberg/SOP.md@main
+- uses: hooosberg/SOP.md@v0.3.1
   with:
     path: "."
     workspace: "sop-workspace.yaml" # 可选

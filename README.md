@@ -198,9 +198,10 @@ python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-wor
 # 3. Intent-driven sparse activation + unfinished run.yaml resume + live trail smell
 python3 scripts/sop_cli.py activate examples/multi-project-network/sop-workspace.yaml --query "software release"
 
-# 4. Evaluate read-time half-life routing weights or append a 1-line footprint
+# 4. Evaluate read-time half-life routing weights or atomically append a 1-line footprint
 python3 scripts/sop_cli.py smell examples/multi-project-network/sop-workspace.yaml
 python3 scripts/sop_cli.py trail examples/multi-project-network/sop-workspace.yaml + release-mirror-a "Canary verified"
+python3 scripts/sop_cli.py trail examples/multi-project-network/sop-workspace.yaml "~" registry-x "Cooldown" --until 2026-06-01 --req "age>=30d"
 
 # 5. Inspect shared-node propagation radius or export Mermaid DAG topology
 python3 scripts/sop_cli.py impact examples/multi-project-network/sop-workspace.yaml shared/privacy-sanitize
@@ -215,7 +216,7 @@ python3 scripts/sop_cli.py sanitize .
 Validate contracts, DAG acyclicity, and secret-leak sanitization automatically on every pull request:
 
 ```yaml
-- uses: hooosberg/SOP.md@main
+- uses: hooosberg/SOP.md@v0.3.1
   with:
     path: "."
     workspace: "sop-workspace.yaml" # optional

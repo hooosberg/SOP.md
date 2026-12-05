@@ -1,6 +1,6 @@
 # `SOP.md` Specification (v0.3)
 
-- **Version**: `0.3.0`
+- **Version**: `0.3.1`
 - **Status**: Draft / Living Standard
 - **Originated by**: Yuanbo Hu ([@Hooosberg](https://hooosberg.com))
 - **DOI**: `10.5281/zenodo.24857582`
@@ -132,12 +132,14 @@ Five unambiguous single-character symbols govern read-time routing with **zero b
 1. **`+` (Positive Trail · Half-life 30d)**: Adds $+1.0 \cdot 2^{-\Delta t / 30}$. Frequently walked paths deepen; unwalked paths naturally fade ("regrow grass") after 90+ days (`|score| < 0.15`).
 2. **`-` (Mild Friction · Half-life 45d)**: Adds $-0.6 \cdot 2^{-\Delta t / 45}$. Temporarily suppresses low-signal paths while allowing natural recovery once faded (`|score| < 0.15`).
 3. **`x` (Hard Inhibit / Negative Memory · Half-life 150d)**: Adds $-2.5 \cdot 2^{-\Delta t / 150}$ and takes highest routing precedence over cooldown (`~`). Preserves explicit **Negative Procedural Memory** so fresh agents NEVER auto-route to deprecated, compliance-locked, read-only, or permanently unavailable targets unless explicitly superseded by a newer verified `+` trail. After 150+ days, tooling softens the notice to prompt human re-verification rather than silently re-enabling.
-4. **`~` (Refractory Cooldown)**: Includes `until:YYYY-MM-DD` in the note. Pauses routing until the date passes without erasing accumulated positive trail depth.
+4. **`~` (Refractory Cooldown & Precondition Gate)**: Includes `until:YYYY-MM-DD` and/or optional `req:<cond>` precondition tokens (e.g., `req:age>=30d req:stars>=25`) in the note. Pauses routing until the date passes without erasing accumulated positive trail depth; if `req:` tokens are present, tooling surfaces a `[PRECONDITION GATE]` reminder after expiry until a newer verified `+` trail supersedes it.
 5. **`!` (Transient Incident)**: Records a one-off timeout or 5xx error with **zero weight penalty**, preventing lazy agents from falsely inhibiting healthy resources.
 
-`<target_id>` is an opaque, domain-agnostic resource identifier (e.g., CI runner, API endpoint, database shard, model provider, or external web channel). Operational examples such as rate limits, maintenance windows, or read-only locks are purely illustrative and do not bind the protocol to any specific domain or execution layer.
+`<target_id>` is an opaque, domain-agnostic resource slug (no spaces, no `|` delimiters, no redundant `target:` prefix; e.g., `ci-runner-eu`, `api-provider-a`, `registry-x`). Operational examples such as rate limits, maintenance windows, or read-only locks are purely illustrative and do not bind the protocol to any specific domain or execution layer.
 
-State evaluation precedence MUST follow: **Hard Inhibit (`x`) > Active Cooldown (`~`) > Friction ($W \le -0.15$) > Regrown Grass ($|W| < 0.15$ and $\ge 90\text{d}$ since latest `+`/`-` activity) > Active / Neutral**.
+**Scope Separation & Atomic Writes**: Shared parent-hub `trails.log` files SHOULD track cross-project routing signals (shared providers, external endpoints, runtime environments), whereas single-project build/release receipts belong in project-local `runs/<id>/run.yaml` or project-local `trails.log`. Tooling SHOULD append entries atomically via `sop_cli.py trail` (avoiding blank lines or extra `|` columns) and warn on schema drift during `smell` / `validate-graph`.
+
+State evaluation precedence MUST follow: **Hard Inhibit (`x`) > Active Cooldown (`~`) > Unverified Precondition Gate (`req:`) > Friction ($W \le -0.15$) > Regrown Grass ($|W| < 0.15$ and $\ge 90\text{d}$ since latest `+`/`-` activity) > Active / Neutral**.
 
 Agents MUST NOT place hard inhibition (`x`) on a shared node unilaterally after a single transient network blip; permanent inhibition SHOULD be confirmed under `human_signoff`.
 

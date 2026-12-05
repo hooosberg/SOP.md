@@ -16,7 +16,7 @@ compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, OpenA
 2. **Smell Stigmergic Trails (`trails.log`) Before Routing**:
    - Check `trails.log` (workspace + any inherited parent `trails.log` via `extends:`) or run `sop_cli.py smell` / `activate`:
      - Prioritize high-strength **`+`** active trails.
-     - Skip targets under active **`~`** refractory cooldown (`until:YYYY-MM-DD`).
+     - Skip targets under active **`~`** refractory cooldown (`until:YYYY-MM-DD`). When a `~` entry also declares precondition tokens (`req:<cond>`), verify those preconditions before re-routing once the date passes (`[PRECONDITION GATE]`).
      - **NEVER auto-route** to **`x`** hard-inhibited targets (Negative Procedural Memory); if an `x` trail is older than 150 days, ask the human whether to re-verify.
      - Treat **`!`** transient blips as informational only (zero penalty) and flag long-unwalked faded paths ("regrown grass") for lightweight confirmation.
 3. **Auto-Resume Unfinished Episodic State (`run.yaml`)**:
@@ -37,8 +37,9 @@ compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, OpenA
 ## 3. Lazy Footprint Logging & Living Memory Backpropagation
 
 - **Drop 1-Line Stigmergic Footprints (Never Mutate Static Station YAML for Weights)**:
-  - Keep station `.sop.md` files clean and static. Whenever a real run yields a notable outcome, append ONE line to `trails.log` (directly or via `sop_cli.py trail`):
+  - Keep station `.sop.md` files clean and static. Whenever a real run yields a notable outcome, append ONE canonical line via `sop_cli.py trail <workspace> <+|-|x|~|!> <target_id> "<reason>" [--until YYYY-MM-DD] [--req "<cond>"]` (preferring atomic CLI writes over manual string editing to prevent blank lines or schema drift):
     `YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise reason>`
+  - **Global vs. Project Scope**: Keep a shared parent hub's `trails.log` strictly for cross-project channel, environment, or tool routing signals; keep single-project release receipts and build telemetry inside that project's `runs/<id>/run.yaml` or project-local `trails.log`.
   - Never record `x` (hard inhibit) unilaterally on a single transient network blip; use `!` for transient timeouts and obtain `human_signoff` before permanently inhibiting a shared node.
 - **Durable Qualitative Lessons (`Field Notes`)**:
   - When a run uncovers a durable structural edge case (especially after `>= 2` retries), ask the operator and backpropagate a concise 1–3 line pattern-level entry tagged `[verified: YYYY-MM]` into the responsible Sub-SOP's `Field Notes` (soft cap `<= 12` entries; never leak personal paths or secrets).
