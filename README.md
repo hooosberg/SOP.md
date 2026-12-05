@@ -1,4 +1,4 @@
-# SOP.md (`v0.3.0`)
+# SOP.md (`v0.3.1`)
 
 [![DOI](https://zenodo.org/badge/github/1484412735.svg)](https://doi.org/10.5281/zenodo.24857582) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
 
@@ -12,7 +12,7 @@
 
 Contemporary AI agent ecosystems standardize **tool connectivity** (`MCP`) and **stateless atomic actions** (`SKILL.md`), while agent memory systems predominantly address **episodic memory** (conversation transcripts) or **semantic memory** (vector retrieval over static facts). Across long-running, multi-project operations—such as software release engineering, financial reconciliation, compliance auditing, and cross-system publishing—failures occur primarily in **procedural memory**: coordinating stateful dataflow contracts, enforcing irreversible human sign-off boundaries, preventing cross-file rule drift, and adapting routing when external endpoints degrade over time.
 
-`SOP.md` (`v0.3.0`) defines a domain-agnostic, Git-native, zero-dependency plain-text specification structured as two decoupled layers:
+`SOP.md` (`v0.3.1`) defines a domain-agnostic, Git-native, zero-dependency plain-text specification structured as two decoupled layers:
 1. **Static Hard Skeleton — Layered Composition DAG ($G = (V, E_{\text{comp}})$) + Pipeline Contracts**: Typed `master` workflows composing reusable `sub` nodes (with optional Master nesting and sequential `inputs -> gate -> outputs` dataflow verification), workspace-level single-source-of-truth constants (`env`), logical directory `@mounts`, lazy hub inheritance (`extends:`), and an episodic auto-resume state bus (`run.yaml`).
 2. **Dynamic Stigmergic Trail Overlay (`trails.log`)**: An append-only 5-symbol execution footprint log (`+`, `-`, `x`, `~`, `!`) evaluated lazily at read-time via exponential half-life decay, avoiding manual weight maintenance on static specification files while preserving negative procedural memory.
 
@@ -93,10 +93,10 @@ $$W(u, t) = \sum_{i \in E(u)} s_i \cdot 2^{-\frac{t - t_i}{H_i}}$$
 | **`+`** | Positive execution trail | $+1.0$ | `30 d` | Reinforces active pathways; if unused $\ge 90\text{d}$ and $|W| < 0.15$, decays to `regrown grass` |
 | **`-`** | Mild operational friction | $-0.6$ | `45 d` | Pruned while $W \le -0.15$; naturally recovers to `regrown grass` once $|W| < 0.15$ and $\ge 90\text{d}$ idle |
 | **`x`** | Hard inhibition (negative procedural memory) | $-2.5$ | `150 d` | Highest precedence: blocks automated routing unless superseded by a newer verified `+` trail; surfaces a human re-check notice after 150 days |
-| **`~`** | Refractory cooldown (`until:YYYY-MM-DD`) | $0.0$ (date gate) | Calendar expiry | Skips target while $t \le T$ without erasing positive history; re-opens after date $T$ |
+| **`~`** | Refractory cooldown (`until:YYYY-MM-DD`, optional `req:<cond>`) | $0.0$ (date/req gate) | Calendar expiry | Skips target while $t \le T$ without erasing positive history; after $T$, surfaces `[PRECONDITION GATE]` if `req:` tokens remain unverified |
 | **`!`** | Transient incident (e.g., single 502/network blip) | $0.0$ | Audit log only | Recorded for traceability without penalizing routing weight (targets with only `!` remain neutral) |
 
-State evaluation in `evaluate_trails()` follows strict deterministic precedence: **`x` (Hard Inhibit) $>$ `~` (Active Cooldown) $>$ Friction ($W \le -0.15$) $>$ Regrown Grass ($|W| < 0.15$ and $\ge 90\text{d}$ since latest `+`/`-`) $>$ Active / Neutral**.
+State evaluation in `evaluate_trails()` follows strict deterministic precedence: **`x` (Hard Inhibit) $>$ `~` (Active Cooldown) $>$ `req:` (Unverified Precondition Gate) $>$ Friction ($W \le -0.15$) $>$ Regrown Grass ($|W| < 0.15$ and $\ge 90\text{d}$ since latest `+`/`-`) $>$ Active / Neutral**.
 
 > **Domain-Agnostic Semantics**: `<target>` identifiers in `trails.log` are opaque abstractions—whether CI runners, API endpoints, database replicas, LLM providers, or external web/publishing channels. Illustrative scenarios such as rate limits, maintenance windows, or read-only locks are domain instances rather than protocol dependencies.
 
