@@ -41,18 +41,23 @@
 
 | 生态分类 | 兼容工具与平台 | 接入方式 | 最低运行要求 |
 | :--- | :--- | :--- | :--- |
-| **命令行编码智能体** | **Claude Code**、**OpenAI Codex CLI**、**Gemini CLI**、**OpenHands**、**Aider** | 将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制至 `.agents/skills/sop-runner/` 或 `.claude/skills/sop-runner/`，或在 `AGENTS.md` / `CLAUDE.md` 中引用 `sop-workspace.yaml` | 本地文件读写 + 可选 Python 3.8+ |
-| **AI IDE 与编辑器扩展** | **Google Antigravity**、**Cursor**、**Windsurf**、**GitHub Copilot (VS Code)**、**Cline**、**Roo Code**、**WorkBuddy** | 将 `skills/sop-runner/SKILL.md` 注册为工作区/全局 Skill 或规则文件，在根目录放置 `sop-workspace.yaml` | 纯文本访问（无需安装专用 IDE 插件） |
-| **本地与自托管大模型** | **Ollama**、**llama.cpp**、**vLLM** 及自研 Agent 框架 | 将 `python3 scripts/sop_cli.py activate` 与 `smell` 作为前置上下文构造器，约束小上下文窗口消耗 | 仅需 Python 3.8+ 标准库 |
+| **命令行编码智能体** | **Claude Code**、**OpenAI Codex CLI**、**Gemini CLI**、**OpenCode**、**Qwen Code**、**Goose**、**Crush**、**OpenHands**、**Aider** | 运行 `npx skills add hooosberg/SOP.md --skill sop-runner` 一键安装，或将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制至 `.agents/skills/sop-runner/`、`.claude/skills/sop-runner/`、`.opencode/skills/sop-runner/`、`.gemini/skills/sop-runner/` 或 `.qwen/skills/sop-runner/` | 本地文件读写 + 可选 Python 3.8+ |
+| **AI IDE 与桌面客户端** | **Google Antigravity**、**Cursor**、**Zed**、**Windsurf**、**GitHub Copilot (VS Code)**、**Kilo Code**、**Cline**、**Cherry Studio**、**WorkBuddy / CodeBuddy**、**Trae**、**Qoder** | 通过 `npx skills add` 安装，或将 `skills/sop-runner/SKILL.md` 挂载至 `.agents/skills/`、`.codebuddy/skills/`、`.trae/skills/`、`.qoder/skills/`，根目录放置 `sop-workspace.yaml` | 纯文本访问（无需安装专用 IDE 插件） |
+| **本地、个人与自托管智能体** | **Ollama**、**llama.cpp**、**vLLM**、**OpenClaw**、**nanobot**、**ZeroClaw** 及自研 Agent 框架 | 挂载 `sop-runner` 技能，或将 `python3 scripts/sop_cli.py activate` 与 `smell` 作为前置上下文构造器，约束小上下文窗口消耗 | 仅需 Python 3.8+ 标准库 |
 | **互补开放协议** | **`MCP`**、**`Agent Skills (SKILL.md)`**、**`AGENTS.md`**、**Git / GitHub Actions** | Sub-SOP 执行体可直接调用 MCP 工具或技能；CI 流水线可直接运行 `validate`、`validate-graph` 与 `sanitize` | 标准 Git + JSON Schema 2020-12 |
 
 > **实测验证范围说明**：`SOP.md` 不绑定任何厂商专有运行时钩子，跨平台可移植性基于纯文本 Markdown/YAML、开放 `SKILL.md` 约定与零依赖 Python 3.8+ 标准库 CLI。目前端到端智能体执行与自动化 CI 已在 **Google Antigravity** 与 **GitHub Actions（无头 Python 3）** 中完成实测验证；其余工具为协议与纯文本层面的设计兼容。
 
-### 快速安装（复制即用 Skill + 可选 CLI）
+### 快速安装（一行 CLI 安装或零依赖手动复制）
 
-无需 `pip` 或 `npm` 安装。在任意支持 `SKILL.md` 的 AI 客户端中配置 `SOP.md`（无论是手动安装，还是直接将本仓库链接交给 AI 代装），只需三步：
+支持通过开放的 [`skills`](https://skills.sh) CLI 一键安装至主流客户端（**OpenCode**、**Claude Code**、**Codex**、**Gemini CLI**、**Cursor**、**Zed**、**Kilo Code**、**CodeBuddy** 等），也可在无任何包管理器的环境下直接复制纯文本文件：
 
-1. **仅安装最小 Skill 单元（不要把整个仓库直接塞进技能目录）**：将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制到客户端的技能目录 `<skills-dir>/sop-runner/SKILL.md`（例如 `.agents/skills/sop-runner/SKILL.md` 或 `~/.claude/skills/sop-runner/SKILL.md`）。
+```bash
+# 方式 A — 通用 Agent Skills CLI（自动识别或通过 -a opencode / codex / claude-code / gemini-cli / cursor / zed / codebuddy 指定）
+npx skills add hooosberg/SOP.md --skill sop-runner
+```
+
+1. **手动零依赖方式（不要把整个仓库直接塞进技能目录）**：将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制到客户端的技能目录 `<skills-dir>/sop-runner/SKILL.md`（例如 `.agents/skills/sop-runner/SKILL.md`、`.opencode/skills/sop-runner/SKILL.md`、`~/.codex/skills/sop-runner/SKILL.md`、`~/.gemini/skills/sop-runner/SKILL.md` 或 `~/.claude/skills/sop-runner/SKILL.md`）。针对 **OpenCode**（兼容 `v1` 与 `v2`），可放入项目 `.opencode/skills/sop-runner/SKILL.md` 或全局 `~/.config/opencode/skills/sop-runner/SKILL.md`，并将下方触发钩子写入 `AGENTS.md` 或 `~/.config/opencode/AGENTS.md`。
 2. **可选 CLI 脚本**：将 [`scripts/sop_cli.py`](./scripts/sop_cli.py) 复制到技能同级 `scripts/` 目录或任意脚本路径，即可运行 `validate`、`validate-graph`、`activate`、`smell` 与 `sanitize`（仅依赖 Python 3.8+ 标准库）。
 3. **登记条件触发钩子**：将 [第 6.1 节](#61-条件式隐性触发零侵入杂活按需自动唤醒) 的 5 行触发规则写入客户端的全局或仓库指令文件（`AGENTS.md` / `CLAUDE.md` / `GEMINI.md` / `.cursorrules` 等）；若你在本机维护跨项目共享中枢，可一并写明你的中央 `sop-workspace.yaml` 路径。
 

@@ -55,13 +55,14 @@
   <text x="336" y="158" text-anchor="middle" class="mono" font-weight="700">sop-workspace.yaml</text>
   <text x="336" y="176" text-anchor="middle" class="small">extends: [parent_hub]  ·  env (SSOT)  ·  @mounts (logical)  ·  registry (sop://)</text>
 
-  <!-- Sparse Activation label -->
-  <text x="336" y="207" text-anchor="middle" class="small" font-style="italic">intent-driven sparse activation (O(k) LLM context load, k &lt;&lt; |V|)</text>
-
-  <!-- Sparse activation arrows -->
+  <!-- Sparse activation arrows (drawn beneath white label mask) -->
   <path d="M 240 190 L 142 224" class="edge-dash" marker-end="url(#arr-gray)"/>
   <path d="M 336 190 L 336 224" class="edge-dash" marker-end="url(#arr-gray)"/>
   <path d="M 432 190 L 530 224" class="edge-dash" marker-end="url(#arr-gray)"/>
+
+  <!-- Sparse Activation label with clean white background mask -->
+  <rect x="174" y="195" width="324" height="17" rx="2" fill="#FFFFFF"/>
+  <text x="336" y="207" text-anchor="middle" class="small" font-style="italic">intent-driven sparse activation (O(k) LLM context load, k &lt;&lt; |V|)</text>
 
   <!-- Master Nodes -->
   <rect x="64" y="228" width="156" height="48" rx="3" class="box"/>
@@ -182,25 +183,25 @@
   <path d="M 1065 400 L 1065 426" class="edge" marker-end="url(#arr)"/>
 
   <!-- Routing Outcome States (Precedence: x > ~ > friction > regrown >=90d > active) -->
-  <rect x="676" y="430" width="144" height="92" rx="3" class="box-dark"/>
+  <rect x="676" y="430" width="144" height="98" rx="3" class="box-dark"/>
   <text x="748" y="451" text-anchor="middle" class="label-inv">ACTIVE / NEUTRAL</text>
-  <text x="748" y="470" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#E5E5E5">Ranked by live W(u,t);</text>
-  <text x="748" y="485" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#E5E5E5">incident-only (!) stays</text>
-  <text x="748" y="500" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#E5E5E5">neutral (0.0 penalty).</text>
+  <text x="748" y="471" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#E5E5E5">Ranked by live W(u,t);</text>
+  <text x="748" y="486" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#E5E5E5">incident-only (!) stays</text>
+  <text x="748" y="501" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#E5E5E5">neutral (0.0 penalty).</text>
 
-  <rect x="838" y="430" width="144" height="92" rx="3" class="box"/>
+  <rect x="838" y="430" width="144" height="98" rx="3" class="box"/>
   <text x="910" y="451" text-anchor="middle" class="label">COOLDOWN / REGROWN</text>
-  <text x="910" y="470" text-anchor="middle" class="small">~ skips until expiry T;</text>
-  <text x="910" y="485" text-anchor="middle" class="small">|W|&lt;0.15 &amp; &gt;=90d idle</text>
-  <text x="910" y="500" text-anchor="middle" class="small">fades to regrown grass.</text>
+  <text x="910" y="471" text-anchor="middle" class="small">~ skips until expiry T;</text>
+  <text x="910" y="486" text-anchor="middle" class="small">|W|&lt;0.15 &amp; &gt;=90d idle</text>
+  <text x="910" y="501" text-anchor="middle" class="small">fades to regrown grass.</text>
 
-  <rect x="1000" y="430" width="144" height="92" rx="3" fill="url(#diag-hatch)" stroke="#111111" stroke-width="1.6"/>
-  <rect x="1005" y="435" width="134" height="82" rx="2" fill="#FFFFFF" stroke="#111111" stroke-width="0.9"/>
-  <text x="1072" y="453" text-anchor="middle" class="label">INHIBITED (x / −)</text>
-  <text x="1072" y="471" text-anchor="middle" class="small">Highest priority: x vetoes</text>
-  <text x="1072" y="485" text-anchor="middle" class="small">until newer + (150d flag);</text>
-  <text x="1072" y="499" text-anchor="middle" class="small">friction pruned if</text>
-  <text x="1072" y="511" text-anchor="middle" class="small">W &lt;= −0.15.</text>
+  <rect x="1000" y="430" width="144" height="98" rx="3" fill="url(#diag-hatch)" stroke="#111111" stroke-width="1.6"/>
+  <rect x="1005" y="435" width="134" height="88" rx="2" fill="#FFFFFF" stroke="#111111" stroke-width="0.9"/>
+  <text x="1072" y="452" text-anchor="middle" class="label">INHIBITED (x / −)</text>
+  <text x="1072" y="469" text-anchor="middle" class="small">Highest priority: x vetoes</text>
+  <text x="1072" y="483" text-anchor="middle" class="small">until newer + (150d flag);</text>
+  <text x="1072" y="497" text-anchor="middle" class="small">friction pruned if</text>
+  <text x="1072" y="510" text-anchor="middle" class="small">W &lt;= −0.15.</text>
 
   <!-- Coupling bridge arrow between Panel (a) and Panel (b) -->
   <path d="M 656 164 L 636 164" class="edge" marker-end="url(#arr)"/>

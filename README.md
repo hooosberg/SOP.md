@@ -41,18 +41,23 @@ In two controlled blind A/B experiments (Section 4), structuring an existing 27-
 
 | Ecosystem Category | Compatible Tools & Platforms | Integration Mechanism | Minimum Requirement |
 | :--- | :--- | :--- | :--- |
-| **CLI Coding Agents** | **Claude Code**, **OpenAI Codex CLI**, **Gemini CLI**, **OpenHands**, **Aider** | Copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) to `.agents/skills/sop-runner/` or `.claude/skills/sop-runner/`, or reference `sop-workspace.yaml` in `AGENTS.md` / `CLAUDE.md` | File read/write + optional Python 3.8+ |
-| **Agentic IDEs & Extensions** | **Google Antigravity**, **Cursor**, **Windsurf**, **GitHub Copilot (VS Code)**, **Cline**, **Roo Code**, **WorkBuddy** | Mount `skills/sop-runner/SKILL.md` as a workspace/global skill or rule; attach `sop-workspace.yaml` at workspace root | Plain-text file access (zero IDE plugin required) |
-| **Local & Self-Hosted LLMs** | **Ollama**, **llama.cpp**, **vLLM**, custom agent loops | Invoke `python3 scripts/sop_cli.py activate` & `smell` as pre-prompt context builders to keep small context windows bounded | Python 3.8+ stdlib only |
+| **CLI Coding Agents** | **Claude Code**, **OpenAI Codex CLI**, **Gemini CLI**, **OpenCode**, **Qwen Code**, **Goose**, **Crush**, **OpenHands**, **Aider** | Install via `npx skills add hooosberg/SOP.md --skill sop-runner`, or copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) to `.agents/skills/sop-runner/`, `.claude/skills/sop-runner/`, `.opencode/skills/sop-runner/`, `.gemini/skills/sop-runner/`, or `.qwen/skills/sop-runner/` | File read/write + optional Python 3.8+ |
+| **Agentic IDEs & Desktop Clients** | **Google Antigravity**, **Cursor**, **Zed**, **Windsurf**, **GitHub Copilot (VS Code)**, **Kilo Code**, **Cline**, **Cherry Studio**, **WorkBuddy / CodeBuddy**, **Trae**, **Qoder** | Install via `npx skills add` or mount `skills/sop-runner/SKILL.md` under `.agents/skills/`, `.codebuddy/skills/`, `.trae/skills/`, or `.qoder/skills/`; attach `sop-workspace.yaml` at workspace root | Plain-text file access (zero IDE plugin required) |
+| **Local, Personal & Self-Hosted Agents** | **Ollama**, **llama.cpp**, **vLLM**, **OpenClaw**, **nanobot**, **ZeroClaw**, custom agent loops | Mount `sop-runner` skill or invoke `python3 scripts/sop_cli.py activate` & `smell` as pre-prompt context builders to keep context windows bounded | Python 3.8+ stdlib only |
 | **Protocol Interoperability** | **`MCP`**, **`Agent Skills (SKILL.md)`**, **`AGENTS.md`**, **Git / GitHub Actions** | Sub-SOP execution bodies may invoke MCP tools or skills; CI runs `sop_cli.py validate`, `validate-graph`, and `sanitize` | Standard Git + YAML/JSON Schema 2020-12 |
 
 > **Verification Scope**: `SOP.md` uses no vendor-specific runtime hooks; portability across the tools above relies on plain Markdown/YAML, the open `SKILL.md` convention, and the zero-dependency Python 3.8+ stdlib CLI. End-to-end agent execution and CI validation have been empirically verified in **Google Antigravity** and **GitHub Actions (headless Python 3)**; compatibility with other listed clients is protocol-level by design.
 
-### Quick Install (Drop-In Skill + Optional CLI)
+### Quick Install (One-Line CLI or Zero-Dependency Manual Copy)
 
-No `pip` or `npm` installation is required. When configuring `SOP.md` in any `SKILL.md`-compatible agent (manually or by giving this repository URL to an agent):
+Install directly into any supported agent (**OpenCode**, **Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, **Zed**, **Kilo Code**, **CodeBuddy**, etc.) via the open [`skills`](https://skills.sh) CLI, or copy the plain-text file manually with zero package managers:
 
-1. **Install only the skill unit (do not clone the whole repo into your skills folder)**: copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) to `<your-agent-skills-dir>/sop-runner/SKILL.md` (e.g., `.agents/skills/sop-runner/SKILL.md` or `~/.claude/skills/sop-runner/SKILL.md`).
+```bash
+# Option A — Universal Agent Skills CLI (auto-detects or targets -a opencode / codex / claude-code / gemini-cli / cursor / zed / codebuddy)
+npx skills add hooosberg/SOP.md --skill sop-runner
+```
+
+1. **Manual zero-dependency option (do not clone the whole repo into your skills folder)**: copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) to `<your-agent-skills-dir>/sop-runner/SKILL.md` (e.g., `.agents/skills/sop-runner/SKILL.md`, `.opencode/skills/sop-runner/SKILL.md`, `~/.codex/skills/sop-runner/SKILL.md`, `~/.gemini/skills/sop-runner/SKILL.md`, or `~/.claude/skills/sop-runner/SKILL.md`). For **OpenCode** (`v1` & `v2`), place the skill in `.opencode/skills/sop-runner/SKILL.md` (project) or `~/.config/opencode/skills/sop-runner/SKILL.md` (global) and add the trigger rule below to `AGENTS.md` or `~/.config/opencode/AGENTS.md`.
 2. **Optional CLI**: copy [`scripts/sop_cli.py`](./scripts/sop_cli.py) alongside the skill (e.g., `sop-runner/scripts/sop_cli.py`) or anywhere on your path for deterministic `validate`, `validate-graph`, `activate`, `smell`, and `sanitize` checks (Python 3.8+ stdlib only).
 3. **Register the conditional trigger hook**: paste the 5-line trigger rule from [Section 6.1](#61-conditional-implicit-invocation-zero-overhead-on-trivial-tasks) into your agent's global or repository instruction file (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, etc.), and optionally note the path to your central `sop-workspace.yaml` hub if you maintain one across projects.
 
