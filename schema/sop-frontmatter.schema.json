@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hooosberg/SOP.md/schema/sop-frontmatter.schema.json",
+  "title": "SOP.md Frontmatter Schema (v0.1)",
+  "description": "Domain-agnostic validation schema for Master Information-Flow SOPs and modular Sub-SOP units.",
+  "type": "object",
+  "required": ["sop_version", "id", "kind", "title", "gate"],
+  "properties": {
+    "sop_version": {
+      "type": "string",
+      "const": "0.1"
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["master", "sub"]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 140
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "gate": {
+      "type": "string",
+      "enum": ["auto", "checkpoint", "human_signoff"]
+    },
+    "inputs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "outputs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "last_verified": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "kind": { "const": "master" },
+        "state_file": { "type": "string" },
+        "units": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["state_file", "units"]
+    },
+    {
+      "properties": {
+        "kind": { "const": "sub" },
+        "inputs": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "outputs": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "experimental", "deprecated"]
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "isolation": {
+              "type": "string",
+              "enum": ["none", "dedicated_slot", "isolated_context"]
+            },
+            "mutex": { "type": "string" }
+          },
+          "additionalProperties": true
+        }
+      },
+      "required": ["inputs", "outputs"]
+    }
+  ]
+}

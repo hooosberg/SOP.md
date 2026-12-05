@@ -1,0 +1,26 @@
+# Sample Shared State Bus — Financial Reconciliation
+sop_id: financial-reconciliation
+run_id: 2026-11-close
+stage: 03_controller_signoff
+status: staged_for_signoff
+created_at: "2026-12-05T09:00:00Z"
+updated_at: "2026-12-05T09:18:00Z"
+
+artifacts:
+  bank_statement_csv: "./inputs/bank_2026_11.csv"
+  invoice_register_csv: "./inputs/invoices_2026_11.csv"
+  normalized_ledger_json: "./runs/2026-11-close/normalized_ledger.json"
+  reconciliation_report_md: "./runs/2026-11-close/reconciliation_report.md"
+  staged_closing_journal_json: "./runs/2026-11-close/staged_journal.json"
+
+units:
+  normalize-records:
+    status: completed
+    gate: auto
+    notes: "412 records normalized; zero decimal drift."
+  three-way-match:
+    status: staged_for_signoff
+    gate: human_signoff
+    notes: "410 matched, 2 cross-month T+2 items flagged for controller review."
+
+blockers: []

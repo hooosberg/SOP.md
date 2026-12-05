@@ -1,0 +1,20 @@
+# SOP.md
+
+> Domain-agnostic plain-text specification (`Markdown + YAML`) for structuring stateful information flows, loosely coupled `master`/`sub` procedures, and local tacit knowledge beyond atomic `SKILL.md` capabilities.
+
+## Core Specification & Schema
+- [README.md](./README.md): Architectural separation (`MCP` interfaces vs. `SKILL.md` atomic actions vs. `SOP.md` information flows) and quick start.
+- [SPEC.md](./SPEC.md): Formal `SOP.md` v0.1 specification (`master`, `sub`, `inputs`/`outputs` contracts, `gate` governance, and `run.yaml` state bus).
+- [schema/sop-frontmatter.schema.json](./schema/sop-frontmatter.schema.json): JSON Schema for validating `.sop.md` frontmatter contracts.
+- [SAFETY_AND_COMPLIANCE.md](./SAFETY_AND_COMPLIANCE.md): Human sign-off, zero-secret hygiene, and compliance boundaries.
+
+## Integration & Starter Templates
+- [skills/sop-runner/SKILL.md](./skills/sop-runner/SKILL.md): Drop-in `agentskills.io` compatible runner skill for Claude Code, Codex, Antigravity, Cursor, and WorkBuddy.
+- [templates/master.sop.md](./templates/master.sop.md): Blank template for Master Information-Flow SOPs.
+- [templates/sub.sop.md](./templates/sub.sop.md): Blank template for modular Sub-SOP units.
+- [templates/run.yaml](./templates/run.yaml): Blank template for the shared stateful `run.yaml` bus.
+
+## Cross-Domain Reference Examples
+- [examples/financial-reconciliation/SOP.md](./examples/financial-reconciliation/SOP.md): Finance & accounting three-way ledger reconciliation and controller sign-off flow.
+- [examples/release-governance/SOP.md](./examples/release-governance/SOP.md): Software engineering release verification, canary check, and rollback governance flow.
+- [examples/information-syndication/SOP.md](./examples/information-syndication/SOP.md): Multi-endpoint staging, asynchronous receipt backfill, and resource mutex flow.

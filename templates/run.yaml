@@ -1,0 +1,19 @@
+# Shared State Bus Template (SOP.md v0.1)
+sop_id: master-flow-template
+run_id: 2026-12-05_sample
+stage: 01_prepare
+status: running
+created_at: "2026-12-05T09:00:00Z"
+updated_at: "2026-12-05T09:00:00Z"
+
+artifacts:
+  raw_input_artifact: "./inputs/sample.csv"
+  verified_final_deliverable: null
+
+units:
+  example-unit:
+    status: pending
+    gate: human_signoff
+    notes: ""
+
+blockers: []

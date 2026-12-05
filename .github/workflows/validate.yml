@@ -1,0 +1,31 @@
+name: Validate SOP.md Specification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-sanitize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate JSON Schema syntax
+        run: python3 -m json.tool schema/sop-frontmatter.schema.json > /dev/null
+
+      - name: Validate all SOP contracts and unit links
+        run: python3 scripts/sop_cli.py validate .
+
+      - name: Run privacy and leak sanitization scan
+        run: python3 scripts/sop_cli.py sanitize .
