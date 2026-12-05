@@ -4,7 +4,7 @@
 
 **面向 AI 智能体的有状态信息流、程序性记忆图谱与痕量路由纯文本开放规范**
 
-[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**治理与安全宪章**](./SAFETY_AND_COMPLIANCE.md) · [**Agent 索引 (`llms.txt`)**](./llms.txt) · [**变更日志**](./CHANGELOG.md)
+[**技术白皮书官网**](https://hooosberg.com/sop/) · [**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**治理与安全宪章**](./SAFETY_AND_COMPLIANCE.md) · [**Agent 索引 (`llms.txt`)**](./llms.txt) · [**变更日志**](./CHANGELOG.md)
 
 ---
 
@@ -228,6 +228,15 @@ python3 scripts/sop_cli.py sanitize .
 ```
 
 ---
+
+## 生态导航与相关链接
+
+| 入口 | 地址 |
+| :--- | :--- |
+| **技术白皮书独立页** | https://hooosberg.com/sop/ |
+| **工作室产品页与全系项目** | https://hooosberg.com/apps/sop-md/ · https://hooosberg.com/apps/ |
+| **配套浏览器 MCP 扩展（`AgentLimb`）** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
+| **学术永久归档（CERN Zenodo DOI）** | https://doi.org/10.5281/zenodo.24857582 |
 
 ## 开源协议
 

@@ -2,6 +2,7 @@
 
 > An open, domain-agnostic, plain-text specification for stateful information flows, Procedural Memory Graphs (DAG), and stigmergic trail routing across AI agents.
 > Canonical Repository: https://github.com/hooosberg/SOP.md
+> Technical Whitepaper: https://hooosberg.com/sop/
 > Archival DOI (CERN Zenodo): https://doi.org/10.5281/zenodo.24857582
 
 ## What SOP.md Is & Who It Is For
@@ -17,6 +18,7 @@
 - **Local & Self-Hosted LLM Runtimes**: Ollama, llama.cpp, vLLM (zero external dependencies; pure Python 3.8+ stdlib CLI)
 - **Verification Scope**: Empirically verified in Google Antigravity and headless Python 3 GitHub Actions CI; protocol/plain-text portable to all other listed tools.
 - **Complementary Protocols**: MCP (Model Context Protocol), Agent Skills (`SKILL.md`), `AGENTS.md` / `CLAUDE.md`, JSON Schema 2020-12, IETF RFC 2119
+- **Companion Browser MCP Bridge**: AgentLimb (https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb) — MIT open-source Chrome extension + local 127.0.0.1 MCP bridge that pairs with `SOP.md` as real browser hands + cross-session procedural brain.
 
 ## Invocation & Storage Rules
 - **Conditional Implicit Trigger**: Pair a single Meta-Skill (`skills/sop-runner/SKILL.md`) with a ~5-line hook in `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` that activates ONLY for multi-step/recurring workflows, cross-session resumes (`run.yaml`), or constrained external targets (`trails.log`)—skipping trivial one-off Q&A.

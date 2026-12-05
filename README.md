@@ -4,7 +4,7 @@
 
 **An Open, Plain-Text Specification for Stateful Information Flows, Procedural Memory Graphs, and Stigmergic Routing Across AI Agents**
 
-[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**Specification (RFC 2119)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**Governance Charter**](./SAFETY_AND_COMPLIANCE.md) · [**Agent Index (`llms.txt`)**](./llms.txt) · [**Changelog**](./CHANGELOG.md)
+[**Technical Whitepaper**](https://hooosberg.com/sop/) · [**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**Specification (RFC 2119)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**Governance Charter**](./SAFETY_AND_COMPLIANCE.md) · [**Agent Index (`llms.txt`)**](./llms.txt) · [**Changelog**](./CHANGELOG.md)
 
 ---
 
@@ -273,6 +273,15 @@ Long-running operational logs inevitably grow if left unchecked. Instead of addi
 ```
 
 ---
+
+## Ecosystem & Links
+
+| Surface | Link |
+| :--- | :--- |
+| **Technical Whitepaper & Spec Page** | https://hooosberg.com/sop/ |
+| **Studio Product Page & Directory** | https://hooosberg.com/en/apps/sop-md/ · https://hooosberg.com/en/apps/ |
+| **Companion Browser MCP Bridge (`AgentLimb`)** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
+| **Archival DOI (CERN Zenodo)** | https://doi.org/10.5281/zenodo.24857582 |
 
 ## License
 
