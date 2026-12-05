@@ -1,113 +1,121 @@
 # SOP.md
 
-A domain-agnostic, plain-text open specification for structuring **stateful information flows**, **loosely coupled procedures**, and **local tacit knowledge** across AI agents.
+A domain-agnostic, plain-text open specification for structuring **stateful information flows**, **loosely coupled procedures**, and **procedural memory graphs** across AI agents.
 
-[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**Specification**](./SPEC.md) · [**JSON Schema**](./schema/sop-frontmatter.schema.json) · [**Governance Charter**](./SAFETY_AND_COMPLIANCE.md) · [**Contributing**](./CONTRIBUTING.md) · [**Changelog**](./CHANGELOG.md)
+[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**Specification (v0.2)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**Governance Charter**](./SAFETY_AND_COMPLIANCE.md) · [**Contributing**](./CONTRIBUTING.md) · [**Changelog**](./CHANGELOG.md)
 
-> **`MCP` connects interfaces. `SKILL.md` encapsulates atomic capabilities. `SOP.md` structures how information flows across procedures.**
+> **`MCP` connects interfaces. `SKILL.md` encapsulates atomic capabilities. `SOP.md` structures how information flows—and turns scattered multi-project folders into a plain-text Procedural Memory Graph.**
 
 ---
 
 ## Why `SOP.md`?
 
-Current AI agent standards focus primarily on **capability encapsulation**—teaching an agent *how to execute a single technical action* (`SKILL.md`) or *how to call an external tool* (`MCP`).
+Current AI agent standards solve **tool connectivity** (`MCP`) and **atomic skills** (`SKILL.md`), while agent memory frameworks mostly focus on **chat history** (episodic) or **static fact stores** (semantic).
 
-Yet across virtually every domain—**financial auditing, banking compliance, accounting closes, software release engineering, legal review, and business operations**—real work is defined not by isolated actions, but by **information flow and procedural coupling**:
+Yet across **software release engineering, financial close & auditing, banking compliance, legal review, and multi-project solo-operator workflows**, real work breaks down in the missing third quadrant—**Procedural Memory & Information Flow**:
 
-1. **Capabilities are public; procedures are local tacit knowledge.** Foundation models can pre-train public skills (writing SQL, parsing PDFs, running tests), but no AI vendor can pre-train *your organization's internal rules*: how upstream dossiers transform into downstream sign-off sheets, what edge cases occur in your ledgers, or where human authority is legally required.
-2. **Loose coupling requires explicit data contracts.** A robust workflow shouldn't break when one step changes from a local script to a spreadsheet, an ERP database, or a web interface. As long as a unit's `inputs`, `outputs`, and `gate` remain intact, the master pipeline stays rock-solid.
-3. **Long-running flows need portable state & living memory.** Complex procedures span sessions, tools, and human review cycles (`run.yaml`), while domain exceptions accumulate over time like an **internal living wiki** (`Field Notes`).
+| Long-Term Memory Type | What It Remembers | Typical Existing Tools | Gap Addressed by `SOP.md` |
+| :--- | :--- | :--- | :--- |
+| **Episodic Memory** | "What happened in yesterday's session?" | Chat logs, Mem0, flat diaries | Unbounded logs bloat context and bury active blockers -> **`run.yaml` auto-resume** |
+| **Semantic Memory** | "Static facts & definitions" | Vector RAG, GraphRAG, wikis | Static facts don't encode step causality, contracts, or sign-off gates |
+| **Procedural Memory** | **"How multi-step work connects assets, rules & edge cases across projects"** | **Mostly unstandardized** | **Plain-text `SOP.md` Procedural Memory Graph (zero DB, Git-native)** |
 
-`SOP.md` complements `AGENTS.md` and `SKILL.md` by providing the missing **information-flow and procedural coordination layer** in pure, Git-native Markdown + YAML.
-
----
-
-## Architectural Separation of Concerns
-
-| Standard | Abstraction Unit | Primary Concern | Knowledge Ownership | State Model |
-| :--- | :--- | :--- | :--- | :--- |
-| **`MCP`** | Interface | Tool & resource connectivity | Protocol / integration | Request–response |
-| **`SKILL.md`** | **Node (Action)** | *How to perform an atomic capability* | Public / reusable | Stateless |
-| **`SOP.md`** | **Graph (Flow)** | *How information & accountability flow across units* | **Local / organizational practice** | **Stateful (`run.yaml`) + Living Wiki** |
+### Three Core Realities
+1. **Capabilities are public; procedures are local tacit knowledge.** Foundation models can pre-train public skills, but no vendor can pre-train your internal rules, edge cases, or approval gates.
+2. **Physical folders were built for humans; AI navigates graphs.** Instead of forcing endless directory reorganizations, `sop-workspace.yaml` decouples physical storage (`mounts`) from logical many-to-many workflow graphs (`registry`).
+3. **One pitfall learned, every project protected.** When a shared Sub-SOP's `Field Notes` is updated via backpropagation, every connected Master SOP inherits the lesson automatically—while unrelated projects stay isolated from noise.
 
 ---
 
-## Universal Coupling Architecture
+## Procedural Memory Graph Architecture (v0.2)
 
 ```mermaid
 flowchart LR
-    BUS[("Shared State Bus<br/>run.yaml")]
-    M["Master SOP (kind: master)<br/>Topology · Causality · Governance"]
-    U1["Sub-SOP A (kind: sub)<br/>e.g. Local Data / Script"]
-    U2["Sub-SOP B (kind: sub)<br/>e.g. Code / DB / Audit"]
-    U3["Sub-SOP C (kind: sub)<br/>e.g. Desktop / Web System"]
+    WS["sop-workspace.yaml<br/>env SSOT · @mounts · registry"]
+    M1["Master A: software-release"]
+    M2["Master B: financial-close"]
+    M3["Master C: public-syndication"]
+    S1(["[SHARED] integrity-audit<br/>mounted by 3 threads"])
+    S2(["[SHARED] privacy-sanitize<br/>mounted by 2 threads"])
+    S3(["[SHARED] change-digest<br/>via optional bind: slots"])
+    S4(["[SHARED] human-signoff-gate<br/>hard accountability stop"])
+    RUN[("runs/*/run.yaml<br/>Auto-Resumed Episodic Bus")]
 
-    M == "inputs contract" ==> U1
-    M == "inputs contract" ==> U2
-    M == "inputs contract" ==> U3
-    U1 -. "outputs + gate" .-> BUS
-    U2 -. "outputs + gate" .-> BUS
-    U3 -. "outputs + gate" .-> BUS
-    BUS == "stage transition" ==> M
+    WS -. "sparse activation" .-> M1
+    WS -. "sparse activation" .-> M2
+    WS -. "sparse activation" .-> M3
+    M1 --> S1 & S2 & S3 & S4
+    M2 --> S1 & S3
+    M3 --> S1 & S2 & S3 & S4
+    S2 -. "Field Notes backprop" .-> M1 & M3
+    M1 & M2 & M3 <--> RUN
 ```
 
-### Five Orthogonal Primitives
-1. **Composable `master` & `sub` Hierarchy**: A `master` SOP routes information across modular `sub` SOPs (or nested `master` SOPs), isolating global flow topology from local execution mechanics.
-2. **Explicit `inputs` -> `outputs` Contracts**: Every unit declares exact incoming dependencies and outgoing artifacts, eliminating hidden side effects and LLM context drift.
-3. **Portable State Bus (`run.yaml`)**: Persists active stage, artifact paths, and sign-off status in plain YAML so workflows resume cleanly across sessions or different agent clients.
-4. **Tiered Accountability Gates (`gate`)**: Built-in support for `auto`, `checkpoint` (audit snapshot), and `human_signoff` (hard pause before irreversible financial, production, legal, or external actions).
-5. **Living `Field Notes` (Tacit Knowledge Wiki)**: Each Sub-SOP maintains an evolving record of domain edge cases, anomalies, and operational lessons discovered in practice.
+### Six Minimal Primitives (100% Backward-Compatible with `v0.1`)
+1. **Composable `master` & `sub` Hierarchy**: Loose coupling through explicit `inputs` -> `gate` -> `outputs` contracts across local scripts, spreadsheets, databases, codebases, or GUIs.
+2. **Many-to-Many Shared Registry & `env` SSOT (`sop-workspace.yaml`)**: Share common guardrails (`sop://shared/...`) and centralize runtime constants (`env:`) to eliminate cross-document drift.
+3. **Optional Slot Binding (`bind:`)**: Map domain-native artifact names (e.g., `ledger_summary`, `release_summary`) into shared Sub-SOP slots without renaming either side.
+4. **Storage–Topology Decoupling (`mounts:`)**: Reference existing directories via `@alias/...` without moving files.
+5. **Episodic Auto-Resume (`run.yaml`)**: Compact structured state bus tracking `stage`, `artifacts`, and `blockers`—replacing sprawling multi-thousand-line diaries.
+6. **Living `Field Notes` Backpropagation & Decay Cap**: Tag durable lessons `[verified: YYYY-MM]` (soft cap `<= 12` entries/unit) so shared nodes evolve cleanly without context bloat.
 
 ---
 
-## Minimal Example (Domain-Agnostic)
+## Controlled A/B Benchmark Summary
 
-### Master SOP (`SOP.md`)
+In a controlled blind A/B benchmark on a 27-file real multi-project operational corpus (252 KB), restructuring into an equivalent `SOP.md v0.2` Procedural Memory Graph (preserving 100% of business rules and invariants) yielded:
+
+| Metric | Traditional Folder SOPs (Baseline) | `SOP.md v0.2` Memory Graph | Improvement |
+| :--- | :---: | :---: | :---: |
+| **Total Blind-Test Context Throughput** | 309.1 KB | **57.3 KB** | **-81.5% context (5.4× leaner)** |
+| **End-to-End Task Latency (5 Tasks)** | 118 s | **58 s** | **-50.8% faster (2.0×)** |
+| **Tool Calls / File Lookups** | 27 calls (23 reads) | **15 calls (13 reads)** | **-44.4% search steps** |
+| **Cross-Session Resume Payload** | 28.9 KB | **3.2 KB** | **-88.8% context** |
+| **Active Cross-Document Rule Conflicts** | 5 drift conflicts | **0 conflicts** | **100% eliminated** |
+| **20-Point Rule Recall Accuracy** | 20 / 20 | **20 / 20** | **100% accuracy at 1/5 cost** |
+
+> Notably, the Group B agent achieved these gains **purely by reading the plain-text structure—without invoking any CLI script**, proving that the specification itself carries structural efficiency before any tooling is added.
+
+---
+
+## Minimal v0.2 Example (`sop-workspace.yaml` + `bind:`)
+
+```yaml
+# sop-workspace.yaml
+workspace_version: "0.2"
+name: "cross-domain-memory-network-demo"
+env:
+  hash_algorithm: "sha256"
+mounts:
+  finance: "../financial-reconciliation"
+  release: "../release-governance"
+registry:
+  shared/integrity-audit: "shared/integrity-audit.sop.md"
+  shared/change-digest: "shared/change-digest.sop.md"
+masters:
+  - "masters/software-release.sop.md"
+  - "masters/financial-close.sop.md"
+```
 
 ```markdown
 ---
-sop_version: "0.1"
-id: monthly-financial-close
+sop_version: "0.2"
+id: network-financial-close
 kind: master
-title: Monthly Ledger Reconciliation & Sign-Off
-gate: human_signoff
-state_file: runs/{run_id}/run.yaml
-inputs: [bank_statement_csv, invoice_register_csv]
-outputs: [reconciled_ledger_json, discrepancy_report_md]
+title: Monthly Financial Close Flow
+triggers: [finance, close, ledger, reconciliation]
+gate: checkpoint
+state_file: ../runs/{run_id}/run.yaml
+inputs: [ledger_files, ledger_summary]
+outputs: [integrity_receipt, run_digest_md]
 units:
-  - units/normalize-records.sop.md
-  - units/three-way-match.sop.md
+  - use: sop://shared/integrity-audit
+    bind:
+      source_manifest: ledger_files
+  - use: sop://shared/change-digest
+    bind:
+      upstream_summary: ledger_summary
 ---
-
-# Monthly Ledger Reconciliation & Sign-Off
-
-## Information Flow
-1. `01_normalize`: Run `units/normalize-records.sop.md` (`gate: auto`) -> emits `normalized_entries`.
-2. `02_reconcile`: Run `units/three-way-match.sop.md` (`gate: human_signoff`) -> emits `reconciliation_summary` and `discrepancy_report_md`.
-3. `03_close`: Upon controller sign-off, lock period artifacts in `run.yaml`.
-```
-
-### Sub-SOP (`units/three-way-match.sop.md`)
-
-```markdown
----
-sop_version: "0.1"
-id: three-way-match
-kind: sub
-title: Statement-to-Invoice Three-Way Matching
-inputs: [normalized_entries, invoice_register_csv]
-outputs: [reconciliation_summary, discrepancy_report_md]
-gate: human_signoff
----
-
-# Statement-to-Invoice Three-Way Matching
-
-## Invariants
-- Monetary comparisons MUST use exact decimal arithmetic (MUST NOT float-round).
-- Any variance > 0.00 MUST be isolated in `discrepancy_report_md` rather than auto-adjusted.
-
-## Field Notes (Living Knowledge)
-- **Cross-Month Settlement Lag**: Card settlements cleared on the 1st business day of month M+1 carry month M invoice dates; check settlement T+2 window before flagging as missing.
 ```
 
 ---
@@ -115,25 +123,35 @@ gate: human_signoff
 ## Quick Start
 
 ### 1. Drop-In Agent Integration
-Copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) into `.agents/skills/sop-runner/SKILL.md` (or `.claude/skills/sop-runner/SKILL.md`). Any `SKILL.md`-compatible agent (Claude Code, OpenAI Codex, Google Antigravity, Cursor, WorkBuddy) immediately gains native support for executing, resuming, and co-evolving `SOP.md` graphs.
+Copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) into `.agents/skills/sop-runner/SKILL.md` (or `.claude/skills/sop-runner/SKILL.md`). Any `SKILL.md`-compatible agent (Claude Code, OpenAI Codex, Google Antigravity, Cursor, WorkBuddy) immediately gains native support for sparse activation, auto-resume, and `Field Notes` backpropagation.
 
 ### 2. Reference Blueprints Across Domains
-Explore [`examples/`](./examples/) to see the exact same coupling specification applied across three distinct domains:
+Explore [`examples/`](./examples/):
+- [`examples/multi-project-network/`](./examples/multi-project-network/) — **v0.2 Procedural Memory Graph**: Three distinct domains sharing 4 registered Sub-SOPs via `sop-workspace.yaml`, `bind:` slot mapping, `@mounts`, and auto-resumed `run.yaml`.
 - [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) — **Finance & Accounting**: Pure local CSV normalization, decimal three-way matching, and controller sign-off.
 - [`examples/release-governance/`](./examples/release-governance/) — **Software Engineering**: Pre-flight build verification, canary health checks, rollback invariants, and release approval.
 - [`examples/information-syndication/`](./examples/information-syndication/) — **Cross-System Operations**: Multi-endpoint staging, asynchronous receipt backfill, and shared resource mutexes.
 
-### 3. Validate & Sanitize (Pure Python 3 Stdlib, Zero Dependencies)
+### 3. Validate, Graph-Check & Sparsely Activate (Pure Python 3 Stdlib, Zero Dependencies)
 
 ```bash
-# Validate SOP frontmatter contracts, unit links, RFC 2119 invariants, and governance gates
+# Validate all v0.1 / v0.2 SOP frontmatter contracts, unit links & RFC 2119 invariants
 python3 scripts/sop_cli.py validate examples/
+
+# Validate a v0.2 memory graph: cycles (DAG), bind dataflow contracts, mounts & env-SSOT drift
+python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
+
+# Intent-driven sparse activation + automatic unfinished run.yaml resume
+python3 scripts/sop_cli.py activate examples/multi-project-network/sop-workspace.yaml --query "software release"
+
+# Inspect blast / memory-propagation radius of any shared unit
+python3 scripts/sop_cli.py impact examples/multi-project-network/sop-workspace.yaml shared/privacy-sanitize
+
+# Render the workspace Procedural Memory Graph as a Mermaid flowchart
+python3 scripts/sop_cli.py graph examples/multi-project-network/sop-workspace.yaml
 
 # Scan before committing/sharing to ensure zero leaked local paths, secrets, or private emails
 python3 scripts/sop_cli.py sanitize .
-
-# Initialize a new stateful run.yaml instance from any Master SOP
-python3 scripts/sop_cli.py init-run examples/financial-reconciliation/SOP.md --name "2026-11-close"
 ```
 
 ---

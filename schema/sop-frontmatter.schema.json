@@ -1,14 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/hooosberg/SOP.md/schema/sop-frontmatter.schema.json",
-  "title": "SOP.md Frontmatter Schema (v0.1)",
-  "description": "Domain-agnostic validation schema for Master Information-Flow SOPs and modular Sub-SOP units.",
+  "title": "SOP.md Frontmatter Schema (v0.1 / v0.2)",
+  "description": "Domain-agnostic validation schema for Master Information-Flow SOPs and modular/shared Sub-SOP units.",
   "type": "object",
-  "required": ["sop_version", "id", "kind", "title", "gate"],
+  "required": [
+    "sop_version",
+    "id",
+    "kind",
+    "title",
+    "gate"
+  ],
   "properties": {
     "sop_version": {
       "type": "string",
-      "const": "0.1"
+      "enum": ["0.1", "0.2"]
     },
     "id": {
       "type": "string",
@@ -28,17 +34,28 @@
       "type": "string",
       "maxLength": 500
     },
+    "triggers": {
+      "type": "array",
+      "description": "Optional intent keywords for sparse activation in v0.2 procedural memory networks.",
+      "items": {
+        "type": "string"
+      }
+    },
     "gate": {
       "type": "string",
       "enum": ["auto", "checkpoint", "human_signoff"]
     },
     "inputs": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "outputs": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "last_verified": {
       "type": "string",
@@ -53,7 +70,27 @@
         "units": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string" }
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "Relative path (units/foo.sop.md) or registered logical URI (sop://shared/foo)."
+              },
+              {
+                "type": "object",
+                "required": ["use"],
+                "properties": {
+                  "use": { "type": "string" },
+                  "bind": {
+                    "type": "object",
+                    "description": "Optional slot mapping { target_unit_input_slot: upstream_artifact_name }.",
+                    "additionalProperties": { "type": "string" }
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
         }
       },
       "required": ["state_file", "units"]

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "SOP.md: A Domain-Agnostic Specification for Stateful Information Flow and Local Procedural Knowledge in AI Agents"
+title: "SOP.md: A Domain-Agnostic Specification for Stateful Information Flows and Procedural Memory Graphs in AI Agents"
 message: "If you reference or build upon the SOP.md specification in research or software, please cite it as below."
 type: software
 authors:
@@ -7,13 +7,14 @@ authors:
     given-names: Yuanbo
     alias: Hooosberg
     website: "https://hooosberg.com"
-version: 0.1.0
+version: 0.2.0
 date-released: "2026-12-05"
 license: CC-BY-4.0
 url: "https://github.com/hooosberg/SOP.md"
 keywords:
   - AI agents
   - Standard Operating Procedures
+  - procedural memory graph
   - information flow
   - tacit knowledge
   - human-in-the-loop governance

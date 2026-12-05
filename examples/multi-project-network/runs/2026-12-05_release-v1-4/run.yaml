@@ -1,0 +1,17 @@
+# Episodic State Bus — Example Blocked Run (Auto-Resumed by `sop_cli.py activate`)
+sop_id: network-software-release
+run_id: 2026-12-05_release-v1-4
+stage: 02_privacy_sanitize
+status: blocked
+created_at: "2026-12-05T08:00:00Z"
+updated_at: "2026-12-05T08:12:00Z"
+
+artifacts:
+  release_manifest: "@release/SOP.md"
+  integrity_receipt: "PASSED (sha256 verified)"
+  sanitization_report: "BLOCKED: stray local placeholder path found in draft comment"
+  run_digest_md: null
+  signoff_decision: null
+
+blockers:
+  - "Clean up draft comment and remove stray sibling backup file before re-running privacy-sanitize."

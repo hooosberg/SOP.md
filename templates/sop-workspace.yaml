@@ -1,0 +1,26 @@
+# SOP.md v0.2 Workspace Index Template
+# Decouples physical storage folders from logical procedural memory graphs.
+workspace_version: "0.2"
+name: "my-procedural-memory-workspace"
+
+# Single Source of Truth for non-secret runtime constants (NEVER put credentials here)
+env:
+  default_cli: "python3 scripts/helper.py"
+  default_locale: "en-US"
+
+# Logical mounts pointing to existing physical directories (zero forced folder moves)
+mounts:
+  project_a: "./projects/project-a"
+  project_b: "./projects/project-b"
+
+# Clean namespace registry (colon-free keys); Master SOPs reference via sop://<key>
+registry:
+  shared/integrity-audit: "shared/integrity-audit.sop.md"
+  shared/privacy-sanitize: "shared/privacy-sanitize.sop.md"
+  shared/human-signoff-gate: "shared/human-signoff-gate.sop.md"
+
+masters:
+  - "masters/project-a-flow.sop.md"
+  - "masters/project-b-flow.sop.md"
+
+runs_dir: "runs"

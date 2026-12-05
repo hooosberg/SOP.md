@@ -1,0 +1,29 @@
+# SOP.md v0.2 Reference Blueprint — Multi-Project Procedural Memory Graph
+workspace_version: "0.2"
+name: "cross-domain-memory-network-demo"
+
+# Single Source of Truth for non-secret runtime defaults (units reference env.<key>)
+env:
+  hash_algorithm: "sha256"
+  sanitizer_cmd: "python3 scripts/sop_cli.py sanitize"
+  default_currency: "USD"
+
+# Decoupled physical mounts pointing to existing sibling example folders (zero folder moves)
+mounts:
+  finance: "../financial-reconciliation"
+  release: "../release-governance"
+  syndication: "../information-syndication"
+
+# Clean namespace registry (referenced via sop://<key>)
+registry:
+  shared/integrity-audit: "shared/integrity-audit.sop.md"
+  shared/privacy-sanitize: "shared/privacy-sanitize.sop.md"
+  shared/change-digest: "shared/change-digest.sop.md"
+  shared/human-signoff-gate: "shared/human-signoff-gate.sop.md"
+
+masters:
+  - "masters/software-release.sop.md"
+  - "masters/financial-close.sop.md"
+  - "masters/public-syndication.sop.md"
+
+runs_dir: "runs"

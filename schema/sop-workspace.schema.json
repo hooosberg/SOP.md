@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hooosberg/SOP.md/schema/sop-workspace.schema.json",
+  "title": "SOP.md Workspace Procedural Memory Graph Index (v0.2)",
+  "description": "Declares Single-Source-of-Truth runtime env constants, physical folder mounts, many-to-many shared Sub-SOP registry, and Master SOP entrypoints.",
+  "type": "object",
+  "required": [
+    "workspace_version",
+    "name",
+    "registry",
+    "masters"
+  ],
+  "properties": {
+    "workspace_version": {
+      "type": "string",
+      "const": "0.2"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "env": {
+      "type": "object",
+      "description": "Non-secret runtime constants referenced symbolically as env.<key> inside units to prevent cross-file drift.",
+      "additionalProperties": { "type": "string" }
+    },
+    "mounts": {
+      "type": "object",
+      "description": "Logical aliases mapping @alias/... pointers to existing physical directories without reorganizing files.",
+      "additionalProperties": { "type": "string" }
+    },
+    "registry": {
+      "type": "object",
+      "description": "Clean namespace keys (e.g. shared/privacy-sanitize) mapped to relative .sop.md paths, referenced via sop://<key>.",
+      "additionalProperties": { "type": "string" }
+    },
+    "masters": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "runs_dir": {
+      "type": "string",
+      "default": "runs"
+    }
+  },
+  "additionalProperties": true
+}

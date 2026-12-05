@@ -1,35 +1,36 @@
 ---
 name: sop-runner
-description: Execute, resume, and maintain stateful information-flow procedures written in the SOP.md format (Master SOPs, Sub-SOP units, and run.yaml state files). Use whenever the user asks to run an SOP pipeline, resume an unfinished run.yaml batch, or structure a local operational procedure into reusable master/sub SOP files.
+description: Execute, resume, and evolve stateful information-flow procedures and multi-project Procedural Memory Graphs written in the SOP.md (v0.1 / v0.2) format. Use whenever the user asks to run an SOP pipeline, resume an unfinished run.yaml batch, structure local operational workflows, or backpropagate lessons into shared Sub-SOP Field Notes.
 license: Apache-2.0
 compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, Codex, Antigravity, Cursor, WorkBuddy) in code, local-file, CLI, database, or GUI environments.
 ---
 
-# `SOP.md` Information-Flow Runner & Living Wiki Maintainer
+# `SOP.md` Procedural Memory Graph Runner & Living Wiki Maintainer
 
-## 1. Contract-Driven Execution Protocol
+## 1. Sparse Activation First (v0.2 Workspace Mode)
 
-1. **Inspect Shared State Bus First (`run.yaml`)**:
-   - Check `runs/*/run.yaml` before initializing a new run.
-   - When resuming, read `stage`, `artifacts`, `units`, and `blockers` to continue from the exact unfinished unit without repeating committed work.
-   - When starting a new run, initialize `runs/<YYYY-MM-DD_slug>/run.yaml` from the Master SOP's topology.
-2. **Orchestrate via Master SOP (`kind: master`)**:
-   - Follow the Master SOP's stage order and temporal causality rules (*pre-known inputs* vs. *in-flight derived artifacts* vs. *post-signoff feedback*).
-3. **Load Sub-SOPs Progressively (`kind: sub`)**:
-   - Read a child `units/*.sop.md` file only when its required `inputs` are present in `run.yaml`.
-   - Enforce every RFC 2119 invariant (`MUST`, `MUST NOT`, `SHOULD`) and check `Field Notes` before executing.
-   - Write verified `outputs` back to `run.yaml`.
+1. **Check for `sop-workspace.yaml` Before Scanning Folders**:
+   - If a workspace contains `sop-workspace.yaml`, read it FIRST instead of recursively scanning unrelated project directories or sprawling historical diaries.
+   - Read runtime constants from `env:` (Single Source of Truth) and expand physical asset paths via `mounts:` (`@alias/...`).
+   - Match the operator's intent against `masters:` (`triggers` / `title`), then load ONLY the matched Master SOP, its required `sop://` shared units (respecting any `bind:` slot mappings), and the specific local unit(s) needed.
+2. **Auto-Resume Unfinished Episodic State (`run.yaml`)**:
+   - Inspect `runs/*/run.yaml` for unfinished records (`status` in `running`, `blocked`, `awaiting_signoff`) matching the active Master SOP.
+   - Resume from the exact unfinished `stage` and `blockers` without re-running already committed units.
+   - When starting a fresh batch, initialize `runs/<YYYY-MM-DD_slug>/run.yaml` from the Master SOP contract.
+3. **Standalone Procedure Mode (v0.1 Compatible)**:
+   - If no `sop-workspace.yaml` exists, read `SOP.md` directly and progressively load child `units/*.sop.md` files as their `inputs` become available in `run.yaml`.
 
 ## 2. Governance Gates & Resource Concurrency
 
 - **Accountability Gates (`gate`)**:
   - `auto`: Transition automatically once verification assertions pass.
   - `checkpoint`: Persist verification evidence in `run.yaml` before advancing.
-  - `human_signoff`: Halt cleanly in `staged_for_signoff` status before any irreversible financial, production, legal, or external side effect, and request explicit human approval.
+  - `human_signoff`: Halt cleanly in a staged state before any irreversible financial, production, legal, or external side effect, and present a concise summary for explicit human approval.
 - **Shared Resource Serialization (`resources`)**: Stateless units run concurrently. When a Sub-SOP declares `isolation: dedicated_slot` or `mutex: <lock_name>`, serialize access to that shared database, device, or interactive session accordingly.
-- **Compliance Red Line**: Never store credentials in `.sop.md` or `run.yaml`, and never bypass authentication, access controls, or verification boundaries.
+- **Compliance & Privacy Red Line**: Never store credentials in `env:`, `.sop.md`, or `run.yaml`, and never bypass authentication, CAPTCHAs, access controls, or verification boundaries.
 
-## 3. Living Tacit Knowledge Maintenance
+## 3. Living Memory Backpropagation & Consolidation
 
-- When an operator walks through a procedure manually and asks to capture it, generate modular `master` / `sub` SOP files with explicit `inputs` -> `outputs` contracts.
-- When a new domain exception or edge case is discovered in practice, append a concise entry under the Sub-SOP's `Field Notes` and `Changelog` without leaking personal paths (`/Users/<username>/`) or confidential data.
+- When an operator walks through a procedure manually and asks to capture it, generate modular `master` / `sub` SOP files with explicit `inputs` -> `outputs` contracts (and register reusable cross-project checks under `registry:` in `sop-workspace.yaml`).
+- When a run uncovers a durable edge case, backpropagate a concise 1–3 line pattern-level entry tagged `[verified: YYYY-MM]` into the responsible Sub-SOP's `Field Notes`—never leak personal paths (`/Users/<username>/`), secrets, or one-off log dumps.
+- Keep each unit's `Field Notes` at or below 12 entries; consolidate overlapping rules or archive obsolete notes when the cap is reached.

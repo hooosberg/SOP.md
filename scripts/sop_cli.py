@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """
-sop_cli.py — Domain-agnostic validator & sanitizer for the SOP.md specification (v0.1).
+sop_cli.py — Domain-agnostic validator, sanitizer & Procedural Memory Graph CLI for SOP.md (v0.1 / v0.2).
 
 Requires ONLY Python 3.8+ standard library (zero external dependencies).
 
 Commands:
   python3 scripts/sop_cli.py validate <path>
-  python3 scripts/sop_cli.py sanitize <path>
+  python3 scripts/sop_cli.py validate-graph <sop-workspace.yaml>
+  python3 scripts/sop_cli.py activate <sop-workspace.yaml> --query "<intent>" [--unit <filter>]
+  python3 scripts/sop_cli.py impact <sop-workspace.yaml> <unit_ref>
+  python3 scripts/sop_cli.py graph <sop-workspace.yaml>
+  python3 scripts/sop_cli.py backprop <sop-workspace.yaml> <unit_ref> --title "<t>" --note "<n>"
+  python3 scripts/sop_cli.py sanitize <path> [--allow-domain <domain>]
   python3 scripts/sop_cli.py init-run <SOP.md> --name <slug>
 
 Licensed under the Apache License 2.0.
@@ -19,12 +24,13 @@ import datetime as dt
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 
 RFC2119_PATTERN = re.compile(r"\b(MUST|MUST NOT|REQUIRED|SHALL|SHALL NOT|SHOULD|SHOULD NOT|MAY|NEVER)\b")
 ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VALID_GATES = {"auto", "checkpoint", "human_signoff"}
+VALID_VERSIONS = {"0.1", "0.2"}
 
 LOCAL_PATH_PATTERNS = [
     (
@@ -49,23 +55,12 @@ EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\
 SAFE_EMAIL_DOMAINS = {"example.com", "example.org"}
 
 
-def parse_frontmatter(text: str) -> Tuple[Optional[Dict[str, object]], str]:
-    lines = text.splitlines()
-    if not lines or lines[0].strip() != "---":
-        return None, text
-
-    end_idx = None
-    for idx in range(1, len(lines)):
-        if lines[idx].strip() == "---":
-            end_idx = idx
-            break
-    if end_idx is None:
-        return None, text
-
-    fm_lines = lines[1:end_idx]
-    body = "\n".join(lines[end_idx + 1 :])
+def parse_yaml_block(text: str) -> Dict[str, object]:
+    """Pure-stdlib YAML subset parser supporting v0.1 flat maps/lists and v0.2 `units` with `use:`/`bind:`."""
     data: Dict[str, object] = {}
-    current_list_key: Optional[str] = None
+    section: Optional[str] = None
+    in_bind = False
+    current_unit: Optional[Dict[str, object]] = None
     multiline_key: Optional[str] = None
     multiline_buf: List[str] = []
 
@@ -76,46 +71,166 @@ def parse_frontmatter(text: str) -> Tuple[Optional[Dict[str, object]], str]:
             multiline_key = None
             multiline_buf = []
 
-    for raw in fm_lines:
+    for raw in text.splitlines():
         stripped = raw.strip()
         if not stripped or stripped.startswith("#"):
             continue
         indent = len(raw) - len(raw.lstrip(" "))
+
         if multiline_key is not None:
             if indent >= 2:
                 multiline_buf.append(stripped)
                 continue
             flush_multiline()
 
-        if indent >= 2 and stripped.startswith("- ") and current_list_key:
-            val = stripped[2:].strip().strip("\"'").split("#", 1)[0].strip()
-            lst = data.setdefault(current_list_key, [])
-            if isinstance(lst, list):
-                lst.append(val)
-            continue
-
         if indent == 0 and ":" in stripped:
-            current_list_key = None
+            section = None
+            in_bind = False
+            current_unit = None
             key, rest = stripped.split(":", 1)
-            key, rest = key.strip(), rest.strip()
-            if rest in ("", "|", ">", ">-", "|-"):
-                if rest in (">", ">-", "|", "|-"):
-                    multiline_key = key
-                    multiline_buf = []
-                else:
-                    current_list_key = key
-                    data[key] = []
+            key, rest = key.strip().strip("\"'"), rest.strip()
+            if rest in (">", ">-", "|", "|-"):
+                multiline_key = key
+                multiline_buf = []
+            elif rest == "":
+                section = key
+                data[key] = [] if key in ("masters", "units", "blockers", "triggers", "inputs", "outputs") else {}
             elif rest.startswith("[") and rest.endswith("]"):
                 inner = rest[1:-1].strip()
-                items = [x.strip().strip("\"'") for x in inner.split(",") if x.strip()] if inner else []
-                data[key] = items
+                data[key] = [x.strip().strip("\"'") for x in inner.split(",") if x.strip()] if inner else []
             else:
                 if not (rest.startswith('"') or rest.startswith("'")):
-                    rest = rest.split("#", 1)[0].strip()
+                    rest = rest.split(" #", 1)[0].strip()
                 data[key] = rest.strip("\"'")
+            continue
+
+        if section == "units":
+            units_list = data.setdefault("units", [])
+            if isinstance(units_list, list):
+                if indent == 2 and stripped.startswith("- "):
+                    in_bind = False
+                    item_body = stripped[2:].strip()
+                    if item_body.startswith("use:"):
+                        ref = item_body.split(":", 1)[1].strip().split(" #", 1)[0].strip().strip("\"'")
+                        current_unit = {"use": ref, "bind": {}}
+                        units_list.append(current_unit)
+                    else:
+                        ref = item_body.split(" #", 1)[0].strip().strip("\"'")
+                        current_unit = {"use": ref, "bind": {}}
+                        units_list.append(current_unit)
+                    continue
+                if indent == 4 and stripped.startswith("bind:") and current_unit is not None:
+                    rest = stripped.split(":", 1)[1].strip()
+                    if rest.startswith("{") and rest.endswith("}"):
+                        for pair in rest[1:-1].split(","):
+                            if ":" in pair:
+                                bk, bv = pair.split(":", 1)
+                                current_unit["bind"][bk.strip()] = bv.strip().strip("\"'")  # type: ignore[index]
+                        in_bind = False
+                    else:
+                        in_bind = True
+                    continue
+                if indent >= 6 and in_bind and ": " in stripped and current_unit is not None:
+                    bk, bv = stripped.split(": ", 1)
+                    current_unit["bind"][bk.strip()] = bv.strip().split(" #", 1)[0].strip().strip("\"'")  # type: ignore[index]
+                    continue
+
+        if section and indent >= 2:
+            if stripped.startswith("- "):
+                lst = data.get(section)
+                if not isinstance(lst, list):
+                    lst = []
+                    data[section] = lst
+                lst.append(stripped[2:].strip().split(" #", 1)[0].strip().strip("\"'"))
+            elif ": " in stripped:
+                mp = data.get(section)
+                if not isinstance(mp, dict):
+                    mp = {}
+                    data[section] = mp
+                mk, mv = stripped.split(": ", 1)
+                mk = mk.strip().strip("\"'")
+                mv = mv.strip().split(" #", 1)[0].strip().strip("\"'")
+                mp[mk] = mv
 
     flush_multiline()
-    return data, body
+    return data
+
+
+def parse_frontmatter(text: str) -> Tuple[Optional[Dict[str, object]], str]:
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None, text
+    end_idx = None
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "---":
+            end_idx = idx
+            break
+    if end_idx is None:
+        return None, text
+    return parse_yaml_block("\n".join(lines[1:end_idx])), "\n".join(lines[end_idx + 1 :])
+
+
+def extract_field_notes(body: str) -> List[str]:
+    notes: List[str] = []
+    in_sec = False
+    for line in body.splitlines():
+        if re.match(r"^##\s+Field Notes", line, re.IGNORECASE):
+            in_sec = True
+            continue
+        if in_sec and line.startswith("## "):
+            break
+        if in_sec and line.strip().startswith("- "):
+            notes.append(line.strip())
+    return notes
+
+
+def normalize_unit_entry(item: object) -> Tuple[str, Dict[str, str]]:
+    if isinstance(item, dict):
+        return str(item.get("use", "")), dict(item.get("bind", {}))  # type: ignore[arg-type]
+    return str(item), {}
+
+
+def find_nearest_workspace(start_path: Path) -> Optional[Path]:
+    cur = start_path if start_path.is_dir() else start_path.parent
+    for _ in range(5):
+        cand = cur / "sop-workspace.yaml"
+        if cand.exists():
+            return cand
+        if cur.parent == cur:
+            break
+        cur = cur.parent
+    return None
+
+
+def load_workspace(ws_file: Path) -> Dict[str, object]:
+    ws_dir = ws_file.resolve().parent
+    ws = parse_yaml_block(ws_file.read_text(encoding="utf-8"))
+    raw_mounts = ws.get("mounts") if isinstance(ws.get("mounts"), dict) else {}
+    raw_reg = ws.get("registry") if isinstance(ws.get("registry"), dict) else {}
+    raw_masters = ws.get("masters") if isinstance(ws.get("masters"), list) else []
+    raw_env = ws.get("env") if isinstance(ws.get("env"), dict) else {}
+
+    mounts = {str(k): (ws_dir / str(v)).resolve() for k, v in raw_mounts.items()}
+    registry = {
+        (str(k) if str(k).startswith("sop://") else f"sop://{k}"): (ws_dir / str(v)).resolve()
+        for k, v in raw_reg.items()
+    }
+    masters = [(ws_dir / str(m)).resolve() for m in raw_masters]
+    runs_dir = (ws_dir / str(ws.get("runs_dir", "runs"))).resolve()
+    return {
+        "ws_dir": ws_dir,
+        "env": {str(k): str(v) for k, v in raw_env.items()},
+        "mounts": mounts,
+        "registry": registry,
+        "masters": masters,
+        "runs_dir": runs_dir,
+    }
+
+
+def resolve_unit_ref(ref: str, parent_sop: Path, registry: Dict[str, Path]) -> Optional[Path]:
+    if ref.startswith("sop://"):
+        return registry.get(ref)
+    return (parent_sop.parent / ref).resolve()
 
 
 def collect_sop_files(target: Path) -> List[Path]:
@@ -123,7 +238,7 @@ def collect_sop_files(target: Path) -> List[Path]:
         return [target]
     candidates: List[Path] = []
     for fp in sorted(target.rglob("*.md")):
-        if "templates" in fp.parts:
+        if "templates" in fp.parts or ".git" in fp.parts:
             continue
         if fp.name == "SOP.md" or fp.name.endswith(".sop.md"):
             candidates.append(fp)
@@ -143,6 +258,7 @@ def cmd_validate(target_str: str) -> int:
 
     errors: List[str] = []
     warnings: List[str] = []
+    ws_cache: Dict[Path, Dict[str, Path]] = {}
 
     for sop_path in sop_files:
         rel = sop_path.relative_to(target if target.is_dir() else target.parent)
@@ -155,6 +271,10 @@ def cmd_validate(target_str: str) -> int:
         for req in ("sop_version", "id", "kind", "title", "gate"):
             if not fm.get(req):
                 errors.append(f"{rel}: Missing required contract field `{req}`.")
+
+        ver = str(fm.get("sop_version", ""))
+        if ver and ver not in VALID_VERSIONS:
+            errors.append(f"{rel}: Unsupported `sop_version: {ver}` (expected one of {sorted(VALID_VERSIONS)}).")
 
         sop_id = str(fm.get("id", ""))
         if sop_id and not ID_PATTERN.match(sop_id):
@@ -175,9 +295,17 @@ def cmd_validate(target_str: str) -> int:
                     errors.append(f"{rel}: Master SOP missing required field `{m_req}`.")
             units = fm.get("units")
             if isinstance(units, list) and units:
-                for u_rel in units:
-                    if not (sop_path.parent / str(u_rel)).resolve().exists():
-                        errors.append(f"{rel}: Broken Sub-SOP reference -> `{u_rel}`")
+                ws_file = find_nearest_workspace(sop_path)
+                registry: Dict[str, Path] = {}
+                if ws_file:
+                    if ws_file not in ws_cache:
+                        ws_cache[ws_file] = load_workspace(ws_file)["registry"]  # type: ignore[assignment]
+                    registry = ws_cache[ws_file]
+                for uitem in units:
+                    uref, _ = normalize_unit_entry(uitem)
+                    resolved = resolve_unit_ref(uref, sop_path, registry)
+                    if not resolved or not resolved.exists():
+                        errors.append(f"{rel}: Broken Sub-SOP reference -> `{uref}`")
             else:
                 errors.append(f"{rel}: `units` must be a non-empty YAML list.")
 
@@ -189,6 +317,9 @@ def cmd_validate(target_str: str) -> int:
                 warnings.append(f"{rel}: Sub-SOP body contains no RFC 2119 invariants (MUST / MUST NOT / SHOULD).")
             if "field notes" not in body.lower() and "备忘" not in body:
                 warnings.append(f"{rel}: Sub-SOP should include a `Field Notes` living tacit knowledge section.")
+            notes = extract_field_notes(body)
+            if len(notes) > 12:
+                warnings.append(f"{rel}: `Field Notes` has {len(notes)} entries (>12 soft cap; consolidate recommended).")
 
     print(f"Validated {len(sop_files)} SOP contract file(s) in `{target.name}`:")
     for w in warnings:
@@ -201,6 +332,322 @@ def cmd_validate(target_str: str) -> int:
         return 1
     print(f"\nResult: PASSED (0 errors, {len(warnings)} warning(s)).")
     return 0
+
+
+def cmd_validate_graph(ws_file_str: str) -> int:
+    ws_path = Path(ws_file_str).resolve()
+    if not ws_path.exists():
+        print(f"[ERROR] Workspace index not found: {ws_path}")
+        return 1
+
+    ctx = load_workspace(ws_path)
+    env: Dict[str, str] = ctx["env"]  # type: ignore[assignment]
+    mounts: Dict[str, Path] = ctx["mounts"]  # type: ignore[assignment]
+    registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
+    masters: List[Path] = ctx["masters"]  # type: ignore[assignment]
+
+    errors: List[str] = []
+    warnings: List[str] = []
+    adj: Dict[Path, List[Path]] = {}
+
+    for alias, mp in mounts.items():
+        if not mp.exists():
+            errors.append(f"Mount `@{alias}` points to missing directory: {mp}")
+
+    for uri, up in registry.items():
+        if not up.exists():
+            errors.append(f"Registry `{uri}` points to missing file: {up}")
+            continue
+        ufm, ubody = parse_frontmatter(up.read_text(encoding="utf-8"))
+        if not ufm:
+            errors.append(f"{up.name}: Missing frontmatter.")
+            continue
+        notes = extract_field_notes(ubody)
+        if len(notes) > 12:
+            warnings.append(f"{uri}: Field Notes has {len(notes)} entries (>12 soft cap; consolidate recommended).")
+        # Anti-drift check: warn if long non-trivial env constants are hardcoded inside unit bodies
+        for ek, ev in env.items():
+            if len(ev) >= 8 and ev in ubody:
+                warnings.append(
+                    f"[ENV-SSOT] {uri} hardcodes env value `{ev}`; reference `env.{ek}` symbolically instead."
+                )
+
+    for mpath in masters:
+        if not mpath.exists():
+            errors.append(f"Master SOP not found: {mpath}")
+            continue
+        fm, _ = parse_frontmatter(mpath.read_text(encoding="utf-8"))
+        if not fm:
+            errors.append(f"{mpath.name}: Missing frontmatter.")
+            continue
+
+        available: Set[str] = set(str(x) for x in fm.get("inputs", [])) if isinstance(fm.get("inputs"), list) else set()
+        units = fm.get("units", []) if isinstance(fm.get("units"), list) else []
+        adj.setdefault(mpath, [])
+
+        for uitem in units:
+            uref, binds = normalize_unit_entry(uitem)
+            upath = resolve_unit_ref(uref, mpath, registry)
+            if not upath or not upath.exists():
+                errors.append(f"{mpath.name}: Unresolved unit reference `{uref}`")
+                continue
+            adj[mpath].append(upath)
+            ufm, _ = parse_frontmatter(upath.read_text(encoding="utf-8"))
+            if not ufm:
+                errors.append(f"{upath.name}: Missing frontmatter.")
+                continue
+
+            u_in = ufm.get("inputs", []) if isinstance(ufm.get("inputs"), list) else []
+            u_out = ufm.get("outputs", []) if isinstance(ufm.get("outputs"), list) else []
+            missing = []
+            for slot in u_in:
+                slot_s = str(slot)
+                src_name = binds.get(slot_s, slot_s)
+                if src_name not in available:
+                    missing.append(f"{slot_s}<-{src_name}" if slot_s in binds else slot_s)
+            if missing:
+                errors.append(
+                    f"[CONTRACT] {mpath.name} -> `{uref}` missing inputs {missing}; upstream provides {sorted(available)}"
+                )
+            available.update(str(o) for o in u_out)
+
+            if ufm.get("kind") == "master":
+                adj.setdefault(upath, [])
+                for su in (ufm.get("units", []) if isinstance(ufm.get("units"), list) else []):
+                    sref, _ = normalize_unit_entry(su)
+                    spath = resolve_unit_ref(sref, upath, registry)
+                    if spath and spath.exists():
+                        adj[upath].append(spath)
+
+        declared_out = fm.get("outputs", []) if isinstance(fm.get("outputs"), list) else []
+        miss_out = [str(o) for o in declared_out if str(o) not in available]
+        if miss_out:
+            errors.append(f"[CONTRACT] {mpath.name} promises outputs {miss_out} never produced by its units.")
+
+    visited: Set[Path] = set()
+
+    def dfs_cycle(node: Path, stack: Set[Path]) -> None:
+        stack.add(node)
+        for nxt in adj.get(node, []):
+            if nxt in stack:
+                errors.append(f"[CYCLE] Circular dependency detected: `{node.name}` -> `{nxt.name}`")
+            elif nxt not in visited:
+                dfs_cycle(nxt, stack)
+        stack.remove(node)
+        visited.add(node)
+
+    for node in list(adj.keys()):
+        if node not in visited:
+            dfs_cycle(node, set())
+
+    print(
+        f"SOP.md v0.2 Graph Validation for `{ws_path.name}` "
+        f"({len(masters)} masters, {len(registry)} registered nodes, {len(mounts)} mounts):"
+    )
+    for w in warnings:
+        print(f"  [WARN]  {w}")
+    for e in errors:
+        print(f"  [ERROR] {e}")
+    if errors:
+        print(f"\nResult: FAILED ({len(errors)} error(s), {len(warnings)} warning(s)).")
+        return 1
+    print(f"\nResult: PASSED (0 errors, {len(warnings)} warning(s)).")
+    return 0
+
+
+def cmd_activate(ws_file_str: str, query: str, unit_filter: Optional[str]) -> int:
+    ws_path = Path(ws_file_str).resolve()
+    if not ws_path.exists():
+        print(f"[ERROR] Workspace index not found: {ws_path}")
+        return 1
+
+    ctx = load_workspace(ws_path)
+    ws_dir: Path = ctx["ws_dir"]  # type: ignore[assignment]
+    env: Dict[str, str] = ctx["env"]  # type: ignore[assignment]
+    registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
+    masters: List[Path] = ctx["masters"]  # type: ignore[assignment]
+    runs_dir: Path = ctx["runs_dir"]  # type: ignore[assignment]
+
+    q = query.lower()
+    best_score, best_master, best_fm = 0, None, None
+    for mp in masters:
+        if not mp.exists():
+            continue
+        fm, _ = parse_frontmatter(mp.read_text(encoding="utf-8"))
+        if not fm:
+            continue
+        score = 0
+        for t in (fm.get("triggers", []) if isinstance(fm.get("triggers"), list) else []):
+            if str(t).lower() in q:
+                score += 3
+        for tok in re.split(r"[\s_-]+", f"{fm.get('id', '')} {fm.get('title', '')}".lower()):
+            if len(tok) >= 3 and tok in q:
+                score += 1
+        if score > best_score:
+            best_score, best_master, best_fm = score, mp, fm
+
+    if not best_master or not best_fm:
+        print(f"[MISS] No Master SOP matched intent query: `{query}`")
+        return 1
+
+    mid = str(best_fm.get("id"))
+    units = best_fm.get("units", []) if isinstance(best_fm.get("units"), list) else []
+    selected: List[Tuple[str, Path, Dict[str, str]]] = []
+    notes_pack: List[Tuple[str, List[str]]] = []
+
+    for uitem in units:
+        uref, binds = normalize_unit_entry(uitem)
+        upath = resolve_unit_ref(uref, best_master, registry)
+        if not upath or not upath.exists():
+            continue
+        if unit_filter and not uref.startswith("sop://shared/"):
+            if unit_filter.lower() not in uref.lower():
+                continue
+        selected.append((uref, upath, binds))
+        _, ubody = parse_frontmatter(upath.read_text(encoding="utf-8"))
+        fn = extract_field_notes(ubody)
+        if fn:
+            notes_pack.append((uref, fn))
+
+    active_runs: List[Tuple[Path, Dict[str, object]]] = []
+    if runs_dir.exists():
+        for rf in sorted(runs_dir.rglob("run.yaml")):
+            rdata = parse_yaml_block(rf.read_text(encoding="utf-8"))
+            st = str(rdata.get("status", ""))
+            touches = rdata.get("also_touches", []) if isinstance(rdata.get("also_touches"), list) else []
+            if st in ("running", "blocked", "awaiting_signoff") and (rdata.get("sop_id") == mid or mid in touches):
+                active_runs.append((rf, rdata))
+
+    act_paths = list(dict.fromkeys([ws_path, best_master] + [p for _, p, _ in selected] + [r for r, _ in active_runs]))
+    act_bytes = sum(p.stat().st_size for p in act_paths if p.exists())
+    all_files = [p for p in ws_dir.rglob("*") if p.is_file() and ".git" not in p.parts and "__pycache__" not in p.parts]
+    total_bytes = sum(p.stat().st_size for p in all_files)
+
+    print(f'=== SOP.md v0.2 SPARSE ACTIVATION PACK (Query: "{query}") ===')
+    print(f"Master   : `{mid}` — {best_fm.get('title')} (gate={best_fm.get('gate')})")
+    if env:
+        env_preview = " | ".join(f"{k}={v}" for k, v in env.items())
+        print(f"Env SSOT : {env_preview}")
+    print(f"\n1. Activated Procedural Nodes ({len(selected)}):")
+    for idx, (uref, _, binds) in enumerate(selected, start=1):
+        b_str = f"  bind={binds}" if binds else ""
+        print(f"   {idx}. {uref}{b_str}")
+
+    print(f"\n2. Auto-Resumed Episodic Runs ({len(active_runs)}):")
+    if not active_runs:
+        print("   (None — ready to initialize a fresh run.yaml)")
+    for _, rdata in active_runs:
+        print(f"   - `{rdata.get('run_id')}` [status={rdata.get('status')}, stage={rdata.get('stage')}]")
+        for b in (rdata.get("blockers", []) if isinstance(rdata.get("blockers"), list) else []):
+            print(f"     * blocker: {b}")
+
+    print("\n3. Inherited Living Memory (`Field Notes`):")
+    for uref, notes in notes_pack:
+        for n in notes:
+            print(f"   [{uref}] {n}")
+
+    reduction = (1.0 - act_bytes / total_bytes) * 100.0 if total_bytes else 0.0
+    print("\n4. Sparse Activation Footprint:")
+    print(f"   - Activated: {len(act_paths)}/{len(all_files)} files ({act_bytes:,}/{total_bytes:,} bytes, {reduction:.1f}% filtered)")
+    return 0
+
+
+def cmd_impact(ws_file_str: str, target_ref: str) -> int:
+    ws_path = Path(ws_file_str).resolve()
+    ctx = load_workspace(ws_path)
+    registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
+    masters: List[Path] = ctx["masters"]  # type: ignore[assignment]
+    norm_ref = target_ref if target_ref.startswith("sop://") else f"sop://{target_ref}"
+    target_path = registry.get(norm_ref)
+
+    hits: List[Tuple[str, str]] = []
+    for mp in masters:
+        if not mp.exists():
+            continue
+        fm, _ = parse_frontmatter(mp.read_text(encoding="utf-8"))
+        if not fm:
+            continue
+        for uitem in (fm.get("units", []) if isinstance(fm.get("units"), list) else []):
+            uref, _ = normalize_unit_entry(uitem)
+            if uref == norm_ref or (target_path and resolve_unit_ref(uref, mp, registry) == target_path):
+                hits.append((str(fm.get("id")), str(fm.get("title"))))
+                break
+
+    print(f"Impact & Memory Propagation Radius for `{norm_ref}`: {len(hits)} Master thread(s)")
+    for hid, title in hits:
+        print(f"  - `{hid}` ({title})")
+    return 0
+
+
+def cmd_graph(ws_file_str: str) -> int:
+    ws_path = Path(ws_file_str).resolve()
+    ctx = load_workspace(ws_path)
+    registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
+    masters: List[Path] = ctx["masters"]  # type: ignore[assignment]
+
+    usage: Dict[str, int] = {}
+    edges: List[Tuple[str, str]] = []
+    m_labels: Dict[str, str] = {}
+    u_labels: Dict[str, str] = {}
+
+    for mp in masters:
+        if not mp.exists():
+            continue
+        fm, _ = parse_frontmatter(mp.read_text(encoding="utf-8"))
+        if not fm:
+            continue
+        mid = str(fm.get("id"))
+        m_labels[mid] = str(fm.get("title"))
+        for uitem in (fm.get("units", []) if isinstance(fm.get("units"), list) else []):
+            uref, _ = normalize_unit_entry(uitem)
+            uid = re.sub(r"[^a-zA-Z0-9_]", "_", uref)
+            upath = resolve_unit_ref(uref, mp, registry)
+            if upath and upath.exists():
+                ufm, _ = parse_frontmatter(upath.read_text(encoding="utf-8"))
+                lbl = str(ufm.get("id")) if ufm else upath.stem
+            else:
+                lbl = uref
+            prefix = "[SHARED] " if uref.startswith("sop://") else "[LOCAL] "
+            u_labels[uid] = f"{prefix}{lbl}"
+            usage[uid] = usage.get(uid, 0) + 1
+            edges.append((mid, uid))
+
+    print("```mermaid")
+    print("flowchart LR")
+    for mid, title in m_labels.items():
+        sm = re.sub(r"[^a-zA-Z0-9_]", "_", mid)
+        print(f'    {sm}["Master: {mid}<br/>{title}"]')
+    for uid, label in u_labels.items():
+        print(f'    {uid}(["{label}<br/>mounted by {usage.get(uid, 1)} thread(s)"])')
+    for mid, uid in edges:
+        sm = re.sub(r"[^a-zA-Z0-9_]", "_", mid)
+        print(f"    {sm} --> {uid}")
+    print("```")
+    return 0
+
+
+def cmd_backprop(ws_file_str: str, unit_ref: str, title: str, note: str) -> int:
+    ws_path = Path(ws_file_str).resolve()
+    ctx = load_workspace(ws_path)
+    registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
+    norm_ref = unit_ref if unit_ref.startswith("sop://") else f"sop://{unit_ref}"
+    upath = registry.get(norm_ref)
+    if not upath or not upath.exists():
+        print(f"[ERROR] Registered unit not found: `{norm_ref}`")
+        return 1
+
+    ym = dt.date.today().strftime("%Y-%m")
+    entry = f"- [verified: {ym}] **{title}**: {note}"
+    text = upath.read_text(encoding="utf-8")
+    if title in text and note in text:
+        print(f"[SKIP] Field Note already exists in `{norm_ref}`.")
+        return 0
+    if not text.endswith("\n"):
+        text += "\n"
+    text += entry + "\n"
+    upath.write_text(text, encoding="utf-8")
+    print(f"Backpropagated Field Note into `{norm_ref}` ({upath.name}):\n  + {entry}\n")
+    return cmd_impact(ws_file_str, norm_ref)
 
 
 def cmd_sanitize(target_str: str, allow_domains: List[str]) -> int:
@@ -268,7 +715,16 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
     today = dt.date.today().isoformat()
     slug = re.sub(r"[^A-Za-z0-9_-]+", "-", run_name.strip()).strip("-") or "batch"
     run_id = f"{today}_{slug}"
-    run_file = master_path.parent / "runs" / run_id / "run.yaml"
+
+    ws_file = find_nearest_workspace(master_path)
+    registry: Dict[str, Path] = {}
+    if ws_file:
+        ws_ctx = load_workspace(ws_file)
+        registry = ws_ctx["registry"]  # type: ignore[assignment]
+        run_file = ws_ctx["runs_dir"] / run_id / "run.yaml"  # type: ignore[operator]
+    else:
+        run_file = master_path.parent / "runs" / run_id / "run.yaml"
+
     if run_file.exists():
         print(f"[ERROR] Run state file already exists: {run_file}")
         return 1
@@ -278,62 +734,107 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
     units = fm.get("units") if isinstance(fm.get("units"), list) else []
     now_iso = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
-    artifact_keys = list(dict.fromkeys([*inputs, *outputs]))
-    art_lines = [f"  {k}: null" for k in artifact_keys] if artifact_keys else ["  {}"]
+    lines = [
+        f"# Shared State Bus (SOP.md v{fm.get('sop_version', '0.2')})",
+        f"sop_id: {fm.get('id', 'unnamed-sop')}",
+        f"run_id: {run_id}",
+        "stage: 01_init",
+        "status: running",
+        f'created_at: "{now_iso}"',
+        f'updated_at: "{now_iso}"',
+        "",
+        "artifacts:",
+    ]
+    seen_art: Set[str] = set()
+    for art in list(inputs) + list(outputs):
+        a = str(art)
+        if a not in seen_art:
+            seen_art.add(a)
+            lines.append(f"  {a}: null")
 
-    unit_lines: List[str] = []
-    for u in units:
-        u_path = (master_path.parent / str(u)).resolve()
-        u_gate = "auto"
-        if u_path.exists():
-            u_fm, _ = parse_frontmatter(u_path.read_text(encoding="utf-8"))
-            if u_fm and u_fm.get("gate"):
-                u_gate = str(u_fm["gate"])
-        u_id = Path(str(u)).name.replace(".sop.md", "")
-        unit_lines.append(f"  {u_id}:\n    status: pending\n    gate: {u_gate}\n    notes: \"\"")
-    units_yaml = "\n".join(unit_lines) if unit_lines else "  {}"
+    lines.append("")
+    lines.append("units:")
+    for uitem in units:
+        uref, _ = normalize_unit_entry(uitem)
+        upath = resolve_unit_ref(uref, master_path, registry)
+        uid = Path(uref).stem.replace(".sop", "")
+        ugate = "auto"
+        if upath and upath.exists():
+            ufm, _ = parse_frontmatter(upath.read_text(encoding="utf-8"))
+            if ufm:
+                uid = str(ufm.get("id", uid))
+                ugate = str(ufm.get("gate", ugate))
+        lines.append(f"  {uid}:")
+        lines.append("    status: pending")
+        lines.append(f"    gate: {ugate}")
+        lines.append('    notes: ""')
+
+    lines.append("")
+    lines.append("blockers: []")
 
     run_file.parent.mkdir(parents=True, exist_ok=True)
-    run_file.write_text(
-        f"# Shared State Bus (SOP.md v0.1)\n"
-        f"sop_id: {fm.get('id', 'master')}\n"
-        f"run_id: {run_id}\n"
-        f"stage: 01_init\n"
-        f"status: running\n"
-        f'created_at: "{now_iso}"\n'
-        f'updated_at: "{now_iso}"\n\n'
-        f"artifacts:\n" + "\n".join(art_lines) + "\n\n"
-        f"units:\n{units_yaml}\n\n"
-        f"blockers: []\n",
-        encoding="utf-8",
-    )
+    run_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Initialized shared state bus: {run_file}")
     return 0
 
 
-def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="SOP.md Universal Information-Flow CLI (v0.1)")
-    sub = parser.add_subparsers(dest="cmd", required=True)
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="sop_cli.py",
+        description="Domain-agnostic validator, sanitizer & Procedural Memory Graph CLI for SOP.md (v0.1 / v0.2).",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
 
-    p_val = sub.add_parser("validate", help="Validate SOP.md and *.sop.md contracts")
-    p_val.add_argument("path", help="File or directory to validate")
+    p_val = sub.add_parser("validate", help="Validate SOP.md / *.sop.md contracts and unit links.")
+    p_val.add_argument("path")
 
-    p_san = sub.add_parser("sanitize", help="Scan files for leaked local paths, secrets, or emails")
-    p_san.add_argument("path", help="File or directory to scan")
-    p_san.add_argument("--allow-domain", action="append", default=[], help="Allowed email domain")
+    p_vg = sub.add_parser("validate-graph", help="Validate a v0.2 sop-workspace.yaml procedural memory graph.")
+    p_vg.add_argument("workspace")
 
-    p_init = sub.add_parser("init-run", help="Initialize a stateful runs/<id>/run.yaml state bus")
-    p_init.add_argument("master_sop", help="Path to Master SOP file")
-    p_init.add_argument("--name", required=True, help="Short slug for this run")
+    p_act = sub.add_parser("activate", help="Intent-driven sparse activation & unfinished run.yaml auto-resume.")
+    p_act.add_argument("workspace")
+    p_act.add_argument("--query", required=True)
+    p_act.add_argument("--unit", default=None, help="Optional filter to narrow non-shared platform/unit nodes.")
 
-    args = parser.parse_args(argv)
-    if args.cmd == "validate":
+    p_imp = sub.add_parser("impact", help="Show all Master SOPs mounting a shared unit (blast/propagation radius).")
+    p_imp.add_argument("workspace")
+    p_imp.add_argument("unit_ref")
+
+    p_g = sub.add_parser("graph", help="Render the workspace Procedural Memory Graph as a Mermaid flowchart.")
+    p_g.add_argument("workspace")
+
+    p_bp = sub.add_parser("backprop", help="Append a verified pattern-level Field Note to a shared unit.")
+    p_bp.add_argument("workspace")
+    p_bp.add_argument("unit_ref")
+    p_bp.add_argument("--title", required=True)
+    p_bp.add_argument("--note", required=True)
+
+    p_san = sub.add_parser("sanitize", help="Scan files for leaked local paths, secrets, profile IDs, or private emails.")
+    p_san.add_argument("path")
+    p_san.add_argument("--allow-domain", action="append", default=[])
+
+    p_init = sub.add_parser("init-run", help="Initialize a new run.yaml instance from a Master SOP.")
+    p_init.add_argument("master_sop")
+    p_init.add_argument("--name", required=True)
+
+    args = parser.parse_args()
+    if args.command == "validate":
         return cmd_validate(args.path)
-    if args.cmd == "sanitize":
+    if args.command == "validate-graph":
+        return cmd_validate_graph(args.workspace)
+    if args.command == "activate":
+        return cmd_activate(args.workspace, args.query, args.unit)
+    if args.command == "impact":
+        return cmd_impact(args.workspace, args.unit_ref)
+    if args.command == "graph":
+        return cmd_graph(args.workspace)
+    if args.command == "backprop":
+        return cmd_backprop(args.workspace, args.unit_ref, args.title, args.note)
+    if args.command == "sanitize":
         return cmd_sanitize(args.path, args.allow_domain)
-    if args.cmd == "init-run":
+    if args.command == "init-run":
         return cmd_init_run(args.master_sop, args.name)
-    return 0
+    return 1
 
 
 if __name__ == "__main__":
