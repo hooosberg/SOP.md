@@ -48,6 +48,14 @@
 
 > **实测验证范围说明**：`SOP.md` 不绑定任何厂商专有运行时钩子，跨平台可移植性基于纯文本 Markdown/YAML、开放 `SKILL.md` 约定与零依赖 Python 3.8+ 标准库 CLI。目前端到端智能体执行与自动化 CI 已在 **Google Antigravity** 与 **GitHub Actions（无头 Python 3）** 中完成实测验证；其余工具为协议与纯文本层面的设计兼容。
 
+### 快速安装（复制即用 Skill + 可选 CLI）
+
+无需 `pip` 或 `npm` 安装。在任意支持 `SKILL.md` 的 AI 客户端中配置 `SOP.md`（无论是手动安装，还是直接将本仓库链接交给 AI 代装），只需三步：
+
+1. **仅安装最小 Skill 单元（不要把整个仓库直接塞进技能目录）**：将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制到客户端的技能目录 `<skills-dir>/sop-runner/SKILL.md`（例如 `.agents/skills/sop-runner/SKILL.md` 或 `~/.claude/skills/sop-runner/SKILL.md`）。
+2. **可选 CLI 脚本**：将 [`scripts/sop_cli.py`](./scripts/sop_cli.py) 复制到技能同级 `scripts/` 目录或任意脚本路径，即可运行 `validate`、`validate-graph`、`activate`、`smell` 与 `sanitize`（仅依赖 Python 3.8+ 标准库）。
+3. **登记条件触发钩子**：将 [第 6.1 节](#61-条件式隐性触发零侵入杂活按需自动唤醒) 的 5 行触发规则写入客户端的全局或仓库指令文件（`AGENTS.md` / `CLAUDE.md` / `GEMINI.md` / `.cursorrules` 等）；若你在本机维护跨项目共享中枢，可一并写明你的中央 `sop-workspace.yaml` 路径。
+
 ---
 
 ## 3. 形式化模型与核心原语

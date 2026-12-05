@@ -48,6 +48,14 @@ In two controlled blind A/B experiments (Section 4), structuring an existing 27-
 
 > **Verification Scope**: `SOP.md` uses no vendor-specific runtime hooks; portability across the tools above relies on plain Markdown/YAML, the open `SKILL.md` convention, and the zero-dependency Python 3.8+ stdlib CLI. End-to-end agent execution and CI validation have been empirically verified in **Google Antigravity** and **GitHub Actions (headless Python 3)**; compatibility with other listed clients is protocol-level by design.
 
+### Quick Install (Drop-In Skill + Optional CLI)
+
+No `pip` or `npm` installation is required. When configuring `SOP.md` in any `SKILL.md`-compatible agent (manually or by giving this repository URL to an agent):
+
+1. **Install only the skill unit (do not clone the whole repo into your skills folder)**: copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) to `<your-agent-skills-dir>/sop-runner/SKILL.md` (e.g., `.agents/skills/sop-runner/SKILL.md` or `~/.claude/skills/sop-runner/SKILL.md`).
+2. **Optional CLI**: copy [`scripts/sop_cli.py`](./scripts/sop_cli.py) alongside the skill (e.g., `sop-runner/scripts/sop_cli.py`) or anywhere on your path for deterministic `validate`, `validate-graph`, `activate`, `smell`, and `sanitize` checks (Python 3.8+ stdlib only).
+3. **Register the conditional trigger hook**: paste the 5-line trigger rule from [Section 6.1](#61-conditional-implicit-invocation-zero-overhead-on-trivial-tasks) into your agent's global or repository instruction file (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, etc.), and optionally note the path to your central `sop-workspace.yaml` hub if you maintain one across projects.
+
 ---
 
 ## 3. Formal Model & Core Primitives

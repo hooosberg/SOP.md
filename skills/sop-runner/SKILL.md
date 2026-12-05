@@ -1,6 +1,6 @@
 ---
 name: sop-runner
-description: Execute, resume, and evolve stateful information-flow procedures, multi-project Procedural Memory Graphs, and stigmergic trail logs written in the SOP.md v0.3 format. Use whenever the user asks to run an SOP pipeline, resume an unfinished run.yaml batch, check live routing trails, or backpropagate lessons into shared Sub-SOP Field Notes.
+description: Execute, resume, and evolve stateful multi-step workflows, cross-project Procedural Memory Graphs, and dynamic channel/target routing logs (SOP.md v0.3). Use whenever the user asks to run or resume a recurring workflow (releases, publishing, audits, reconciliation), check which external platforms or targets are blocked, banned, rate-limited, cooling down, or healthy, inspect unfinished cross-session runs (run.yaml), check trails.log, or save operational lessons into Field Notes.
 license: Apache-2.0
 compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, Codex, Antigravity, Cursor, WorkBuddy) in code, local-file, CLI, database, or GUI environments.
 ---
