@@ -131,9 +131,11 @@ YYYY-MM-DD | <symbol> | <target_id> | <concise reason>
 Five unambiguous single-character symbols govern read-time routing with **zero background daemons** and **zero manual float math**:
 1. **`+` (Positive Trail · Half-life 30d)**: Adds $+1.0 \cdot 2^{-\Delta t / 30}$. Frequently walked paths deepen; unwalked paths naturally fade ("regrow grass") after 90+ days (`|score| < 0.15`).
 2. **`-` (Mild Friction · Half-life 45d)**: Adds $-0.6 \cdot 2^{-\Delta t / 45}$. Temporarily suppresses low-signal paths while allowing natural recovery once faded (`|score| < 0.15`).
-3. **`x` (Hard Inhibit / Negative Memory · Half-life 150d)**: Adds $-2.5 \cdot 2^{-\Delta t / 150}$. Preserves explicit **Negative Procedural Memory** so fresh agents NEVER auto-route to banned, read-only, or deprecated targets. After 150+ days, tooling softens the notice to prompt human re-verification rather than silently re-enabling.
+3. **`x` (Hard Inhibit / Negative Memory · Half-life 150d)**: Adds $-2.5 \cdot 2^{-\Delta t / 150}$ and takes highest routing precedence over cooldown (`~`). Preserves explicit **Negative Procedural Memory** so fresh agents NEVER auto-route to banned, read-only, or deprecated targets unless explicitly superseded by a newer verified `+` trail. After 150+ days, tooling softens the notice to prompt human re-verification rather than silently re-enabling.
 4. **`~` (Refractory Cooldown)**: Includes `until:YYYY-MM-DD` in the note. Pauses routing until the date passes without erasing accumulated positive trail depth.
 5. **`!` (Transient Incident)**: Records a one-off timeout or 5xx error with **zero weight penalty**, preventing lazy agents from falsely inhibiting healthy resources.
+
+State evaluation precedence MUST follow: **Hard Inhibit (`x`) > Active Cooldown (`~`) > Friction ($W \le -0.15$) > Regrown Grass ($|W| < 0.15$ and $\ge 90\text{d}$ since latest `+`/`-` activity) > Active / Neutral**.
 
 Agents MUST NOT place hard inhibition (`x`) on a shared node unilaterally after a single transient network blip; permanent inhibition SHOULD be confirmed under `human_signoff`.
 

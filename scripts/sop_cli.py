@@ -206,12 +206,36 @@ def find_nearest_workspace(start_path: Path) -> Optional[Path]:
     return None
 
 
-def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None) -> Dict[str, object]:
+def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Optional[Set[Path]] = None) -> Dict[str, object]:
     ws_resolved = ws_file.resolve()
     seen = set(_seen) if _seen is not None else set()
+    stack = set(_stack) if _stack is not None else set()
+    if ws_resolved in stack:
+        return {
+            "ws_dir": ws_resolved.parent,
+            "env": {},
+            "mounts": {},
+            "registry": {},
+            "masters": [],
+            "runs_dir": ws_resolved.parent / "runs",
+            "trails_file": ws_resolved.parent / "trails.log",
+            "trails_files": [],
+            "extends_cycles": [f"Circular workspace extends detected at `{ws_resolved.name}`"],
+        }
     if ws_resolved in seen:
-        return {"ws_dir": ws_resolved.parent, "env": {}, "mounts": {}, "registry": {}, "masters": [], "runs_dir": ws_resolved.parent / "runs", "trails_files": []}
+        return {
+            "ws_dir": ws_resolved.parent,
+            "env": {},
+            "mounts": {},
+            "registry": {},
+            "masters": [],
+            "runs_dir": ws_resolved.parent / "runs",
+            "trails_file": ws_resolved.parent / "trails.log",
+            "trails_files": [],
+            "extends_cycles": [],
+        }
     seen.add(ws_resolved)
+    stack.add(ws_resolved)
 
     ws_dir = ws_resolved.parent
     ws = parse_yaml_block(ws_resolved.read_text(encoding="utf-8"))
@@ -220,15 +244,17 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None) -> Dict[str
     mounts: Dict[str, Path] = {}
     registry: Dict[str, Path] = {}
     trails_files: List[Path] = []
+    extends_cycles: List[str] = []
 
     raw_extends = ws.get("extends") if isinstance(ws.get("extends"), list) else []
     for ext in raw_extends:
         parent_ws = (ws_dir / str(ext)).resolve()
         if parent_ws.exists():
-            pctx = load_workspace(parent_ws, seen)
+            pctx = load_workspace(parent_ws, seen, stack)
             env.update(pctx["env"])  # type: ignore[arg-type]
             mounts.update(pctx["mounts"])  # type: ignore[arg-type]
             registry.update(pctx["registry"])  # type: ignore[arg-type]
+            extends_cycles.extend(pctx.get("extends_cycles", []))  # type: ignore[arg-type]
             for tf in pctx["trails_files"]:  # type: ignore[union-attr]
                 if tf not in trails_files:
                     trails_files.append(tf)
@@ -259,6 +285,7 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None) -> Dict[str
         "runs_dir": runs_dir,
         "trails_file": local_trails,
         "trails_files": trails_files,
+        "extends_cycles": extends_cycles,
     }
 
 
@@ -290,13 +317,16 @@ def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[
             info["notes"].append(f"[{d_str} {sym}] {note}")  # type: ignore[union-attr]
             if sym == "+":
                 info["score"] = float(info["score"]) + 1.0 * math.pow(2.0, -age / 30.0)  # type: ignore[arg-type]
-                info["last_pos"] = ev_date
+                if info["last_pos"] is None or ev_date > info["last_pos"]:  # type: ignore[operator]
+                    info["last_pos"] = ev_date
             elif sym == "-":
                 info["score"] = float(info["score"]) - 0.6 * math.pow(2.0, -age / 45.0)  # type: ignore[arg-type]
-                info["last_neg"] = ev_date
+                if info["last_neg"] is None or ev_date > info["last_neg"]:  # type: ignore[operator]
+                    info["last_neg"] = ev_date
             elif sym == "x":
                 info["score"] = float(info["score"]) - 2.5 * math.pow(2.0, -age / 150.0)  # type: ignore[arg-type]
-                info["hard_inhibit_date"] = ev_date
+                if info["hard_inhibit_date"] is None or ev_date > info["hard_inhibit_date"]:  # type: ignore[operator]
+                    info["hard_inhibit_date"] = ev_date
             elif sym == "~":
                 m = re.search(r"until:(\d{4}-\d{2}-\d{2})", note)
                 if m:
@@ -321,18 +351,23 @@ def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[
         notes: List[str] = info["notes"]  # type: ignore[assignment]
         latest = notes[-1] if notes else ""
 
-        if cd and today <= cd:
-            cooling.append((target, score, f"cooldown until {cd}", latest))
-        elif inh_d is not None and (last_pos is None or inh_d >= last_pos):
+        activity_dates = [d for d in (last_pos, last_neg) if d is not None]
+        last_activity = max(activity_dates) if activity_dates else None
+
+        # Precedence: Hard inhibit (x) > Refractory cooldown (~) > Active friction (-) > Regrown grass (>=90d & |W|<0.15) > Active/Neutral
+        if inh_d is not None and (last_pos is None or inh_d >= last_pos):
             age = (today - inh_d).days
             tag = f"OLD INHIBIT ({age}d ago) — still pruned, ask human if re-check needed" if age >= 150 else f"HARD INHIBITED ({age}d ago)"
             inhibited.append((target, score, tag, latest))
+        elif cd and today <= cd:
+            cooling.append((target, score, f"cooldown until {cd}", latest))
         elif score <= -0.15:
             inhibited.append((target, score, "recent negative friction", latest))
-        elif abs(score) < 0.15 and ((last_pos and (today - last_pos).days >= 90) or (last_neg and (today - last_neg).days >= 90)):
-            ref_d = last_pos or last_neg
-            age = (today - ref_d).days if ref_d else 0
+        elif last_activity is not None and abs(score) < 0.15 and (today - last_activity).days >= 90:
+            age = (today - last_activity).days
             regrown.append((target, score, f"grass regrown (unwalked {age}d)", latest))
+        elif last_activity is None:
+            active.append((target, score, "neutral (incident log only)", latest))
         else:
             active.append((target, score, "active trail", latest))
 
@@ -526,6 +561,9 @@ def cmd_validate_graph(ws_file_str: str) -> int:
     warnings: List[str] = []
     adj: Dict[Path, List[Path]] = {}
 
+    for cyc_msg in ctx.get("extends_cycles", []):  # type: ignore[union-attr]
+        errors.append(f"[CYCLE] {cyc_msg}")
+
     for alias, mp in mounts.items():
         if not mp.exists():
             errors.append(f"Mount `@{alias}` points to missing directory: {mp}")
@@ -588,12 +626,26 @@ def cmd_validate_graph(ws_file_str: str) -> int:
             available.update(str(o) for o in u_out)
 
             if ufm.get("kind") == "master":
-                adj.setdefault(upath, [])
-                for su in (ufm.get("units", []) if isinstance(ufm.get("units"), list) else []):
-                    sref, _ = normalize_unit_entry(su)
-                    spath = resolve_unit_ref(sref, upath, registry)
-                    if spath and spath.exists():
-                        adj[upath].append(spath)
+                # Recursively collect nested Master -> Master/Sub edges for arbitrary-depth cycle detection
+                expand_stack: List[Path] = [upath]
+                expanded: Set[Path] = set()
+                while expand_stack:
+                    cur_m = expand_stack.pop()
+                    if cur_m in expanded or not cur_m.exists():
+                        continue
+                    expanded.add(cur_m)
+                    cm_fm, _ = parse_frontmatter(cur_m.read_text(encoding="utf-8"))
+                    if not cm_fm or cm_fm.get("kind") != "master":
+                        continue
+                    adj.setdefault(cur_m, [])
+                    for su in (cm_fm.get("units", []) if isinstance(cm_fm.get("units"), list) else []):
+                        sref, _ = normalize_unit_entry(su)
+                        spath = resolve_unit_ref(sref, cur_m, registry)
+                        if spath and spath.exists():
+                            if spath not in adj[cur_m]:
+                                adj[cur_m].append(spath)
+                            if spath not in expanded:
+                                expand_stack.append(spath)
 
         declared_out = fm.get("outputs", []) if isinstance(fm.get("outputs"), list) else []
         miss_out = [str(o) for o in declared_out if str(o) not in available]

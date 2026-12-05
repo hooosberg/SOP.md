@@ -45,7 +45,7 @@
   <!-- ==================== PANEL (a): EXPERIMENT 1 ==================== -->
   <rect x="36" y="90" width="552" height="432" class="panel"/>
   <rect x="36" y="90" width="552" height="32" class="panel-hdr"/>
-  <text x="50" y="111" class="sec-title">(a) Exp. 1: Flat Folders vs. SOP.md DAG (N=27 docs, 251.7 KB)</text>
+  <text x="50" y="111" class="sec-title">(a) Exp. 1: Flat Folders vs. SOP.md Layer 1 (N=27 docs, 257.8 kB)</text>
 
   <!-- Vertical percentage gridlines (x=60 is 0%, width=360 is 100%, so x=420 is 100%) -->
   <line x1="60" y1="136" x2="60" y2="444" stroke="#111111" stroke-width="1"/>
@@ -62,9 +62,9 @@
   <!-- Metric 1: Context Read 309.1 KB -> 57.3 KB (18.5%) -->
   <text x="66" y="152" class="metric">1. Total Blind-Test Context Read</text>
   <rect x="60" y="159" width="360" height="17" class="bar-base"/>
-  <text x="428" y="172" class="val">309.1 KB</text>
+  <text x="428" y="172" class="val">309.1 kB</text>
   <rect x="60" y="180" width="67" height="17" class="bar-sop"/>
-  <text x="135" y="193" class="val">57.3 KB</text>
+  <text x="135" y="193" class="val">57.3 kB</text>
   <text x="498" y="193" class="delta">-81.5%</text>
 
   <!-- Metric 2: Latency 118 s -> 58 s (49.2%) -->
@@ -86,9 +86,9 @@
   <!-- Metric 4: Resume Payload 28.9 KB -> 3.2 KB (11.1%) -->
   <text x="66" y="374" class="metric">4. Cross-Session Resume Payload</text>
   <rect x="60" y="381" width="360" height="17" class="bar-base"/>
-  <text x="428" y="394" class="val">28.9 KB</text>
+  <text x="428" y="394" class="val">28.9 kB</text>
   <rect x="60" y="402" width="40" height="17" class="bar-sop"/>
-  <text x="108" y="415" class="val">3.2 KB</text>
+  <text x="108" y="415" class="val">3.2 kB</text>
   <text x="498" y="415" class="delta">-88.8%</text>
 
   <!-- Summary Footer Box Panel (a) -->
@@ -132,9 +132,9 @@
   <!-- Metric 3: Total Write Payload 14.3 KB -> 3.3 KB (23.1%) -->
   <text x="642" y="300" class="metric">3. Total Write Payload Volume</text>
   <rect x="636" y="307" width="360" height="17" class="bar-base"/>
-  <text x="1004" y="320" class="val">14.3 KB</text>
+  <text x="1004" y="320" class="val">14.3 kB</text>
   <rect x="636" y="328" width="83" height="17" class="bar-sop"/>
-  <text x="727" y="341" class="val">3.3 KB</text>
+  <text x="727" y="341" class="val">3.3 kB</text>
   <text x="1074" y="341" class="delta">-76.9%</text>
 
   <!-- Metric 4: Static Station SOPs Mutated 5 -> 0 (0%) -->
@@ -147,14 +147,14 @@
 
   <!-- Summary Footer Box Panel (b) -->
   <rect x="628" y="472" width="520" height="36" fill="#F8F8F8" stroke="#444444" stroke-width="0.9"/>
-  <text x="640" y="488" class="small"><tspan font-weight="700">Additional:</tspan> Tool calls 55 → 43 (-21.8%)  ·  Cumulative latency 153 s → 121 s (-20.9%)</text>
-  <text x="640" y="502" class="small"><tspan font-weight="700">Temporal Decay:</tspan> Arm B auto-decayed 185d inactive paths &amp; softened old vetoes; Arm A froze at 0.72.</text>
+  <text x="640" y="488" class="small"><tspan font-weight="700">Other:</tspan> Calls 55→43 (-21.8%) · Latency 153→121s (-20.9%) · Read +8.3% (sandbox smell.py)</text>
+  <text x="640" y="502" class="small"><tspan font-weight="700">Iterative Finding:</tspan> Prototype exposed -0.035 boundary, driving v0.3 separation of (-) vs. (x).</text>
 
   <!-- Publication Caption -->
   <text x="36" y="550" class="caption">
-    <tspan class="caption-b">Fig. 2.</tspan> Empirical comparison across two controlled blind A/B benchmarks (lower is better for all bars). (a) Restructuring 27 flat operational documents into
+    <tspan class="caption-b">Fig. 2.</tspan> Empirical comparison across two controlled blind A/B benchmarks (all byte metrics in decimal kB; lower is better). (a) Restructuring 27 flat docs
   </text>
   <text x="36" y="568" class="caption">
-    an equivalent SOP.md DAG reduces context throughput by 81.5% at 20/20 accuracy parity. (b) Replacing mutable YAML weights with trails.log eliminates station churn.
+    into SOP.md Layer 1 cuts context by 81.5% at 20/20 parity. (b) Replacing YAML weights with trails.log eliminates station churn (with +8.3% sandbox read caveat).
   </text>
 </svg>

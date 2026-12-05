@@ -13,10 +13,10 @@
 当前 AI 智能体生态已逐步标准化**外部工具连接**（`MCP`）与**无状态原子技能**（`SKILL.md`），而智能体记忆研究主要集中在**情景记忆**（会话历史）与**语义记忆**（基于向量的静态知识检索）。但在软件发版治理、财务对账、合规审计与多项目并发运营等长周期工作流中，系统失效主要发生在第三类长期记忆——**程序性记忆（Procedural Memory）**：即如何维护有状态的数据流契约、强制不可逆操作的人工终审边界、消除跨文档规则漂移，并在外部端点状态随时间变化时实现自适应路由。
 
 `SOP.md`（`v0.3.0`）提出一种跨领域、Git 原生、零外部依赖的纯文本规范，由两层解耦结构组成：
-1. **静态硬骨架 — 有向无环图（DAG，$G = (V, E_{\text{dag}})$）**：基于 `inputs -> gate -> outputs` 契约组合的 `master` 与共享 `sub` 节点、工作区级单点真源（`env`）、物理目录逻辑挂载（`@mounts`）、按需父级继承（`extends:`）以及跨会话断点状态总线（`run.yaml`）。
-2. **动态痕量覆盖层（`trails.log`）**：受生物学痕量协同（Stigmergy）与黏菌/蚁群信息素启发，采用仅追加式 5 符号足迹日志（`+ / - / x / ~ / !`）并在读取时执行指数半衰期挥发，在不修改静态站点契约的前提下实现自适应权重演化与负向记忆保留。
+1. **静态硬骨架 — 分层组合有向无环图（$G = (V, E_{\text{comp}})$）+ 顺序流水线契约**：`master` 流程组合可复用 `sub` 节点（支持可选 Master 嵌套与主流程内 `inputs -> gate -> outputs` 顺序数据流校验）、工作区级单点真源（`env`）、物理目录逻辑挂载（`@mounts`）、按需父级继承（`extends:`）以及跨会话断点状态总线（`run.yaml`）。
+2. **动态痕量覆盖层（`trails.log`）**：受生物学痕量协同（Stigmergy）与信息素挥发机制启发，采用仅追加式 5 符号足迹日志（`+ / - / x / ~ / !`）并在读取时执行指数半衰期衰减，在不修改静态站点契约的前提下实现自适应权重演化与负向记忆保留。
 
-在两组受控双盲 A/B 实验中（见第 4 节），将 27 份真实多项目操作文档重构为等价 `SOP.md` 图谱后，在保持 `20/20` 规则召回精度一致的前提下，盲测总上下文读取量下降 **81.5%**（`309.1 KB` $\to$ `57.3 KB`）；用 `trails.log` 替代静态 YAML 显式权重后，跨 3 阶段（185 天）累计输出 Token 下降 **48.3%**，静态站点文件篡改数由 `5` 降至 `0`。
+在两组受控双盲 A/B 实验中（见第 4 节），将 27 份真实多项目操作文档（`257.8 kB`）重构为等价 `SOP.md` 第一层结构后，在保持 `20/20` 规则召回精度一致的前提下，盲测总上下文读取量下降 **81.5%**（`309.1 kB` $\to$ `57.3 kB`）；用 `trails.log` 原型替代静态 YAML 显式权重后，跨 3 阶段（185 天）累计输出 Token 下降 **48.3%**、静态站点文件篡改数由 `5` 降至 `0`（沙盒读取量 `+8.3%` 的原因与边界发现在第 4 节如实披露）。
 
 ![图 1：SOP.md v0.3 双层程序性记忆与痕量路由架构](./docs/assets/sop-architecture-bw.svg)
 
@@ -41,18 +41,25 @@
 
 | 生态分类 | 兼容工具与平台 | 接入方式 | 最低运行要求 |
 | :--- | :--- | :--- | :--- |
-| **命令行编码智能体** | **Claude Code**、**OpenAI Codex CLI**、**Gemini CLI**、**OpenHands**、**Aider** | 将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制至 `.agents/skills/sop-runner/` 或 `.claude/skills/sop-runner/`，或在 `AGENTS.md` / `CLAUDE.md` 中引用 `sop-workspace.yaml` | 本地文件读写 + 可选 Python 3.9+ |
+| **命令行编码智能体** | **Claude Code**、**OpenAI Codex CLI**、**Gemini CLI**、**OpenHands**、**Aider** | 将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制至 `.agents/skills/sop-runner/` 或 `.claude/skills/sop-runner/`，或在 `AGENTS.md` / `CLAUDE.md` 中引用 `sop-workspace.yaml` | 本地文件读写 + 可选 Python 3.8+ |
 | **AI IDE 与编辑器扩展** | **Google Antigravity**、**Cursor**、**Windsurf**、**GitHub Copilot (VS Code)**、**Cline**、**Roo Code**、**WorkBuddy** | 将 `skills/sop-runner/SKILL.md` 注册为工作区/全局 Skill 或规则文件，在根目录放置 `sop-workspace.yaml` | 纯文本访问（无需安装专用 IDE 插件） |
-| **本地与自托管大模型** | **Ollama**、**llama.cpp**、**vLLM** 及自研 Agent 框架 | 将 `python3 scripts/sop_cli.py activate` 与 `smell` 作为前置上下文构造器，约束小上下文窗口消耗 | 仅需 Python 3.9+ 标准库 |
+| **本地与自托管大模型** | **Ollama**、**llama.cpp**、**vLLM** 及自研 Agent 框架 | 将 `python3 scripts/sop_cli.py activate` 与 `smell` 作为前置上下文构造器，约束小上下文窗口消耗 | 仅需 Python 3.8+ 标准库 |
 | **互补开放协议** | **`MCP`**、**`Agent Skills (SKILL.md)`**、**`AGENTS.md`**、**Git / GitHub Actions** | Sub-SOP 执行体可直接调用 MCP 工具或技能；CI 流水线可直接运行 `validate`、`validate-graph` 与 `sanitize` | 标准 Git + JSON Schema 2020-12 |
+
+> **实测验证范围说明**：`SOP.md` 不绑定任何厂商专有运行时钩子，跨平台可移植性基于纯文本 Markdown/YAML、开放 `SKILL.md` 约定与零依赖 Python 3.8+ 标准库 CLI。目前端到端智能体执行与自动化 CI 已在 **Google Antigravity** 与 **GitHub Actions（无头 Python 3）** 中完成实测验证；其余工具为协议与纯文本层面的设计兼容。
 
 ---
 
 ## 3. 形式化模型与核心原语
 
-### 3.1 第一层：静态硬骨架 — 有向无环图（$G = (V, E_{\text{dag}})$）
+### 3.1 第一层：静态硬骨架 — 分层组合有向无环图（$G = (V, E_{\text{comp}})$）与顺序契约
 
-工作区定义为一个有限有向无环图 $G = (V, E_{\text{dag}})$，其中节点集合 $V = V_{\text{master}} \cup V_{\text{sub}}$，每条有向边 $(u, v) \in E_{\text{dag}}$ 表示经由 `inputs -> gate -> outputs`（及可选 `bind:` 槽位映射）约束的类型化依赖。`sop_cli.py validate-graph` 通过静态深度优先搜索（DFS）验证无环性、引用完整性、数据流完备性与 `env` 单点防漂移。
+工作区定义为一个有限**分层组合有向无环图** $G = (V, E_{\text{comp}})$，其中节点集合 $V = V_{\text{master}} \cup V_{\text{sub}}$。显式图边表达多对多组合关系（`Master` $\to$ 共享 `Sub-SOP` 及可选 `Master` $\to$ `Master` 嵌套；共享节点入度 $\ge 2$，因此严格区别于树结构）。在每条 Master 内部，其有序 `units:` 列表按顺序流水线静态校验 `inputs -> gate -> outputs`（及可选 `bind:` 槽位映射）。`sop_cli.py validate-graph` 静态校验任意深度 Master 无环性、`extends:` 继承无环性、数据流完备性与 `env` 单点防漂移。
+
+**`SOP.md` 与经典执行型 DAG（如 Airflow / Make / Prefect）的三点核心区别：**
+1. **解耦组合流水线 vs. 任意任务间硬连边**：`Sub-SOP` 节点之间不写死 `Sub -> Sub` 依赖，复用统一由 Master 顺序流水线与 `bind:` 槽位解耦衔接。
+2. **跨运行双时间尺度反馈（超越纯单向 DAG）**：单次运行保持无环，但跨运行维度显式引入两层反馈——慢尺度的 `Field Notes` 经验反向传播与中尺度的 `trails.log` 半衰期衰减路由。
+3. **面向受限大模型的声明式协议 vs. 后台调度引擎**：零常驻进程、零数据库，直接作为人类与 LLM 共享的纯文本认知契约，并内建 `human_signoff` 权责边界。
 
 - **`sop-workspace.yaml`**：集中声明环境常量单点真源（`env`）、物理目录逻辑挂载（`mounts`，以 `@alias/...` 引用而无需搬迁历史目录）、共享节点注册表（`registry` / `sop://...`）、可选上级中枢继承（`extends:`）及 `trails_file`。
 - **主从契约（`.sop.md`）**：YAML Frontmatter 声明 `sop_version: "0.3"`、`kind`（`master` | `sub`）、`triggers`、`gate`（`auto` | `checkpoint` | `human_signoff`）、`inputs`、`outputs` 及可选 `bind:` 映射。
@@ -67,11 +74,13 @@ $$W(u, t) = \sum_{i \in E(u)} s_i \cdot 2^{-\frac{t - t_i}{H_i}}$$
 
 | 符号 | 语义定义 | 初始权重 ($s_i$) | 半衰期 ($H_i$) | 读取期路由行为（`sop_cli.py smell`） |
 | :---: | :--- | :---: | :---: | :--- |
-| **`+`** | 正向执行足迹 | $+1.0$ | `30 天` | 强化活跃通路（$W \ge +0.15$）；长期不用则自动衰减为中性（“长回草坪”） |
-| **`-`** | 轻度操作摩擦 | $-0.6$ | `45 天` | 临时降权高摩擦目标；当 $|W| < 0.15$ 时自然恢复中性 |
-| **`x`** | 硬抑制（负向程序性记忆） | 硬否决 | `150 天` 软化提示 | 永久阻止自动路由，避免失忆重踩封禁坑；满 150 天后仅提示人工复核 |
-| **`~`** | 不应期冷却（`until:YYYY-MM-DD`） | 到期前跳过 | 日历到期 | 遵守频率限制与冷却窗口；到达日期 $T$ 后自动重新开放 |
-| **`!`** | 瞬时环境故障（如单次 502/超时） | $0.0$ | 仅留审计轨迹 | 保留事故记录但不惩罚目标路由权重 |
+| **`+`** | 正向执行足迹 | $+1.0$ | `30 天` | 强化活跃通路；若连续闲置 $\ge 90$ 天且 $|W| < 0.15$，则衰减归入 `regrown grass`（“长回草坪”） |
+| **`-`** | 轻度操作摩擦 | $-0.6$ | `45 天` | 当 $W \le -0.15$ 时临时剪枝；随时间衰减至 $|W| < 0.15$ 且闲置 $\ge 90$ 天后自动回归草坪 |
+| **`x`** | 硬抑制（负向程序性记忆） | $-2.5$ | `150 天` | 最高优先级：阻止自动路由，直至出现更新日期的已验证 `+` 记录覆盖；满 150 天提示人工复核 |
+| **`~`** | 不应期冷却（`until:YYYY-MM-DD`） | $0.0$（日期门控） | 日历到期 | 在 $t \le T$ 期间跳过而不抹除正向历史深度；到期后自动重新开放 |
+| **`!`** | 瞬时环境故障（如单次 502/超时） | $0.0$ | 仅留审计轨迹 | 保留事故记录但不惩罚路由权重（仅有 `!` 的目标保持中性 `0.0`） |
+
+`evaluate_trails()` 的状态判定遵循严格优先级：**`x`（硬抑制）$>$ `~`（活跃冷却）$>$ 摩擦剪枝（$W \le -0.15$）$>$ 长回草坪（$|W| < 0.15$ 且距最近 `+`/`-` 活动 $\ge 90$ 天）$>$ 活跃 / 中性**。
 
 ### 3.3 三级渐进式生长路径
 
@@ -85,33 +94,34 @@ $$W(u, t) = \sum_{i \in E(u)} s_i \cdot 2^{-\frac{t - t_i}{H_i}}$$
 
 ![图 2：SOP.md v0.3 两组受控双盲 A/B 实证评测结果](./docs/assets/sop-memory-graph-comparison.svg)
 
-### 实验 1：传统扁平文件夹 vs. `SOP.md` 有向无环图（$N = 27$ 份真实文档，`251.7 KB`）
+### 实验 1：传统扁平文件夹 vs. `SOP.md` 第一层结构（$N = 27$ 份真实文档，`257.8 kB`）
 
-两名隔离运行的同模型子代理在完全等价的业务规则集合上独立完成 5 项复合任务（`20` 个精确采分点）。其中 `SOP.md` 组**全程未调用任何 Python 脚本、仅靠纯文本阅读规范结构**，用于隔离检验协议本身的纯文本结构增益。
+两名隔离运行的同模型子代理在完全等价的业务规则集合上独立完成 5 项复合任务（`20` 个精确采分点；全部字节指标统一采用十进制 `kB`）。其中 `SOP.md` 组在第一层规范上**全程未调用任何 Python 脚本、仅靠纯文本阅读协议结构**，用于隔离检验协议本身的纯文本结构增益。
 
-| 评测指标 | 传统扁平文件夹（基线） | `SOP.md` 记忆图谱 | 相对变化 |
+| 评测指标 | 传统扁平文件夹（基线） | `SOP.md` 第一层结构 | 相对变化 |
 | :--- | :---: | :---: | :---: |
-| 盲测总上下文读取量（`transcript_full`） | `309.1 KB` | **`57.3 KB`** | **`-81.5%`**（精简 5.4×） |
+| 盲测总上下文读取量（`transcript_full`） | `309.1 kB` | **`57.3 kB`** | **`-81.5%`**（精简 5.4×） |
 | 5 项任务端到端总耗时 | `118 秒` | **`58 秒`** | **`-50.8%`**（提速 2.0×） |
 | 工具调用 / 文件检索次数 | `27 次`（读 23 次） | **`15 次`**（读 13 次） | **`-44.4%`** |
-| 跨会话断点恢复载荷 | `28.9 KB` | **`3.2 KB`** | **`-88.8%`** |
+| 跨会话断点恢复载荷 | `28.9 kB` | **`3.2 kB`** | **`-88.8%`** |
 | 跨文档活跃规则漂移与冲突数 | `5 处` | **`0 处`** | **`-100%`** |
 | 20 项规则准确召回率 | `20 / 20` | **`20 / 20`** | 精度持平 |
 
 ### 实验 2：静态 YAML 显式权重 vs. `trails.log` 痕量挥发（跨 185 天 6 代理失忆接力）
 
-6 个同模型独立失忆子代理在 6 个合成通道上连续模拟 `Day 1` $\to$ `Day 12` $\to$ `Day 185` 三阶段接力（涵盖永久封禁、冷却到期、瞬时 502 故障与半年闲置）。
+6 个同模型独立失忆子代理在 6 个合成通道上连续模拟 `Day 1` $\to$ `Day 12` $\to$ `Day 185` 三阶段接力（涵盖永久封禁、冷却到期、瞬时 502 故障与半年闲置）。该实验评测的是痕量原型脚本（`smell.py`），并直接暴露了轻度摩擦衰减至 `-0.035` 仍卡在 `Inhibited` 的边界问题，进而驱动了 `v0.3.0` 将 `-`（轻度摩擦）与 `x`（硬抑制）显式拆分。
 
 | 三阶段累计指标 | A 组（静态 YAML 显式权重） | B 组（`trails.log` 痕量层） | 相对变化 |
 | :--- | :---: | :---: | :---: |
 | 累计输出 Token（推理 + 编辑） | `27,048` | **`13,995`** | **`-48.3%`** |
 | 文件写入 / 编辑操作次数 | `18 次` | **`5 次`** | **`-72.2%`** |
 | 静态站点 `.sop.md` 被改动数 | `5 个文件` | **`0 个文件`** | **`-100%`** |
-| 累计写入数据体积 | `14.3 KB` | **`3.3 KB`** | **`-76.9%`** |
+| 累计写入数据体积 | `14.3 kB` | **`3.3 kB`** | **`-76.9%`** |
 | 工具调用次数 / 累计耗时 | `55 次` / `153 秒` | **`43 次`** / **`121 秒`** | **`-21.8%` / `-20.9%`** |
+| 工具返回读取总字节数 *（反向指标披露）* | `50.6 kB` | `54.8 kB` | `+8.3%` *（沙盒内重读 `smell.py`）* |
 | 185 天闲置与旧封禁处理 | 冻结于 `0.72`，依赖人工/心算日期 | 读取时确定性指数衰减 | 零漂移 |
 
-> **效度威胁与适用边界说明**：实验 1 基于单一真实多项目语料（$N=27$ 份文档）与单一模型族完成；实验 2 采用受控的 6 通道时间推演模拟而非长达 6 个月的真实自然时间纵向实验。上述数据应理解为结构性上下文与写入开销下降的受控证据，而非跨所有模型与领域的普适上界。
+> **效度威胁与适用边界说明**：实验 1 基于单一真实多项目语料（$N=27$ 份文档）与单一模型族完成；实验 2 采用受控的 6 通道时间推演模拟而非长达 6 个月的真实自然时间纵向实验，且实验沙盒中放置了 4.6 kB 的 `smell.py` 源码文件（导致 3 个失忆代理重复读取并产生 `+8.3%` 读取微增；内置进外部 `sop_cli.py` 后该额外读取即消除）。上述数据应理解为结构性上下文与写入开销下降的受控证据，而非跨所有模型与领域的普适上界。
 
 ---
 
@@ -149,12 +159,13 @@ python3 scripts/sop_cli.py sanitize .
 
 ## 6. 理论渊源与参考文献
 
-1. **Tulving, E. (1972).** *Episodic and semantic memory.* In E. Tulving & W. Donaldson (Eds.), *Organization of Memory* (pp. 381–403). Academic Press.
-2. **Squire, L. R. (2004).** *Memory systems of the brain: A brief history and current perspective.* Neurobiology of Learning and Memory, 82(3), 171–177.
-3. **Grassé, P.-P. (1959).** *La reconstruction du nid et les coordinations interindividuelles chez Bellicositermes natalensis et Cubitermes sp. La théorie de la stigmergie.* Insectes Sociaux, 6(1), 41–80.
-4. **Tero, A., Takagi, S., Saigusa, T., Ito, K., Bebber, D. P., Fricker, M. D., Yumiki, K., Kobayashi, R., & Nakagaki, T. (2010).** *Rules for Biologically Inspired Adaptive Network Design.* Science, 327(5964), 439–442.
-5. **Robinson, E. J. H., Jackson, D. E., Holcombe, M., & Ratnieks, F. L. W. (2005).** *Insect communication: 'No entry' signal in ant foraging.* Nature, 438(7067), 442.
-6. **Bradner, S. (1997).** *Key words for use in RFCs to Indicate Requirement Levels.* IETF RFC 2119.
+1. **Tulving, E. (1972).** *Episodic and semantic memory.* In E. Tulving & W. Donaldson (Eds.), *Organization of Memory* (pp. 381–403). Academic Press.（提出情景记忆与语义记忆的区分）
+2. **Cohen, N. J., & Squire, L. R. (1980).** *Preserved learning and retention of pattern-analyzing skill in amnesia: Dissociation of knowing how and knowing that.* Science, 210(4466), 207–210.（确立陈述性记忆与程序性记忆“knowing how”的分离）
+3. **Squire, L. R. (2004).** *Memory systems of the brain: A brief history and current perspective.* Neurobiology of Learning and Memory, 82(3), 171–177.
+4. **Grassé, P.-P. (1959).** *La reconstruction du nid et les coordinations interindividuelles chez Bellicositermes natalensis et Cubitermes sp. La théorie de la stigmergie.* Insectes Sociaux, 6(1), 41–80.
+5. **Tero, A., Takagi, S., Saigusa, T., Ito, K., Bebber, D. P., Fricker, M. D., Yumiki, K., Kobayashi, R., & Nakagaki, T. (2010).** *Rules for Biologically Inspired Adaptive Network Design.* Science, 327(5964), 439–442.
+6. **Robinson, E. J. H., Jackson, D. E., Holcombe, M., & Ratnieks, F. L. W. (2005).** *Insect communication: 'No entry' signal in ant foraging.* Nature, 438(7067), 442.
+7. **Bradner, S. (1997).** *Key words for use in RFCs to Indicate Requirement Levels.* IETF RFC 2119.
 
 ### 引用格式（BibTeX）
 

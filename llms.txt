@@ -8,13 +8,14 @@
 - **Problem**: `MCP` standardizes tool connectivity; `SKILL.md` standardizes stateless atomic capabilities; `AGENTS.md` / `CLAUDE.md` capture single-repository rules. None of them standardize **cross-project procedural memory**—stateful `inputs -> gate -> outputs` workflow contracts, irreversible `human_signoff` locks, cross-session resume state, or time-decaying empirical routing.
 - **Target Audience**: AI agent developers, systems/release engineers, operations researchers, financial/compliance workflow owners, and multi-project solo practitioners running autonomous or semi-autonomous AI agents.
 - **Mathematical Model**:
-  1. **Layer 1 (Static Hard Skeleton)**: Finite Directed Acyclic Graph `G = (V, E_dag)` of `master` and reusable `sub` `.sop.md` nodes, coordinated via `sop-workspace.yaml` (`extends:`, `env` SSOT, `@mounts`, `registry`) and `runs/<run_id>/run.yaml`.
-  2. **Layer 2 (Dynamic Stigmergic Overlay)**: Append-only 5-symbol `trails.log` (`+`, `-`, `x`, `~`, `!`) evaluated lazily at read-time via exponential half-life decay `W(u, t) = sum(s_i * 2^(-(t - t_i)/H_i))`, keeping static station specs immutable.
+  1. **Layer 1 (Static Hard Skeleton)**: Finite Layered Composition DAG `G = (V, E_comp)` (`Master -> shared Sub-SOP` with optional Master nesting) combined with sequential intra-master dataflow pipeline verification (`inputs -> gate -> outputs` + `bind:`), coordinated via `sop-workspace.yaml` (`extends:`, `env` SSOT, `@mounts`, `registry`) and `runs/<run_id>/run.yaml`. Unlike classical execution DAG engines (e.g., Airflow/Make), `SOP.md` has no background daemon, avoids hardcoded `Sub -> Sub` edges, and adds controlled cross-run feedback (`Field Notes` + `trails.log`).
+  2. **Layer 2 (Dynamic Stigmergic Overlay)**: Append-only 5-symbol `trails.log` (`+`, `-`, `x`, `~`, `!`) evaluated lazily at read-time via exponential half-life decay `W(u, t) = sum(s_i * 2^(-(t - t_i)/H_i))` with strict precedence (`x` > `~` > friction `W <= -0.15` > regrown grass `|W| < 0.15 & >= 90d` > active/neutral), keeping static station specs immutable.
 
 ## Compatible AI Agents, IDEs & Runtimes
 - **CLI Coding Agents**: Claude Code, OpenAI Codex CLI, Gemini CLI, OpenHands, Aider
 - **AI IDEs & Extensions**: Google Antigravity, Cursor, Windsurf, GitHub Copilot (VS Code), Cline, Roo Code, WorkBuddy
-- **Local & Self-Hosted LLM Runtimes**: Ollama, llama.cpp, vLLM (zero external dependencies; pure Python 3.9+ stdlib CLI)
+- **Local & Self-Hosted LLM Runtimes**: Ollama, llama.cpp, vLLM (zero external dependencies; pure Python 3.8+ stdlib CLI)
+- **Verification Scope**: Empirically verified in Google Antigravity and headless Python 3 GitHub Actions CI; protocol/plain-text portable to all other listed tools.
 - **Complementary Protocols**: MCP (Model Context Protocol), Agent Skills (`SKILL.md`), `AGENTS.md` / `CLAUDE.md`, JSON Schema 2020-12, IETF RFC 2119
 
 ## Core Specification & Reference Files
@@ -29,13 +30,14 @@
 - [SAFETY_AND_COMPLIANCE.md](./SAFETY_AND_COMPLIANCE.md): Governance, privacy, and anti-abuse charter.
 - [CITATION.cff](./CITATION.cff): Machine-readable scholarly citation metadata.
 
-## Empirical Summary (Controlled Blind A/B Benchmarks)
-- **Experiment 1 (Flat Folders vs. SOP.md DAG, N=27 docs, 251.7 KB, plain-text only)**: Context read `-81.5%` (309.1 KB -> 57.3 KB), Latency `-50.8%` (118 s -> 58 s), Tool calls `-44.4%` (27 -> 15), Resume payload `-88.8%` (28.9 KB -> 3.2 KB), Rule conflicts `5 -> 0`, Accuracy `20/20` parity.
-- **Experiment 2 (Explicit YAML Weights vs. `trails.log` Stigmergy, 6 isolated agents, 3 eras / 185 days)**: Output tokens `-48.3%` (27,048 -> 13,995), File writes `-72.2%` (18 -> 5), Station SOPs mutated `5 -> 0`, Write payload `-76.9%` (14.3 KB -> 3.3 KB).
+## Empirical Summary (Controlled Blind A/B Benchmarks, Decimal kB)
+- **Experiment 1 (Flat Folders vs. SOP.md Layer 1, N=27 docs, 257.8 kB, plain-text only)**: Context read `-81.5%` (309.1 kB -> 57.3 kB), Latency `-50.8%` (118 s -> 58 s), Tool calls `-44.4%` (27 -> 15), Resume payload `-88.8%` (28.9 kB -> 3.2 kB), Rule conflicts `5 -> 0`, Accuracy `20/20` parity.
+- **Experiment 2 (Explicit YAML Weights vs. `trails.log` Prototype, 6 isolated agents, 3 eras / 185 days)**: Output tokens `-48.3%` (27,048 -> 13,995), File writes `-72.2%` (18 -> 5), Station SOPs mutated `5 -> 0`, Write payload `-76.9%` (14.3 kB -> 3.3 kB), Tool-output read volume `+8.3%` (50.6 -> 54.8 kB due to sandbox `smell.py` rereads).
 
 ## Theoretical References
-- Tulving (1972); Squire (2004) — Episodic, Semantic, and Procedural Memory taxonomy
-- Grassé (1959) — Stigmergy theory (*Insectes Sociaux*)
+- Tulving (1972) — Episodic vs. semantic memory (*Organization of Memory*)
+- Cohen & Squire (1980); Squire (2004) — Declarative vs. procedural ("knowing how") memory (*Science*, 210; *NLM*, 82)
+- Grassé (1959) — Stigmergy theory (*Insectes Sociaux*, 6)
 - Tero et al. (2010) — Biologically inspired adaptive network design (*Science*, 327)
 - Robinson et al. (2005) — Inhibitory 'No entry' ant trail pheromones (*Nature*, 438)
 - Bradner (1997) — IETF RFC 2119
