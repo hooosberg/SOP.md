@@ -6,6 +6,8 @@ A domain-agnostic, plain-text open specification for structuring **stateful info
 
 > **`MCP` connects interfaces. `SKILL.md` encapsulates atomic capabilities. `SOP.md` structures how information flows—and turns scattered multi-project folders into a plain-text Procedural Memory Graph.**
 
+![Flat Folders vs SOP.md v0.2 Procedural Memory Graph Benchmark Comparison](./docs/assets/sop-memory-graph-comparison.svg)
+
 ---
 
 ## Why `SOP.md`?

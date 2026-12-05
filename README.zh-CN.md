@@ -6,6 +6,8 @@
 
 > **`MCP` 连接外部接口，`SKILL.md` 封装原子能力，`SOP.md` 定义信息如何在流程节点间受控流动——并将散落的多项目文件夹编织为纯文本、零依赖的「程序性记忆网络」。**
 
+![传统扁平文件夹 vs SOP.md v0.2 程序性记忆图谱实测对比](./docs/assets/sop-memory-graph-comparison.svg)
+
 ---
 
 ## 为什么在 `SKILL.md` 与传统记忆框架之外，还需要 `SOP.md`？
