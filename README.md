@@ -257,7 +257,7 @@ Operators interact in plain language—saying *"resume the release workflow"* or
 `SOP.md` avoids forcing all procedures into a single monolithic vault or reorganizing existing folders:
 
 - **Project-local procedures** live inside their own project repository (versioned and archived with the project).
-- **Cross-project guardrails & shared `trails.log`** live in an optional parent hub workspace, inherited lazily via `extends:`.
+- **Cross-project guardrails & shared `trails.log`** live in an optional parent hub workspace, inherited lazily via `extends:` (keep shared `trails.log` strictly for cross-project channel/tool/env signals; keep single-project release receipts in project-local `runs/`).
 - **Legacy directories** remain untouched on disk and are referenced via logical `@mounts` aliases; existing documents are migrated incrementally only when actively used or updated.
 
 To prevent operational notes from degenerating into unbounded logs, trial-and-error discoveries are partitioned strictly by **knowledge lifespan**:
@@ -267,7 +267,7 @@ To prevent operational notes from degenerating into unbounded logs, trial-and-er
 | **Stable Contract** | Target endpoints, required inputs/outputs, `human_signoff` stop boundary | Dedicated `.sop.md` body | Rarely mutated; stores only target-specific invariants (zero cross-file copy-paste) |
 | **Durable Trial-and-Error Lessons** | *"ARM64 runner requires `--no-cache` after base-image bump"*, *"Partner upload rejects raw SVG; export 2× PNG"* | Unit `## Field Notes` (`[verified: YYYY-MM]`) | Soft cap $\le 12$ entries/unit; consolidate mature rules into body & prune obsolete entries. Cross-cutting lessons go to `shared/` nodes |
 | **Single-Run Episodic State** | *"3 of 5 batch stages verified; final promotion awaiting `human_signoff`"* | `runs/<run_id>/run.yaml` | Ephemeral per batch; move to `runs/archive/YYYY-QN/` once `completed` (skipped on routine resume) |
-| **Time-Varying Target Health** | Deprecated/locked endpoint (`x`), API or channel rate cooldown (`~ until:T`), transient 502/timeout (`!`) | Append 1 line to `trails.log` | Decays at read-time; soft cap `150` entries with header-declared self-compaction into `archive/trails-YYYY.log` |
+| **Time-Varying Target Health** | Deprecated/locked endpoint (`x`), cooldown & precondition gate (`~ until:T req:<cond>`), transient 502/timeout (`!`) | Atomically append 1 line via `sop_cli.py trail` to `trails.log` | Decays at read-time with `[TRAIL-LINT]` schema checks; soft cap `150` entries with header-declared self-compaction into `archive/trails-YYYY.log` |
 
 ### 6.3 Long-Term Bounded Growth & Self-Compaction (Zero Over-Engineering)
 
