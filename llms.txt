@@ -10,10 +10,10 @@
 ## Key Files
 - [README.md](./README.md): English overview, Procedural Memory Graph architecture, A/B benchmark summary, quick start.
 - [README.zh-CN.md](./README.zh-CN.md): Simplified Chinese overview.
-- [SPEC.md](./SPEC.md): Full RFC 2119 specification (v0.2, backward-compatible with v0.1).
+- [SPEC.md](./SPEC.md): Full RFC 2119 specification (v0.2).
 - [schema/sop-frontmatter.schema.json](./schema/sop-frontmatter.schema.json): JSON Schema Draft 2020-12 for Master & Sub-SOP contracts (supports `triggers` and `use`/`bind`).
 - [schema/sop-workspace.schema.json](./schema/sop-workspace.schema.json): JSON Schema for `sop-workspace.yaml` (`env`, `mounts`, `registry`, `masters`).
 - [skills/sop-runner/SKILL.md](./skills/sop-runner/SKILL.md): Drop-in `agentskills.io`-compatible agent skill.
 - [scripts/sop_cli.py](./scripts/sop_cli.py): Zero-dependency Python 3 stdlib CLI (`validate`, `validate-graph`, `activate`, `impact`, `graph`, `backprop`, `sanitize`, `init-run`).
-- [examples/multi-project-network/sop-workspace.yaml](./examples/multi-project-network/sop-workspace.yaml): Cross-domain v0.2 Procedural Memory Graph blueprint.
+- [examples/multi-project-network/sop-workspace.yaml](./examples/multi-project-network/sop-workspace.yaml): Cross-domain Procedural Memory Graph blueprint.
 - [SAFETY_AND_COMPLIANCE.md](./SAFETY_AND_COMPLIANCE.md): Governance, privacy, and anti-abuse charter.

@@ -1,13 +1,13 @@
 ---
 name: sop-runner
-description: Execute, resume, and evolve stateful information-flow procedures and multi-project Procedural Memory Graphs written in the SOP.md (v0.1 / v0.2) format. Use whenever the user asks to run an SOP pipeline, resume an unfinished run.yaml batch, structure local operational workflows, or backpropagate lessons into shared Sub-SOP Field Notes.
+description: Execute, resume, and evolve stateful information-flow procedures and multi-project Procedural Memory Graphs written in the SOP.md format. Use whenever the user asks to run an SOP pipeline, resume an unfinished run.yaml batch, structure local operational workflows, or backpropagate lessons into shared Sub-SOP Field Notes.
 license: Apache-2.0
 compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, Codex, Antigravity, Cursor, WorkBuddy) in code, local-file, CLI, database, or GUI environments.
 ---
 
 # `SOP.md` Procedural Memory Graph Runner & Living Wiki Maintainer
 
-## 1. Sparse Activation First (v0.2 Workspace Mode)
+## 1. Sparse Activation First (Workspace Mode)
 
 1. **Check for `sop-workspace.yaml` Before Scanning Folders**:
    - If a workspace contains `sop-workspace.yaml`, read it FIRST instead of recursively scanning unrelated project directories or sprawling historical diaries.
@@ -17,7 +17,7 @@ compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, Codex
    - Inspect `runs/*/run.yaml` for unfinished records (`status` in `running`, `blocked`, `awaiting_signoff`) matching the active Master SOP.
    - Resume from the exact unfinished `stage` and `blockers` without re-running already committed units.
    - When starting a fresh batch, initialize `runs/<YYYY-MM-DD_slug>/run.yaml` from the Master SOP contract.
-3. **Standalone Procedure Mode (v0.1 Compatible)**:
+3. **Standalone Procedure Mode**:
    - If no `sop-workspace.yaml` exists, read `SOP.md` directly and progressively load child `units/*.sop.md` files as their `inputs` become available in `run.yaml`.
 
 ## 2. Governance Gates & Resource Concurrency

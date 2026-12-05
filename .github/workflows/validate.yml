@@ -26,10 +26,10 @@ jobs:
           python3 -m json.tool schema/sop-frontmatter.schema.json > /dev/null
           python3 -m json.tool schema/sop-workspace.schema.json > /dev/null
 
-      - name: Validate all v0.1 & v0.2 SOP contracts and unit links
+      - name: Validate all SOP contracts and unit links
         run: python3 scripts/sop_cli.py validate .
 
-      - name: Validate v0.2 Procedural Memory Graph (cycles, bind contracts, mounts, env-SSOT)
+      - name: Validate Procedural Memory Graph (cycles, bind contracts, mounts, env-SSOT)
         run: python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
 
       - name: Run privacy and leak sanitization scan

@@ -1,6 +1,6 @@
 # `SOP.md` Specification (v0.2)
 
-- **Version**: `0.2.0` (100% backward-compatible with `0.1`)
+- **Version**: `0.2.0`
 - **Status**: Draft / Living Standard
 - **Originated by**: Yuanbo Hu ([@Hooosberg](https://hooosberg.com))
 - **License**: CC BY 4.0
@@ -17,13 +17,13 @@ Existing AI agent standards solve **interfaces** and **atomic actions**, while m
 **`SOP.md`** fills the missing **Procedural Memory & Information-Flow Layer** in pure, Git-native Markdown + YAML:
 1. **Local Procedural Knowledge**: Foundation models can pre-train public skills, but no vendor can pre-train your organization's internal information flow, accountability gates, or hard-won edge cases.
 2. **Storage–Topology Decoupling**: Traditional hierarchical folders were designed for human browsing. In multi-project AI workflows, physical assets stay where they live (`mounts`), while logical execution graphs live in declarative `SOP.md` networks.
-3. **Many-to-Many Procedural Memory Graph (v0.2)**: Shared Sub-SOP units act as reusable nodes mounted by multiple Master SOPs across different projects. When a pitfall is backpropagated into a shared unit's `Field Notes`, every connected Master thread inherits the lesson automatically.
+3. **Many-to-Many Procedural Memory Graph**: Shared Sub-SOP units act as reusable nodes mounted by multiple Master SOPs across different projects. When a pitfall is backpropagated into a shared unit's `Field Notes`, every connected Master thread inherits the lesson automatically.
 
 The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **SHOULD**, **SHOULD NOT**, **RECOMMENDED**, **MAY**, and **OPTIONAL** in this document and in compliant `.sop.md` files are to be interpreted as described in [RFC 2119](https://datatracker.ietf.org/doc/html/rfc2119).
 
 ---
 
-## 2. Universal Coupling Model (v0.1 + v0.2)
+## 2. Universal Coupling Model
 
 Every SOP node exposes four orthogonal interfaces so Master flows stay loosely coupled from underlying tools (local scripts, spreadsheets, databases, CLI pipelines, or GUIs):
 
@@ -35,7 +35,7 @@ Every SOP node exposes four orthogonal interfaces so Master flows stay loosely c
    - `human_signoff`: Halts cleanly in a staged state until an authorized human approves the transition.
 4. **`state_file` (`run.yaml` Episodic State Bus)**: Plain-text YAML tracking `stage`, `status`, `artifacts`, `units`, and `blockers` across sessions or different AI clients.
 
-### 2.1 Optional Slot Binding (`bind`, v0.2)
+### 2.1 Optional Slot Binding (`bind`)
 When a `Master SOP` mounts a cross-project shared `Sub-SOP` whose input slot name differs from the upstream artifact name in the current domain, the Master SOP MAY bind slots explicitly without renaming either side:
 
 ```yaml
@@ -49,14 +49,14 @@ Plain string entries (`- units/step-a.sop.md` or `- sop://shared/integrity-audit
 
 ---
 
-## 3. Workspace Procedural Memory Graph (`sop-workspace.yaml`, v0.2)
+## 3. Workspace Procedural Memory Graph (`sop-workspace.yaml`)
 
-For single standalone procedures, a folder with `SOP.md`, `units/`, and `runs/` (v0.1 layout) is sufficient.
+For single standalone procedures, a folder with `SOP.md`, `units/`, and `runs/` is sufficient.
 For multi-project workspaces where multiple Master SOPs share common guardrails, environment settings, or cross-cutting checks, a workspace MAY declare a root **`sop-workspace.yaml`** validated against [`schema/sop-workspace.schema.json`](./schema/sop-workspace.schema.json):
 
 ```text
 <workspace-root>/
-├── sop-workspace.yaml            # Optional v0.2 memory-graph index (env, mounts, registry)
+├── sop-workspace.yaml            # Workspace memory-graph index (env, mounts, registry)
 ├── shared/                       # Many-to-many shared Sub-SOP units ("shared neurons")
 │   ├── integrity-audit.sop.md
 │   ├── privacy-sanitize.sop.md
@@ -90,7 +90,7 @@ For multi-project workspaces where multiple Master SOPs share common guardrails,
 All `SOP.md` and `*.sop.md` files MUST use UTF-8 encoding and begin with a YAML frontmatter block validated against [`schema/sop-frontmatter.schema.json`](./schema/sop-frontmatter.schema.json).
 
 ### 4.1 Master SOP (`kind: master`)
-Required fields: `sop_version` (`"0.1"` or `"0.2"`), `id` (kebab-case), `kind: master`, `title`, `gate`, `state_file`, `units`.
+Required fields: `sop_version` (`"0.2"`), `id` (kebab-case), `kind: master`, `title`, `gate`, `state_file`, `units`.
 Optional recommended fields: `triggers` (keyword list for intent-driven sparse activation), `inputs`, `outputs`, `summary`, `last_verified`.
 
 ### 4.2 Sub-SOP (`kind: sub`)

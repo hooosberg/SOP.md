@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-sop_cli.py — Domain-agnostic validator, sanitizer & Procedural Memory Graph CLI for SOP.md (v0.1 / v0.2).
+sop_cli.py — Domain-agnostic validator, sanitizer & Procedural Memory Graph CLI for SOP.md (v0.2).
 
 Requires ONLY Python 3.8+ standard library (zero external dependencies).
 
@@ -30,7 +30,7 @@ from typing import Dict, List, Optional, Set, Tuple
 RFC2119_PATTERN = re.compile(r"\b(MUST|MUST NOT|REQUIRED|SHALL|SHALL NOT|SHOULD|SHOULD NOT|MAY|NEVER)\b")
 ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VALID_GATES = {"auto", "checkpoint", "human_signoff"}
-VALID_VERSIONS = {"0.1", "0.2"}
+VALID_VERSIONS = {"0.2"}
 
 LOCAL_PATH_PATTERNS = [
     (
@@ -56,7 +56,7 @@ SAFE_EMAIL_DOMAINS = {"example.com", "example.org"}
 
 
 def parse_yaml_block(text: str) -> Dict[str, object]:
-    """Pure-stdlib YAML subset parser supporting v0.1 flat maps/lists and v0.2 `units` with `use:`/`bind:`."""
+    """Pure-stdlib YAML subset parser supporting flat maps/lists and `units` with optional `use:`/`bind:`."""
     data: Dict[str, object] = {}
     section: Optional[str] = None
     in_bind = False
@@ -441,7 +441,7 @@ def cmd_validate_graph(ws_file_str: str) -> int:
             dfs_cycle(node, set())
 
     print(
-        f"SOP.md v0.2 Graph Validation for `{ws_path.name}` "
+        f"SOP.md Graph Validation for `{ws_path.name}` "
         f"({len(masters)} masters, {len(registry)} registered nodes, {len(mounts)} mounts):"
     )
     for w in warnings:
@@ -523,7 +523,7 @@ def cmd_activate(ws_file_str: str, query: str, unit_filter: Optional[str]) -> in
     all_files = [p for p in ws_dir.rglob("*") if p.is_file() and ".git" not in p.parts and "__pycache__" not in p.parts]
     total_bytes = sum(p.stat().st_size for p in all_files)
 
-    print(f'=== SOP.md v0.2 SPARSE ACTIVATION PACK (Query: "{query}") ===')
+    print(f'=== SOP.md SPARSE ACTIVATION PACK (Query: "{query}") ===')
     print(f"Master   : `{mid}` — {best_fm.get('title')} (gate={best_fm.get('gate')})")
     if env:
         env_preview = " | ".join(f"{k}={v}" for k, v in env.items())
@@ -781,14 +781,14 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="sop_cli.py",
-        description="Domain-agnostic validator, sanitizer & Procedural Memory Graph CLI for SOP.md (v0.1 / v0.2).",
+        description="Domain-agnostic validator, sanitizer & Procedural Memory Graph CLI for SOP.md (v0.2).",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_val = sub.add_parser("validate", help="Validate SOP.md / *.sop.md contracts and unit links.")
     p_val.add_argument("path")
 
-    p_vg = sub.add_parser("validate-graph", help="Validate a v0.2 sop-workspace.yaml procedural memory graph.")
+    p_vg = sub.add_parser("validate-graph", help="Validate a sop-workspace.yaml procedural memory graph.")
     p_vg.add_argument("workspace")
 
     p_act = sub.add_parser("activate", help="Intent-driven sparse activation & unfinished run.yaml auto-resume.")

@@ -2,7 +2,7 @@
 
 A domain-agnostic, plain-text open specification for structuring **stateful information flows**, **loosely coupled procedures**, and **procedural memory graphs** across AI agents.
 
-[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**Specification (v0.2)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**Governance Charter**](./SAFETY_AND_COMPLIANCE.md) · [**Contributing**](./CONTRIBUTING.md) · [**Changelog**](./CHANGELOG.md)
+[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**Specification**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**Governance Charter**](./SAFETY_AND_COMPLIANCE.md) · [**Contributing**](./CONTRIBUTING.md) · [**Changelog**](./CHANGELOG.md)
 
 > **`MCP` connects interfaces. `SKILL.md` encapsulates atomic capabilities. `SOP.md` structures how information flows—and turns scattered multi-project folders into a plain-text Procedural Memory Graph.**
 
@@ -27,7 +27,7 @@ Yet across **software release engineering, financial close & auditing, banking c
 
 ---
 
-## Procedural Memory Graph Architecture (v0.2)
+## Procedural Memory Graph Architecture
 
 ```mermaid
 flowchart LR
@@ -51,7 +51,7 @@ flowchart LR
     M1 & M2 & M3 <--> RUN
 ```
 
-### Six Minimal Primitives (100% Backward-Compatible with `v0.1`)
+### Six Minimal Primitives
 1. **Composable `master` & `sub` Hierarchy**: Loose coupling through explicit `inputs` -> `gate` -> `outputs` contracts across local scripts, spreadsheets, databases, codebases, or GUIs.
 2. **Many-to-Many Shared Registry & `env` SSOT (`sop-workspace.yaml`)**: Share common guardrails (`sop://shared/...`) and centralize runtime constants (`env:`) to eliminate cross-document drift.
 3. **Optional Slot Binding (`bind:`)**: Map domain-native artifact names (e.g., `ledger_summary`, `release_summary`) into shared Sub-SOP slots without renaming either side.
@@ -63,9 +63,9 @@ flowchart LR
 
 ## Controlled A/B Benchmark Summary
 
-In a controlled blind A/B benchmark on a 27-file real multi-project operational corpus (252 KB), restructuring into an equivalent `SOP.md v0.2` Procedural Memory Graph (preserving 100% of business rules and invariants) yielded:
+In a controlled blind A/B benchmark on a 27-file real multi-project operational corpus (252 KB), restructuring into an equivalent `SOP.md` Procedural Memory Graph (preserving 100% of business rules and invariants) yielded:
 
-| Metric | Traditional Folder SOPs (Baseline) | `SOP.md v0.2` Memory Graph | Improvement |
+| Metric | Traditional Folder SOPs (Baseline) | `SOP.md` Memory Graph | Improvement |
 | :--- | :---: | :---: | :---: |
 | **Total Blind-Test Context Throughput** | 309.1 KB | **57.3 KB** | **-81.5% context (5.4× leaner)** |
 | **End-to-End Task Latency (5 Tasks)** | 118 s | **58 s** | **-50.8% faster (2.0×)** |
@@ -78,7 +78,7 @@ In a controlled blind A/B benchmark on a 27-file real multi-project operational 
 
 ---
 
-## Minimal v0.2 Example (`sop-workspace.yaml` + `bind:`)
+## Minimal Example (`sop-workspace.yaml` + `bind:`)
 
 ```yaml
 # sop-workspace.yaml
@@ -127,7 +127,7 @@ Copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) into `.agents/
 
 ### 2. Reference Blueprints Across Domains
 Explore [`examples/`](./examples/):
-- [`examples/multi-project-network/`](./examples/multi-project-network/) — **v0.2 Procedural Memory Graph**: Three distinct domains sharing 4 registered Sub-SOPs via `sop-workspace.yaml`, `bind:` slot mapping, `@mounts`, and auto-resumed `run.yaml`.
+- [`examples/multi-project-network/`](./examples/multi-project-network/) — **Procedural Memory Graph**: Three distinct domains sharing 4 registered Sub-SOPs via `sop-workspace.yaml`, `bind:` slot mapping, `@mounts`, and auto-resumed `run.yaml`.
 - [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) — **Finance & Accounting**: Pure local CSV normalization, decimal three-way matching, and controller sign-off.
 - [`examples/release-governance/`](./examples/release-governance/) — **Software Engineering**: Pre-flight build verification, canary health checks, rollback invariants, and release approval.
 - [`examples/information-syndication/`](./examples/information-syndication/) — **Cross-System Operations**: Multi-endpoint staging, asynchronous receipt backfill, and shared resource mutexes.
@@ -135,10 +135,10 @@ Explore [`examples/`](./examples/):
 ### 3. Validate, Graph-Check & Sparsely Activate (Pure Python 3 Stdlib, Zero Dependencies)
 
 ```bash
-# Validate all v0.1 / v0.2 SOP frontmatter contracts, unit links & RFC 2119 invariants
+# Validate all SOP frontmatter contracts, unit links & RFC 2119 invariants
 python3 scripts/sop_cli.py validate examples/
 
-# Validate a v0.2 memory graph: cycles (DAG), bind dataflow contracts, mounts & env-SSOT drift
+# Validate a workspace memory graph: cycles (DAG), bind dataflow contracts, mounts & env-SSOT drift
 python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
 
 # Intent-driven sparse activation + automatic unfinished run.yaml resume

@@ -1,5 +1,5 @@
 ---
-sop_version: "0.1"
+sop_version: "0.2"
 id: information-syndication
 kind: master
 title: "Multi-Endpoint Information Staging & Receipt Backfill Flow"

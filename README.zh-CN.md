@@ -2,7 +2,7 @@
 
 面向 **结构化信息流动（Information Flow）**、**松耦合主从流程契约** 与 **AI 程序性记忆网络（Procedural Memory Graph）** 的跨领域纯文本开源规范。
 
-[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**标准规范 (v0.2)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**治理与安全宪章**](./SAFETY_AND_COMPLIANCE.md) · [**参与贡献**](./CONTRIBUTING.md) · [**变更日志**](./CHANGELOG.md)
+[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**标准规范 (SPEC)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**治理与安全宪章**](./SAFETY_AND_COMPLIANCE.md) · [**参与贡献**](./CONTRIBUTING.md) · [**变更日志**](./CHANGELOG.md)
 
 > **`MCP` 连接外部接口，`SKILL.md` 封装原子能力，`SOP.md` 定义信息如何在流程节点间受控流动——并将散落的多项目文件夹编织为纯文本、零依赖的「程序性记忆网络」。**
 
@@ -25,7 +25,7 @@
 
 ---
 
-## v0.2 程序性记忆网络架构
+## 程序性记忆网络架构
 
 ```mermaid
 flowchart LR
@@ -49,7 +49,7 @@ flowchart LR
     M1 & M2 & M3 <--> RUN
 ```
 
-### 六项极简原语（100% 向后兼容 `v0.1`）
+### 六项极简原语
 1. **可组合 `master` / `sub` 榫卯契约**：通过显式 `inputs` -> `gate` -> `outputs` 接口松耦合连接脚本、表格、数据库、代码库或桌面/网页系统。
 2. **多对多共享注册表与 `env` 单点真源（`sop-workspace.yaml`）**：公共红线与环境常量只存唯一真身，彻底根除跨文件复制粘贴带来的规则漂移。
 3. **可选槽位绑定（`bind:`）**：不同领域保留各自自然的工件命名（如 `ledger_summary`、`release_summary`），挂载共享节点时一行 `bind:` 精准咬合。
@@ -63,7 +63,7 @@ flowchart LR
 
 在一组包含 27 份真实多项目运营文档（252 KB）的受控双盲 A/B 测试中（100% 等价保留全部业务规则与约束，由同模型独立隔离测试代理完成 5 项复合业务考题 / 20 个精确采分点）：
 
-| 评测指标 | 传统树状文件夹 SOP（基线） | `SOP.md v0.2` 记忆网络 | 实测提升 |
+| 评测指标 | 传统树状文件夹 SOP（基线） | `SOP.md` 记忆网络 | 实测提升 |
 | :--- | :---: | :---: | :---: |
 | **盲测完整上下文吞吐 (`transcript_full`)** | 309.1 KB | **57.3 KB** | **-81.5% 上下文开销（省 5.4×）** |
 | **5 题端到端总耗时** | 118 秒 | **58 秒** | **-50.8% 耗时（快 2.0×）** |
@@ -83,7 +83,7 @@ flowchart LR
 
 ### 2. 跨领域脱敏框架范例
 查看 [`examples/`](./examples/)：
-- [`examples/multi-project-network/`](./examples/multi-project-network/) — **v0.2 多项目记忆网络**：演示软件发版、财务结账、公共分发三大领域共享 4 个注册节点、`bind:` 槽位映射与 `run.yaml` 自动断点回挂；
+- [`examples/multi-project-network/`](./examples/multi-project-network/) — **多项目记忆网络**：演示软件发版、财务结账、公共分发三大领域共享 4 个注册节点、`bind:` 槽位映射与 `run.yaml` 自动断点回挂；
 - [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) — **财务与会计**；
 - [`examples/release-governance/`](./examples/release-governance/) — **软件工程发版治理**；
 - [`examples/information-syndication/`](./examples/information-syndication/) — **跨系统信息分发**。
@@ -91,10 +91,10 @@ flowchart LR
 ### 3. 零依赖校验、图谱体检与稀疏激活（纯 Python 3 标准库）
 
 ```bash
-# 校验全部 v0.1 / v0.2 SOP 契约、链接与 RFC 2119 约束
+# 校验全部 SOP 契约、链接与 RFC 2119 约束
 python3 scripts/sop_cli.py validate examples/
 
-# 校验 v0.2 记忆网络图谱：DAG 环检测、bind 数据流契约、挂载路径与 env 单点防漂移
+# 校验工作区记忆网络图谱：DAG 环检测、bind 数据流契约、挂载路径与 env 单点防漂移
 python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
 
 # 意图驱动稀疏激活 + 自动回挂未完结 run.yaml 断点

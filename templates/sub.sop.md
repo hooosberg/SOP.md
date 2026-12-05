@@ -1,5 +1,5 @@
 ---
-sop_version: "0.1"
+sop_version: "0.2"
 id: example-unit
 kind: sub
 title: "[Template] Modular Procedural Unit"
@@ -41,4 +41,4 @@ last_verified: "2026-12-05"
 
 | Date | Revision | Field Lesson Recorded |
 | :--- | :--- | :--- |
-| 2026-12-05 | v0.1 | Initial unit contract established. |
+| 2026-12-05 | v0.2 | Initial unit contract established. |

@@ -4,7 +4,7 @@ Thank you for helping refine `SOP.md` as a domain-agnostic open specification fo
 
 ## Ways to Contribute
 
-1. **Specification Feedback & RFCs**: Open an issue or pull request proposing clarifications to [`SPEC.md`](./SPEC.md) or [`schema/sop-frontmatter.schema.json`](./schema/sop-frontmatter.schema.json). Keep changes minimal, domain-agnostic, and backward-compatible whenever possible.
+1. **Specification Feedback & RFCs**: Open an issue or pull request proposing clarifications to [`SPEC.md`](./SPEC.md), [`schema/sop-frontmatter.schema.json`](./schema/sop-frontmatter.schema.json), or [`schema/sop-workspace.schema.json`](./schema/sop-workspace.schema.json). Keep changes minimal and domain-agnostic.
 2. **Cross-Domain Reference Blueprints (`examples/`)**: Contribute generic, framework-level SOP blueprints from underrepresented domains (e.g., legal review, banking compliance, clinical ops, hardware QA, research reproducibility).
 3. **Validator & Bridge Tooling (`scripts/`, `skills/`)**: Improve `scripts/sop_cli.py` (must remain pure Python 3.8+ standard library with zero external dependencies) or `skills/sop-runner/SKILL.md`.
 4. **Translations & Documentation**: Improve clarity across `README.md`, `README.zh-CN.md`, and `llms.txt`.

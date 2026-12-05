@@ -1,5 +1,5 @@
 ---
-sop_version: "0.1"
+sop_version: "0.2"
 id: canary-evaluate
 kind: sub
 title: "Canary Telemetry Evaluation & Promotion Sign-Off Unit"

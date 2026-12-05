@@ -1,5 +1,5 @@
 ---
-sop_version: "0.1"
+sop_version: "0.2"
 id: preflight-verify
 kind: sub
 title: "Artifact Integrity & Backward-Compatible Migration Check"

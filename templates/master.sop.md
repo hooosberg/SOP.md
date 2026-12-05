@@ -1,5 +1,5 @@
 ---
-sop_version: "0.1"
+sop_version: "0.2"
 id: master-flow-template
 kind: master
 title: "[Template] Master Information-Flow Procedure"
