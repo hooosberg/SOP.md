@@ -33,6 +33,26 @@
 | **语义记忆** | 静态事实、定义与知识库 | 向量 RAG、GraphRAG、Wiki | 仅存静态事实，不含步骤门控与不可逆操作边界 |
 | **程序性记忆** | **跨项目有状态流程、数据契约、人工门控与动态路由** | **`SOP.md`（`v0.3`）** | **纯文本 DAG 硬骨架 + 追加式半衰期痕量层（零数据库、Git 原生）** |
 
+### 1.1 与主流 AI 智能体工作流及技能机制的本质区别
+
+2025–2026 年，主流 AI 编程工具已高度收敛到 `AGENTS.md`（仓库常驻规则）、`SKILL.md`（已捐入 Linux 基金会 AAIF 的 Agent Skills 开放标准）与生命周期 Hooks——早期静态 Markdown 提示词宏正被逐步淘汰并收编进 `SKILL.md`（例如 Google Antigravity 已通过 `migrate-workflows` 废弃旧 `.agents/workflows/*.md` 并迁移至 `SKILL.md`）。厘清 **`SOP.md` 与主流方案的边界与互补关系** 至关重要：
+
+| 主流生态 / 机制 | 作用范围 | 状态与路由模型 | 与 `SOP.md` 的真实关系（互补而非替代） |
+| :--- | :--- | :--- | :--- |
+| **`SKILL.md`（AAIF 标准）** 与旧式斜杠工作流 | 单次会话内的原子能力包或 Prompt 宏 | 无状态；按需渐进加载静态指令与附属脚本 | `SOP.md` **不取代 `SKILL.md`**——反而通过单个桥接技能（`sop-runner/SKILL.md`）运行，把原子技能编排进有状态的长链路流水线 |
+| **会话内代码编排器**（如 Antigravity `run_workflow`） | 单次对话内的 Python 异步多智能体扇出（`parallel` / `pipeline`） | 会话内瞬态状态，对话结束即销毁 | 擅长单次任务内的高并发执行；`SOP.md` 负责**跨天、跨客户端**断点续跑（`run.yaml`）与人工签批暂停 |
+| **IDE 剧本与规则体系**（Claude Code Skills/Hooks、Cursor Rules、Windsurf Workflows、Devin Playbooks） | 单代码仓库内的开发流程与确定性工具拦截钩子 | 偏无状态指令 + 扁平堆叠的 `Gotchas` / `Auto Memory` 文本 | `SOP.md` 补齐了静态数据流 DAG 体检（`validate-graph`）、跨项目 `@mounts`/`extends:` 与带半衰期的动态避坑路由 |
+| **事件驱动 CI 工作流**（GitHub Agentic Workflows `gh-aw`） | 绑定 GitHub Actions 与 Safe Outputs 防火墙的仓库自动化 | 由 Issue/PR/Cron 事件在云端沙盒触发 | 极适合云端仓库 CI/CD；`SOP.md` 坚持本地优先、领域中立（覆盖财税、发版、审计、CLI/GUI 混合流）且零平台锁定 |
+| **步骤门控型 SOP 提示词**（如 AWS Strands `agent-sop`） | 单条流程的 RFC 2119（`MUST`/`SHOULD`）参数化引导 | 通过 MCP/Skill 逐步喂给模型，无跨项目图谱与时间衰减层 | 同享 RFC 2119 严谨度；`SOP.md` 进一步扩展出多对多共享子图、`bind:` 槽位验图、`run.yaml` 续跑与 `trails.log` 挥发路由 |
+| **`SOP.md`（`v0.3.1`）** | **跨项目、跨会话、领域中立的通用信息流** | **三平面解耦**：不可变 DAG 契约 + 冷热分层 `run.yaml` + 读取期半衰期 `trails.log`（含 `x` 负向记忆与 `150` 行自压缩） | **架在 `MCP`、`SKILL.md` 与 `AGENTS.md` 之上的有状态程序性记忆与动态路由层** |
+
+**核心架构差异（主流工作流尚未融合的 5 项能力）：**
+1. **可静态编译校验的数据流电路板（`inputs -> gate -> outputs` + `bind:`）**：不同于纯散文式 Prompt 工作流，`sop_cli.py validate-graph` **零 Token、不调大模型**即可静态检查 DAG 环路、上下游产物断链与 `env` 配置漂移。
+2. **跨天、跨客户端、人机签批的一等公民状态机**：借助 `runs/<id>/run.yaml` 与三态闸门（`auto` / `checkpoint` / `human_signoff`），周一在 Claude Code 跑了一半并等待主管签字的流程，周四换 Antigravity 或 Codex 依然可无损续跑。
+3. **跨项目多对多记忆图与物理存储解耦（`extends:` + `@mounts` + `Field Notes` 反哺）**：不强迫搬迁硬盘上的历史文件夹，共享 Sub-SOP 节点的 `[verified: YYYY-MM]` 踩坑经验一处更新、所有挂载它的跨项目 Master 流程自动免疫。
+4. **硬骨架 + 黏菌/蚁群信息素动态路由层（`trails.log`）**：用读取期指数半衰期衰减将“稳定流程骨架”与“易变外部状态”彻底解耦，提供高优先级**负向程序性记忆**（`x`，150 天半衰期）、不抹除历史深度的冷却与前置条件门控（`~ until:` / `req:`），以及零惩罚瞬时抖动（`!`）。
+5. **内建防熵增与公开仓脱敏防火墙**：`runs/archive/` 冷热隔离保持 $O(1)$ 检索、`Field Notes`（$\le 12$ 条/节点）合并、`trails.log`（`150` 行文件头自压缩且永保生效 `x` 抑制）以及提交前 `sanitize` 扫描，根治长期运行中的记忆腐烂与隐私泄漏。
+
 ---
 
 ## 2. AI 智能体、IDE 与运行时兼容矩阵

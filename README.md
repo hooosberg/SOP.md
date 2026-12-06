@@ -33,6 +33,26 @@ In two controlled blind A/B experiments (Section 4), structuring an existing 27-
 | **Semantic Memory** | Static facts, definitions & corpora | Vector RAG, GraphRAG, wikis | Stores declarative facts without causal step order or irreversible gates |
 | **Procedural Memory** | **Cross-project stateful workflows, contracts, human gates & empirical routing** | **`SOP.md` (`v0.3`)** | **Plain-text DAG + append-only stigmergic decay (zero DB, Git-native)** |
 
+### 1.1 How `SOP.md` Compares to Mainstream Agent Workflows & Skills
+
+Across 2025–2026, mainstream coding agents converged around `AGENTS.md` (static repo rules), `SKILL.md` (an open Agent Skills standard under the Linux Foundation's AAIF), and lifecycle hooks—deprecating legacy single-file Markdown prompt macros (for example, Google Antigravity's `migrate-workflows` deprecating `.agents/workflows/*.md` in favor of `SKILL.md`). Understanding where `SOP.md` **overlaps** vs. where it **diverges** clarifies its exact role:
+
+| Ecosystem / Mechanism | Execution Scope | Persistence & Routing Model | How `SOP.md` Relates (Complement, Not Replacement) |
+| :--- | :--- | :--- | :--- |
+| **`SKILL.md` (AAIF Standard)** & Legacy Slash Workflows | Single-session atomic capability or prompt macro | Stateless; progressive disclosure of static instructions + optional scripts | `SOP.md` does **not** replace `SKILL.md`—it runs *via* a single bridge skill (`sop-runner/SKILL.md`) and orchestrates skills across stateful multi-step pipelines |
+| **In-Session Code Orchestrators** (e.g., Antigravity `run_workflow`) | Single-session concurrent fan-out (`parallel` / `pipeline` scripts) | Ephemeral runtime state destroyed when the session ends | Excels at intra-session multi-agent parallelism; `SOP.md` governs **cross-day, cross-client** resumes (`run.yaml`) and human sign-off pauses |
+| **IDE Playbooks & Workflows** (Windsurf Workflows, Devin Playbooks, Cursor Rules, Claude Code Skills + Hooks) | Single-repository coding procedures & deterministic pre/post-tool guards | Mostly stateless Markdown instructions + flat `Gotchas` / `Auto Memory` text | `SOP.md` adds static dataflow DAG verification (`validate-graph`), cross-project `@mounts` + `extends:`, and time-decaying routing weights |
+| **Event-Driven CI Workflows** (GitHub Agentic Workflows `gh-aw`) | Repository-bound GitHub Actions automation with Safe Outputs | Triggered by Git/Cron events inside GitHub runners | Ideal for cloud CI/CD; `SOP.md` is local-first, domain-agnostic (finance, releases, audits, mixed CLI/GUI), and runs anywhere with plain files |
+| **Step-Gated SOP Prompts** (e.g., AWS Strands `agent-sop`) | Single-procedure RFC 2119 (`MUST`/`SHOULD`) parameterized guidance | Step-by-step prompt feeding via MCP/Skill without cross-project graph or decay | Shares RFC 2119 rigor; `SOP.md` extends into many-to-many shared Sub-SOP graphs, `bind:` slot verification, `run.yaml` resume, and `trails.log` decay |
+| **`SOP.md` (`v0.3.1`)** | **Cross-project, cross-session, domain-agnostic information flows** | **3-plane separation**: immutable DAG contracts + hot/cold `run.yaml` + read-time half-life `trails.log` (with `x` negative memory & `150`-entry self-compaction) | **Sits *above* `MCP`, `SKILL.md`, and `AGENTS.md` as the stateful procedural memory & routing layer** |
+
+**Key Architectural Distinctions (What Existing Workflow Formats Do Not Combine):**
+1. **Statically Verifiable Dataflow Contracts (`inputs -> gate -> outputs` + `bind:`)**: Unlike prose-only workflow prompts, `sop_cli.py validate-graph` checks DAG acyclicity, upstream/downstream artifact wiring, and `env` drift with **zero LLM tokens**.
+2. **Cross-Session, Cross-Client Resumable State + Human Accountability**: `runs/<id>/run.yaml` plus three-tier gates (`auto`, `checkpoint`, `human_signoff`) allow a workflow started in Claude Code on Monday to pause for human approval and resume cleanly in Antigravity or Codex on Thursday.
+3. **Many-to-Many Cross-Project Memory Graph (`extends:` + `@mounts` + `Field Notes` Backprop)**: Physical directories stay untouched while shared Sub-SOP units propagate verified operational lessons (`[verified: YYYY-MM]`) to every dependent Master flow across projects.
+4. **Hard Skeleton + Time-Decaying Stigmergic Routing (`trails.log`)**: Separates immutable procedure specs from volatile external reliability via read-time half-life evaporation, explicit **negative procedural memory** (`x`, 150d half-life), lossless cooldown/precondition gates (`~ until:` / `req:`), and zero-penalty transient blips (`!`).
+5. **Built-In Anti-Bloat Governance**: Hot/cold `runs/archive/` isolation ($O(1)$ scans), `Field Notes` ($\le 12$/unit) consolidation, `trails.log` (`150`-entry self-compaction preserving active `x` vetoes), and pre-commit `sanitize` firewalls prevent long-term context rot.
+
 ---
 
 ## 2. AI Agent, IDE & Runtime Compatibility Matrix
