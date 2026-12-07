@@ -336,7 +336,6 @@ python3 scripts/sop_cli.py sanitize .
 | 入口 | 地址 |
 | :--- | :--- |
 | **技术白皮书独立页** | https://hooosberg.com/sop/ |
-| **工作室产品页与全系项目** | https://hooosberg.com/apps/sop-md/ · https://hooosberg.com/apps/ |
 | **参考执行端之一 — 浏览器 MCP（`AgentLimb`）** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
 | **PyPI 零依赖 CLI（`sop-md`）** | https://pypi.org/project/sop-md/ |
 | **GitHub Marketplace 官方 Action** | https://github.com/marketplace/actions/sop-md-validator-sanitizer |

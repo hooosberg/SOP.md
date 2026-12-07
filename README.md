@@ -338,7 +338,6 @@ Long-running operational logs inevitably grow if left unchecked. Instead of addi
 | Surface | Link |
 | :--- | :--- |
 | **Technical Whitepaper & Spec Page** | https://hooosberg.com/sop/ |
-| **Studio Product Page & Directory** | https://hooosberg.com/en/apps/sop-md/ · https://hooosberg.com/en/apps/ |
 | **Reference Execution Pairing — Browser MCP (`AgentLimb`)** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
 | **PyPI Zero-Dependency CLI (`sop-md`)** | https://pypi.org/project/sop-md/ |
 | **GitHub Marketplace Action** | https://github.com/marketplace/actions/sop-md-validator-sanitizer |
