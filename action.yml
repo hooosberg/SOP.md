@@ -1,5 +1,5 @@
 name: "SOP.md Validator & Sanitizer"
-description: "Validate SOP.md contracts, Procedural Memory Graphs (sop-workspace.yaml), and scan for credential/path leaks with zero dependencies."
+description: "Validate SOP.md contracts, Procedural Memory Graphs, and secret/path sanitization with zero dependencies."
 author: "hooosberg"
 
 branding:
