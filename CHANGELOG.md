@@ -5,6 +5,11 @@ All notable changes to the `SOP.md` specification and reference tooling will be 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Detailed sanitized field-testing & fuzz-verification reports for each release are tracked in [`ITERATION_LOG.md`](./ITERATION_LOG.md).
 
+## [0.3.5] - 2026-12-07
+
+### Added
+- **Official MCP Registry Manifest (`server.json`)**: Added a validated root `server.json` manifest (`io.github.hooosberg/sop-md`, PyPI `sop-md`, `runtimeHint: "uvx"`, `packageArguments: ["mcp"]`) and PyPI README ownership marker (`mcp-name: io.github.hooosberg/sop-md`) for publishing directly to `registry.modelcontextprotocol.io`.
+
 ## [0.3.4] - 2026-12-07
 
 ### Security & Licensing

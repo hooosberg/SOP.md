@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sop-md"
-version = "0.3.4"
-description = "Zero-dependency plain-text workflow contract validator and time-decaying routing log CLI for SOP.md (v0.3)."
+version = "0.3.5"
+description = "Zero-dependency plain-text workflow contract validator, time-decaying routing CLI, and stdio MCP server for SOP.md (v0.3)."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.8"
 authors = [
   { name = "hooosberg" }
 ]
-keywords = ["ai-agents", "sop", "workflow-contracts", "agent-skills", "routing", "human-in-the-loop"]
+keywords = ["ai-agents", "mcp", "sop", "workflow-contracts", "agent-skills", "routing", "human-in-the-loop"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",

@@ -6,6 +6,14 @@ This log records sanitized engineering findings, empirical usage observations, d
 
 ---
 
+<a id="v035"></a>
+## `v0.3.5` (2026-12-07) — Official MCP Registry Packaging (`server.json` & PyPI Ownership Marker)
+
+- Added root `server.json` (`io.github.hooosberg/sop-md`, `registryType: "pypi"`, `runtimeHint: "uvx"`, positional argument `mcp`), live-validated against `https://registry.modelcontextprotocol.io` via `mcp-publisher validate`.
+- Added the `<!-- mcp-name: io.github.hooosberg/sop-md -->` PyPI ownership verification marker to `README.md` and added `"mcp"` to PyPI package keywords.
+
+---
+
 <a id="v034"></a>
 ## `v0.3.4` (2026-12-07) — Adversarial Standard Audit Remediation: Security, MIT Unification, `--json`, Stdio MCP & Hooks
 
@@ -22,7 +30,7 @@ Conducted an adversarial, GitHub-only review modeled after MCP / `SKILL.md` / OS
 ### 2. Adjustments & Verification
 - **Security & Licensing**: Migrated `action.yml` to `env:`-isolated variables; unified the repository under a standard root MIT `LICENSE`; hardened `cmd_trail` with `O_CREAT | O_EXCL` header init + `fcntl.flock`; expanded `sanitize` token patterns.
 - **Kernel & Machine Interfaces**: Added pre-replay `(date, seq)` sorting in `evaluate_trails()`, nested `units:` map parsing + `schema/sop-run.schema.json` + active `run.yaml` validation, `--json` across all core commands, a zero-dependency `sop-md mcp` stdio JSON-RPC 2.0 server, and `integrations/claude-code/check_routing_gate.py`.
-- **Verification**: Expanded conformance suite to **16 zero-dependency `unittest` tests + 3 Draft 2020-12 `jsonschema` conformance suites** (all passing locally and wired into a Python 3.8/3.11/3.12 + Linux/macOS/Windows CI matrix); `sop-md sanitize` verified `CLEAN`.
+- **Verification**: Expanded conformance suite to **16 zero-dependency `unittest` tests + 3 Draft 2020-12 `jsonschema` conformance suites** (all passing locally and wired into a Python 3.10/3.11/3.12 + Linux/macOS/Windows CI matrix); `sop-md sanitize` verified `CLEAN`.
 
 ---
 
