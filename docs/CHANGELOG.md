@@ -5,6 +5,15 @@ All notable changes to the `SOP.md` specification and reference tooling will be 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Detailed sanitized field-testing & fuzz-verification reports for each release are tracked in [`ITERATION_LOG.md`](./ITERATION_LOG.md).
 
+## [0.3.8] - 2026-12-08
+
+### Changed
+- **Microkernel Package Architecture (`sop_md/core/` + `cli.py` + `mcp.py`)**: Refactored the 2,908-line `scripts/sop_cli.py` monolith into a zero-dependency Python package separating the pure protocol kernel (`sop_md/core/`: `constants`, `parser`, `workspace`, `trails`, `validator`, `engine`) from external host entrypoints (`sop_md/cli.py`, `sop_md/mcp.py`), with `sop-md = "sop_md.cli:main"` and `python3 -m sop_md` as the single canonical entrypoint.
+- **Minimalist Repository Layout & Guardrails**: Removed the duplicate `scripts/` directory, consolidated auxiliary Markdown docs (`README.zh-CN.md`, `CHANGELOG.md`, `ITERATION_LOG.md`, `SAFETY_AND_COMPLIANCE.md`, `CONTRIBUTING.md`) under `docs/`, added root-level `.gitignore` rules preventing accidental commits of local `/trails.log`, `/runs/`, `/sop-workspace.yaml`, or `*.sop.lock` files, and migrated `action.yml`, CI workflows, and Claude Code hooks to `python3 -m sop_md`.
+
+### Added
+- **Automated Architecture Boundary & Link Integrity Suite (`tests/test_architecture.py`)**: Added 4 permanent tests verifying via AST that `sop_md/core/` never imports `cli`/`mcp` or host-protocol tokens, verifying stateless `fallback_roots` injection, verifying `python3 -m sop_md` packaging, and asserting zero broken relative Markdown links across `README.md`, `SPEC.md`, `llms.txt`, and `docs/*.md` (29 unit tests passing).
+
 ## [0.3.7] - 2026-12-08
 
 ### Added

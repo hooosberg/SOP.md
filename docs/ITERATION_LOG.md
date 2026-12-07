@@ -6,6 +6,19 @@ This log records sanitized engineering findings, empirical usage observations, d
 
 ---
 
+<a id="v038"></a>
+## `v0.3.8` (2026-12-08) — Microkernel Core/Interface Split (`sop_md/core/` + `cli.py` + `mcp.py`) & Minimalist Repository Layout
+
+### 1. Structural Drivers
+By `v0.3.7`, `scripts/sop_cli.py` had grown to 2,908 lines coupling core protocol logic (YAML parsing, inheritance graph, trails decay, static verification) directly with stdio MCP transport state, while the repository root mixed legacy `scripts/`, auxiliary docs, and host integrations.
+
+### 2. Architectural Changes & Verification
+- **Strict Kernel vs. Host Interface Separation**: Split the monolith into `sop_md/core/` (`constants.py`, `parser.py`, `workspace.py`, `trails.py`, `validator.py`, `engine.py`) plus two flat protocol entrypoints (`sop_md/cli.py`, `sop_md/mcp.py`), decoupling `resolve_workspace_with_source()` from MCP globals via a pure `fallback_roots` parameter and `compact_json_mode()` context manager.
+- **Single Entrypoint & Minimal Root**: Removed the duplicate `scripts/` directory, switched `pyproject.toml`, `action.yml`, GitHub Actions CI, and `integrations/claude-code/check_routing_gate.py` to `python3 -m sop_md` / `sop-md`, moved 5 auxiliary Markdown documents into `docs/` while keeping ecosystem-required root anchors (`README.md`, `SPEC.md`, `LICENSE`, `CITATION.cff`, `pyproject.toml`, `action.yml`, `server.json`, `llms.txt`, `skills/`), and added root `.gitignore` hygiene rules (`/trails.log`, `/runs/`, `/sop-workspace.yaml`, `*.sop.lock`).
+- **Automated Boundary & Link Guards (`tests/test_architecture.py`)**: Enforced AST-level zero-adapter imports inside `sop_md/core/` and zero broken relative Markdown links across all root/docs files (**29 unit tests passing**; clean wheel install verified from `cwd="/"`).
+
+---
+
 <a id="v037"></a>
 ## `v0.3.7` (2026-12-08) — Cold-Start MCP Initialization Audit: Bidirectional `roots/list`, Cross-Chat Isolation & Zero-Error Bootstrap Catalog
 
