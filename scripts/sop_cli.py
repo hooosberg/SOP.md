@@ -2464,10 +2464,16 @@ def _extract_mcp_roots(params: Dict[str, Any]) -> None:
         u = uri.strip()
         if u.startswith("file://"):
             parsed = urllib.parse.urlparse(u)
-            path_s = urllib.parse.unquote(parsed.path)
-            # Windows file:///C:/... normalization
-            if re.match(r"^/[A-Za-z]:/", path_s):
+            netloc = urllib.parse.unquote(parsed.netloc or "")
+            path_s = urllib.parse.unquote(parsed.path or "")
+            if re.match(r"^[A-Za-z]:$", netloc):
+                # Tolerate non-standard Windows URIs like `file://C:/path` or `file://C:\path`
+                path_s = netloc + path_s
+            elif re.match(r"^/[A-Za-z]:[/\\]", path_s):
+                # Standard RFC 8089 Windows URI `file:///C:/path`
                 path_s = path_s[1:]
+            elif netloc and netloc.lower() != "localhost":
+                path_s = f"//{netloc}{path_s}"
             cand = Path(path_s).expanduser().resolve()
         else:
             cand = Path(u).expanduser().resolve()

@@ -717,7 +717,7 @@ class TestV036RobustnessConcurrencyAndMcpChaos(unittest.TestCase):
                 "jsonrpc": "2.0",
                 "id": 0,
                 "method": "initialize",
-                "params": {"protocolVersion": "2024-11-05", "roots": [{"uri": f"file://{ws_dir}"}]},
+                "params": {"protocolVersion": "2024-11-05", "roots": [{"uri": ws_dir.resolve().as_uri()}]},
             }).encode("utf-8") + b"\n",
             # 2. Omitted workspace in `/` cwd recovers automatically via `roots`!
             json.dumps({
