@@ -31,16 +31,16 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Validate all SOP contracts and unit links
-        run: python scripts/sop_cli.py validate .
+        run: python -m sop_md validate .
 
       - name: Validate workspace graph (cycles, bind contracts, mounts, env-SSOT)
-        run: python scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
+        run: python -m sop_md validate-graph examples/multi-project-network/sop-workspace.yaml
 
       - name: Verify routing log evaluation, activation & JSON output
         run: |
-          python scripts/sop_cli.py smell examples/multi-project-network/sop-workspace.yaml --today 2026-12-05 --json > /dev/null
-          python scripts/sop_cli.py activate examples/multi-project-network/sop-workspace.yaml --query "software release" --today 2026-12-05 --json > /dev/null
+          python -m sop_md smell examples/multi-project-network/sop-workspace.yaml --today 2026-12-05 --json > /dev/null
+          python -m sop_md activate examples/multi-project-network/sop-workspace.yaml --query "software release" --today 2026-12-05 --json > /dev/null
         shell: bash
 
       - name: Run privacy and leak sanitization scan
-        run: python scripts/sop_cli.py sanitize .
+        run: python -m sop_md sanitize .

@@ -27,9 +27,9 @@ jobs:
       - name: Run pre-publish validation and sanitization
         run: |
           python3 -m unittest discover -s tests -v
-          python3 scripts/sop_cli.py validate .
-          python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
-          python3 scripts/sop_cli.py sanitize .
+          python3 -m sop_md validate .
+          python3 -m sop_md validate-graph examples/multi-project-network/sop-workspace.yaml
+          python3 -m sop_md sanitize .
 
       - name: Build sdist and wheel
         run: |

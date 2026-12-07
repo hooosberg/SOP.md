@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Zero-dependency conformance & monkey/fuzz test suite for `scripts/sop_cli.py`.
+Zero-dependency conformance & monkey/fuzz test suite for `sop_md`.
 
 Run with:
   python3 -m unittest discover -s tests -v
@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
-import importlib.util
 import io
 import json
 import os
@@ -20,17 +19,30 @@ import subprocess
 import sys
 import tempfile
 import threading
+import types
 import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-CLI_PATH = REPO_ROOT / "scripts" / "sop_cli.py"
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-spec = importlib.util.spec_from_file_location("sop_cli", CLI_PATH)
-assert spec and spec.loader
-sop_cli = importlib.util.module_from_spec(spec)
-sys.modules["sop_cli"] = sop_cli
-spec.loader.exec_module(sop_cli)
+import sop_md  # noqa: E402
+from sop_md import cli as _sop_cli_mod  # noqa: E402
+from sop_md import core as _sop_core_mod  # noqa: E402
+from sop_md import mcp as _sop_mcp_mod  # noqa: E402
+
+_ns = {k: getattr(_sop_core_mod, k) for k in dir(_sop_core_mod) if not k.startswith("__")}
+_ns.update({k: getattr(_sop_mcp_mod, k) for k in dir(_sop_mcp_mod) if not k.startswith("__")})
+_ns["main"] = _sop_cli_mod.main
+sop_cli = types.SimpleNamespace(**_ns)
+
+
+def _repo_python_env(strip_sop_workspace: bool = False) -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if not (strip_sop_workspace and k == "SOP_WORKSPACE")}
+    prev = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{REPO_ROOT}{os.pathsep}{prev}" if prev else str(REPO_ROOT)
+    return env
 
 
 def run_cli(*args: str, cwd: Path | None = None) -> tuple[int, str]:
@@ -509,8 +521,9 @@ class TestMachineInterfacesJsonMcpAndHooks(unittest.TestCase):
         ]
         stdin_payload = "\n".join(json.dumps(r) for r in requests) + "\n"
         proc = subprocess.run(
-            [sys.executable, str(CLI_PATH), "mcp"],
+            [sys.executable, "-m", "sop_md", "mcp"],
             input=stdin_payload,
+            env=_repo_python_env(),
             capture_output=True,
             text=True,
             check=False,
@@ -752,9 +765,10 @@ class TestV036RobustnessConcurrencyAndMcpChaos(unittest.TestCase):
         ]).encode("utf-8") + b"\n")
 
         proc = subprocess.run(
-            [sys.executable, str(CLI_PATH), "mcp"],
+            [sys.executable, "-m", "sop_md", "mcp"],
             input=b"".join(frames),
             cwd="/",
+            env=_repo_python_env(),
             capture_output=True,
             check=False,
         )
@@ -794,12 +808,12 @@ class TestV036RobustnessConcurrencyAndMcpChaos(unittest.TestCase):
                 )
 
             proc = subprocess.Popen(
-                [sys.executable, str(CLI_PATH), "mcp"],
+                [sys.executable, "-m", "sop_md", "mcp"],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 cwd="/",
-                env={k: v for k, v in os.environ.items() if k != "SOP_WORKSPACE"},
+                env=_repo_python_env(strip_sop_workspace=True),
             )
             assert proc.stdin is not None and proc.stdout is not None
             try:

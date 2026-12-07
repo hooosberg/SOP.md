@@ -26,25 +26,25 @@
 - **Advisory Skill Trigger**: Install `skills/sop-runner/SKILL.md` into `SKILL.md`-compatible coding agents (empirically verified in Google Antigravity and headless GitHub Actions CI; protocol-compatible with Claude Code, Codex CLI, Gemini CLI, Cursor, OpenCode, Zed, Windsurf, Cline).
 
 ## Scope, Security Model & Known Limitations
-- **Maturity**: Single-author living specification draft (`v0.3.x`) with one zero-dependency Python 3.8+ stdlib reference CLI (`scripts/sop_cli.py`).
-- **Strict YAML Subset**: `sop_cli.py` uses a lightweight indentation-based YAML subset parser for zero-dependency portability; use `schema/*.json` with standard JSON Schema Draft 2020-12 validators when full schema validation is needed.
+- **Maturity**: Single-author living specification draft (`v0.3.x`) with one zero-dependency Python 3.8+ stdlib reference package (`sop_md/`: `core/` kernel + `cli.py` & `mcp.py`).
+- **Strict YAML Subset**: `sop_md` uses a lightweight indentation-based YAML subset parser for zero-dependency portability; use `schema/*.json` with standard JSON Schema Draft 2020-12 validators when full schema validation is needed.
 - **Trust Boundary**: `trails.log` assumes a Git-reviewed local workspace; permanent `x` vetoes require `human_signoff` to mitigate prompt-injection poisoning from untrusted external inputs.
 - **Lightweight Leak Check**: `sop-md sanitize` checks common personal home paths, known token prefixes, and non-example emails; pair with `gitleaks` or `trufflehog` for comprehensive secret scanning.
 - **Evaluation Status**: Actively dogfooded in multi-project workflows; publicly reproducible multi-model benchmark harnesses and datasets are currently in progress (no generalized percentage claims are made prior to open-sourcing the benchmark suite).
 
 ## Core Repository Files
 - [README.md](./README.md): English specification overview, quick start, mechanics, and known limitations.
-- [README.zh-CN.md](./README.zh-CN.md): Simplified Chinese edition.
+- [docs/README.zh-CN.md](./docs/README.zh-CN.md): Simplified Chinese edition.
 - [SPEC.md](./SPEC.md): Normative RFC 2119 specification (`v0.3`).
 - [schema/sop-frontmatter.schema.json](./schema/sop-frontmatter.schema.json): JSON Schema Draft 2020-12 for `.sop.md` frontmatter.
 - [schema/sop-workspace.schema.json](./schema/sop-workspace.schema.json): JSON Schema Draft 2020-12 for `sop-workspace.yaml`.
 - [schema/sop-run.schema.json](./schema/sop-run.schema.json): JSON Schema Draft 2020-12 for `runs/<run_id>/run.yaml`.
 - [integrations/claude-code/](./integrations/claude-code/): Deterministic Claude Code `PreToolUse` / `SessionStart` hook templates backed by `sop-md smell --json`.
 - [skills/sop-runner/SKILL.md](./skills/sop-runner/SKILL.md): `SKILL.md`-compatible agent runner bridge.
-- [scripts/sop_cli.py](./scripts/sop_cli.py): Zero-dependency Python 3.8+ stdlib CLI (`validate`, `validate-graph`, `activate`, `trail`, `smell`, `impact`, `graph`, `backprop`, `sanitize`, `init-run`, `mcp`, with `--json` support).
-- [tests/test_sop_cli.py](./tests/test_sop_cli.py): Conformance, chronology, and seeded monkey/fuzz test suite.
-- [ITERATION_LOG.md](./ITERATION_LOG.md): Sanitized per-release engineering findings and verification reports.
+- [sop_md/](./sop_md/): Zero-dependency Python 3.8+ stdlib reference package (`core/` kernel + `cli.py` + `mcp.py` stdio MCP server).
+- [tests/](./tests/): Conformance, chronology, architecture boundary, and seeded monkey/fuzz test suites.
+- [docs/ITERATION_LOG.md](./docs/ITERATION_LOG.md): Sanitized per-release engineering findings and verification reports.
 - [examples/](./examples/): Reference blueprints (`multi-project-network`, `financial-reconciliation`, `release-governance`, `information-syndication`).
-- [SAFETY_AND_COMPLIANCE.md](./SAFETY_AND_COMPLIANCE.md): Governance and human-in-the-loop charter.
+- [docs/SAFETY_AND_COMPLIANCE.md](./docs/SAFETY_AND_COMPLIANCE.md): Governance and human-in-the-loop charter.
 - [server.json](./server.json): Official MCP Registry manifest (`io.github.hooosberg/sop-md`, `uvx sop-md mcp`).
 - [CITATION.cff](./CITATION.cff): Citation metadata.

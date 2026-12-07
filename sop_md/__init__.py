@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from .adapters import MCP_SERVER_INSTRUCTIONS, MCP_TOOLS_SPEC, cmd_mcp, handle_mcp_request, main
+from .cli import main
+from .mcp import MCP_SERVER_INSTRUCTIONS, MCP_TOOLS_SPEC, cmd_mcp, handle_mcp_request
 from .core import (
     CLI_VERSION,
     cmd_activate,

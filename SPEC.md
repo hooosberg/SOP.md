@@ -158,7 +158,7 @@ To prevent workspace files from degrading into unbounded logs over months or yea
 
 ## 7. Graph Static Verification & Governance
 
-Compliant tooling (such as [`scripts/sop_cli.py`](./scripts/sop_cli.py)) statically validates:
+Compliant tooling (such as [`sop_md/`](./sop_md/)) statically validates:
 1. **Contract & Link Integrity**: All `sop://` URIs, relative paths, `@mount` directories, `extends:` inheritance targets, and `gate` enum values resolve cleanly against the schemas (`schema/*.json`).
 2. **Cycle Detection (DAG Invariant)**: No circular Master/Sub or `extends:` workspace dependencies exist.
 3. **Dataflow Soundness**: Every unit's required `inputs` (after applying any `bind:` mappings) are satisfied by Master `inputs` or preceding units' `outputs`, and all declared Master `outputs` are produced.

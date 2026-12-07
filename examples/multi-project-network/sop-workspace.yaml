@@ -8,7 +8,7 @@ name: "cross-domain-memory-network-demo"
 # Single Source of Truth for non-secret runtime defaults (units reference env.<key>)
 env:
   hash_algorithm: "sha256"
-  sanitizer_cmd: "python3 scripts/sop_cli.py sanitize"
+  sanitizer_cmd: "python3 -m sop_md sanitize"
   default_currency: "USD"
 
 # Decoupled physical mounts pointing to existing sibling example folders (zero folder moves)

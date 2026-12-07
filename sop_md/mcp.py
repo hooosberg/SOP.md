@@ -12,11 +12,11 @@ import urllib.parse
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from ..core.constants import CLI_VERSION, MAX_SOP_TEXT_BYTES, _emit_json, compact_json_mode
-from ..core.engine import cmd_activate, cmd_backprop
-from ..core.trails import cmd_smell, cmd_trail
-from ..core.validator import cmd_validate_graph
-from ..core.workspace import _FALLBACK_ROOTS, clear_fallback_roots, get_fallback_roots, set_fallback_roots
+from .core.constants import CLI_VERSION, MAX_SOP_TEXT_BYTES, _emit_json, compact_json_mode
+from .core.engine import cmd_activate, cmd_backprop
+from .core.trails import cmd_smell, cmd_trail
+from .core.validator import cmd_validate_graph
+from .core.workspace import _FALLBACK_ROOTS, clear_fallback_roots, get_fallback_roots, set_fallback_roots
 
 _MCP_STDOUT_MUTEX = threading.Lock()
 _MCP_SESSION_ROOTS = _FALLBACK_ROOTS  # Shared reference for protocol roots synced into core fallback

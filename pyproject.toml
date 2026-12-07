@@ -29,7 +29,7 @@ Repository = "https://github.com/hooosberg/SOP.md"
 Documentation = "https://github.com/hooosberg/SOP.md/blob/main/SPEC.md"
 
 [project.scripts]
-sop-md = "sop_md.adapters.cli:main"
+sop-md = "sop_md.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

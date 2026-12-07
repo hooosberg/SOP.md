@@ -5,11 +5,11 @@ from __future__ import annotations
 import argparse
 from typing import List, Optional
 
-from ..core.constants import CLI_VERSION, VALID_TRAIL_SYMBOLS, _emit_json
-from ..core.engine import cmd_activate, cmd_backprop, cmd_graph, cmd_impact, cmd_init_run
-from ..core.trails import cmd_smell, cmd_trail
-from ..core.validator import cmd_sanitize, cmd_validate, cmd_validate_graph
-from .mcp_server import cmd_mcp
+from .core.constants import CLI_VERSION, VALID_TRAIL_SYMBOLS, _emit_json
+from .core.engine import cmd_activate, cmd_backprop, cmd_graph, cmd_impact, cmd_init_run
+from .core.trails import cmd_smell, cmd_trail
+from .core.validator import cmd_sanitize, cmd_validate, cmd_validate_graph
+from .mcp import cmd_mcp
 
 
 def main(argv: Optional[List[str]] = None) -> int:

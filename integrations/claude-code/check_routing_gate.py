@@ -3,7 +3,7 @@
 Deterministic Claude Code PreToolUse hook for SOP.md routing gates.
 
 Reads Claude Code hook JSON from stdin, inspects active `HARD INHIBITED` (`x`)
-targets via `sop-md smell --json` (or repo-local `scripts/sop_cli.py`), and
+targets via `sop-md smell --json` (or repo-local `python3 -m sop_md`), and
 exits with code 2 to block tool calls that reference a hard-inhibited slug.
 
 Licensed under the MIT License.
@@ -18,7 +18,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
 
 def find_workspace(start: Path) -> Optional[Path]:
@@ -29,15 +29,18 @@ def find_workspace(start: Path) -> Optional[Path]:
     return None
 
 
-def build_cli_cmd(workspace: Path) -> Optional[List[str]]:
-    local_cli = Path(__file__).resolve().parents[2] / "scripts" / "sop_cli.py"
-    if local_cli.is_file():
-        return [sys.executable, str(local_cli), "smell", str(workspace), "--json"]
+def build_cli_cmd(workspace: Path) -> Tuple[Optional[List[str]], Optional[Dict[str, str]]]:
+    repo_root = Path(__file__).resolve().parents[2]
+    if (repo_root / "sop_md" / "__main__.py").is_file():
+        env = dict(os.environ)
+        prev = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{prev}" if prev else str(repo_root)
+        return [sys.executable, "-m", "sop_md", "smell", str(workspace), "--json"], env
     if shutil.which("sop-md"):
-        return ["sop-md", "smell", str(workspace), "--json"]
+        return ["sop-md", "smell", str(workspace), "--json"], None
     if shutil.which("uvx"):
-        return ["uvx", "sop-md", "smell", str(workspace), "--json"]
-    return None
+        return ["uvx", "sop-md", "smell", str(workspace), "--json"], None
+    return None, None
 
 
 def main() -> int:
@@ -54,11 +57,11 @@ def main() -> int:
     if ws is None:
         return 0
 
-    cmd = build_cli_cmd(ws)
+    cmd, cmd_env = build_cli_cmd(ws)
     if cmd is None:
         return 0
 
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    proc = subprocess.run(cmd, env=cmd_env, capture_output=True, text=True, check=False)
     if proc.returncode != 0 or not proc.stdout.strip():
         return 0
     try:

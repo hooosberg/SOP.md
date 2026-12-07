@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Architecture boundary tests enforcing strict core -> adapter separation in `sop_md`."""
+"""Architecture boundary & documentation link integrity tests for `sop_md`."""
 
 from __future__ import annotations
 
 import ast
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -20,11 +21,12 @@ from sop_md.core.workspace import resolve_workspace_with_source  # noqa: E402
 
 
 class TestMicrokernelArchitectureBoundaries(unittest.TestCase):
-    def test_core_modules_never_import_adapters_or_mcp_protocol(self) -> None:
+    def test_core_modules_never_import_cli_or_mcp_host_layers(self) -> None:
         core_dir = REPO_ROOT / "sop_md" / "core"
         core_files = sorted(core_dir.glob("*.py"))
         self.assertGreaterEqual(len(core_files), 6)
 
+        forbidden_mods = {"sop_md.cli", "sop_md.mcp", "cli", "mcp"}
         forbidden_tokens = ("jsonrpc", "MCP_TOOLS_SPEC", "Content-Length", "handle_mcp_request")
         for py_file in core_files:
             src = py_file.read_text(encoding="utf-8")
@@ -32,15 +34,17 @@ class TestMicrokernelArchitectureBoundaries(unittest.TestCase):
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):
                     for alias in node.names:
-                        self.assertFalse(
-                            alias.name.startswith("sop_md.adapters"),
-                            f"{py_file.name} must not import adapter module `{alias.name}`",
+                        self.assertNotIn(
+                            alias.name,
+                            forbidden_mods,
+                            f"{py_file.name} must not import host interface module `{alias.name}`",
                         )
                 elif isinstance(node, ast.ImportFrom):
                     mod = node.module or ""
-                    self.assertFalse(
-                        mod.startswith("sop_md.adapters") or mod.startswith("adapters"),
-                        f"{py_file.name} must not import from adapter module `{mod}`",
+                    self.assertNotIn(
+                        mod,
+                        forbidden_mods,
+                        f"{py_file.name} must not import from host interface module `{mod}`",
                     )
             for tok in forbidden_tokens:
                 self.assertNotIn(tok, src, f"Core module {py_file.name} must remain host-protocol agnostic (found `{tok}`)")
@@ -71,7 +75,11 @@ class TestMicrokernelArchitectureBoundaries(unittest.TestCase):
                 if old_env is not None:
                     os.environ["SOP_WORKSPACE"] = old_env
 
-    def test_package_module_and_legacy_script_entrypoints_match(self) -> None:
+    def test_python_module_entrypoint_and_minimal_layout(self) -> None:
+        self.assertFalse((REPO_ROOT / "scripts").exists(), "Legacy `scripts/` duplicate directory should stay removed")
+        self.assertTrue((REPO_ROOT / "sop_md" / "core").is_dir())
+        self.assertTrue((REPO_ROOT / "sop_md" / "cli.py").is_file())
+        self.assertTrue((REPO_ROOT / "sop_md" / "mcp.py").is_file())
         p_mod = subprocess.run(
             [sys.executable, "-m", "sop_md", "--version"],
             cwd=str(REPO_ROOT),
@@ -79,18 +87,23 @@ class TestMicrokernelArchitectureBoundaries(unittest.TestCase):
             text=True,
             check=False,
         )
-        p_shim = subprocess.run(
-            [sys.executable, str(REPO_ROOT / "scripts" / "sop_cli.py"), "--version"],
-            cwd=str(REPO_ROOT),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
         self.assertEqual(p_mod.returncode, 0, p_mod.stderr)
-        self.assertEqual(p_shim.returncode, 0, p_shim.stderr)
-        expected = f"sop-md {sop_md.__version__}"
-        self.assertEqual(p_mod.stdout.strip(), expected)
-        self.assertEqual(p_shim.stdout.strip(), expected)
+        self.assertEqual(p_mod.stdout.strip(), f"sop-md {sop_md.__version__}")
+
+    def test_markdown_relative_links_have_zero_broken_targets(self) -> None:
+        md_files = [REPO_ROOT / "README.md", REPO_ROOT / "SPEC.md", REPO_ROOT / "llms.txt"] + sorted(
+            (REPO_ROOT / "docs").glob("*.md")
+        )
+        link_re = re.compile(r"\]\((\.\.?/[^)#\s]+)")
+        broken: list[str] = []
+        for md in md_files:
+            text = md.read_text(encoding="utf-8")
+            for match in link_re.finditer(text):
+                rel_target = match.group(1)
+                resolved = (md.parent / rel_target).resolve()
+                if not resolved.exists():
+                    broken.append(f"{md.relative_to(REPO_ROOT)} -> {rel_target}")
+        self.assertEqual(broken, [], f"Broken relative Markdown links detected: {broken}")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
 # SOP.md
 
-[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![License: MIT](https://img.shields.io/badge/License-MIT-555555.svg)](./LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![License: MIT](https://img.shields.io/badge/License-MIT-555555.svg)](../LICENSE)
 
 **面向多步 AI 智能体作业的纯文本工作流契约与有界路由规范**
 
-[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](./SPEC.md) · [**Schemas (`schema/`)**](./schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](./llms.txt)
+[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt)
 
 ---
 
@@ -31,7 +31,7 @@ flowchart LR
 | 层级 / 机制 | 作用范围 | 状态模型 | 与 `SOP.md` 的协作关系 |
 | :--- | :--- | :--- | :--- |
 | **`MCP`** / Function Calling | 工具、API 与 GUI 连接 | 无状态调用 | 解决步骤内部“如何调用具体工具” |
-| **`SKILL.md`** | 单一可复用原子能力 | 无状态指令 + 脚本 | 通过 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 桥接接入支持技能的智能体 |
+| **`SKILL.md`** | 单一可复用原子能力 | 无状态指令 + 脚本 | 通过 [`skills/sop-runner/SKILL.md`](../skills/sop-runner/SKILL.md) 桥接接入支持技能的智能体 |
 | **`AGENTS.md` / `CLAUDE.md`** | 单代码仓静态规则 | 仓库常驻上下文 | `SOP.md` 补充跨目录 `@mounts`/`extends:`、门控编排与时间衰减路由 |
 | **会话内并发 / 云端 CI** | 单轮多子代理并发或云端 Git 触发 | 会话级瞬态或绑定 Runner | `SOP.md` 负责本地跨天人工门控衔接，并可在 CI 中做零 Token 静态校验 |
 | **`SOP.md`** | **跨会话、跨项目的带门控流程** | **静态 `.sop.md` + 可选 `run.yaml` + 仅追加 `trails.log`** | **建立在纯文件上的轻量流程契约与有界路由层** |
@@ -109,7 +109,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 **确定性宿主 Hooks 与 GitHub Actions CI 硬门禁**：
-- **Claude Code Hooks**：开箱即用的 `PreToolUse` / `SessionStart` 确定性拦截模板见 [`integrations/claude-code/`](./integrations/claude-code/)（消费 `sop-md smell --json` 自动拦截 `x` 硬抑制目标）。
+- **Claude Code Hooks**：开箱即用的 `PreToolUse` / `SessionStart` 确定性拦截模板见 [`integrations/claude-code/`](../integrations/claude-code/)（消费 `sop-md smell --json` 自动拦截 `x` 硬抑制目标）。
 - **GitHub Actions**：
 ```yaml
 - uses: hooosberg/SOP.md@v0.3.7
@@ -119,14 +119,14 @@ python3 -m unittest discover -s tests -v
     sanitize: "true"
 ```
 
-**跨领域参考示例**：[`examples/multi-project-network/`](./examples/multi-project-network/) · [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) · [`examples/release-governance/`](./examples/release-governance/) · [`examples/information-syndication/`](./examples/information-syndication/)
+**跨领域参考示例**：[`examples/multi-project-network/`](../examples/multi-project-network/) · [`examples/financial-reconciliation/`](../examples/financial-reconciliation/) · [`examples/release-governance/`](../examples/release-governance/) · [`examples/information-syndication/`](../examples/information-syndication/)
 
 ---
 
 ## 4. 接入方式与已知边界
 
 - **提示词软引导 vs. 确定性硬门禁**：通过 `SKILL.md` + `AGENTS.md` 按需触发可让日常普通问答保持零额外开销，**但提示词引导属于非确定性软约束**；团队与生产门禁应在 **GitHub Actions**、**Git pre-commit 钩子**或客户端生命周期 Hooks 中确定性执行 `validate`、`validate-graph` 与 `sanitize`。
-- **项目阶段与受限 YAML 子集**：本项目目前是由单一作者维护的早期演进草案与单一 Python 3.8+ 标准库实现（`scripts/sop_cli.py`）。为保持零外部依赖，CLI 内置缩进式 YAML 子集解析器（不支持完整 YAML 1.2 锚点或任意深层嵌套）；需要严格 Schema 校验时请配合 `check-jsonschema` 使用 [`schema/`](./schema/)。
+- **项目阶段与受限 YAML 子集**：本项目目前是由单一作者维护的早期演进草案与单一 Python 3.8+ 标准库参考包（[`sop_md/`](../sop_md/)：`core/` 内核 + `cli.py` 与 `mcp.py` 入口）。为保持零外部依赖，CLI 内置缩进式 YAML 子集解析器（不支持完整 YAML 1.2 锚点或任意深层嵌套）；需要严格 Schema 校验时请配合 `check-jsonschema` 使用 [`schema/`](../schema/)。
 - **信任边界与轻量防呆定位**：`trails.log` 假设运行于受 Git 审查的本地工作区——写入永久 `x` 硬否决须经 `human_signoff` 确认，防范外部不可信网页提示词注入投毒；`sop-md sanitize` 是防顺手提交本机路径/私人邮箱的轻量卫生检查，不能替代 `gitleaks` 或 `trufflehog`。
 
 ---
@@ -161,4 +161,4 @@ python3 -m unittest discover -s tests -v
 }
 ```
 
-本项目全仓采用 **[MIT License](./LICENSE)**（统一覆盖规范文档、JSON Schema、模板、示例、参考 CLI、测试套件、Agent Skill、MCP 桥接、Hooks 与 GitHub Action）。
+本项目全仓采用 **[MIT License](../LICENSE)**（统一覆盖规范文档、JSON Schema、模板、示例、参考 CLI、测试套件、Agent Skill、MCP 桥接、Hooks 与 GitHub Action）。
