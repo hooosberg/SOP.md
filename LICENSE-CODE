@@ -1,7 +1,7 @@
 Apache License, Version 2.0
 http://www.apache.org/licenses/LICENSE-2.0
 
-Copyright (c) 2026 Yuanbo Hu (@Hooosberg, https://hooosberg.com) and Contributors.
+Copyright (c) 2026 Hooosberg (@hooosberg, https://hooosberg.com) and Contributors.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use the reference CLI scripts, agent skills, GitHub Action, and tooling in `scripts/`, `skills/`, and `action.yml` (including the `sop-md` PyPI distribution) except in compliance with the License.
 

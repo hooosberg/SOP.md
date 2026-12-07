@@ -2,7 +2,7 @@
 
 - **Version**: `0.3.2`
 - **Status**: Draft / Living Standard
-- **Originated by**: Yuanbo Hu ([@Hooosberg](https://hooosberg.com))
+- **Originated by**: Hooosberg ([@hooosberg](https://hooosberg.com))
 - **DOI**: `10.5281/zenodo.24857581` (CERN Zenodo Concept DOI — resolves to latest release)
 - **Source Archive**: [Software Heritage](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) (UNESCO/INRIA)
 - **License**: [CC BY 4.0](./LICENSE-SPEC) (Specification, Schemas, Templates & Examples); Reference CLI, Agent Skills & GitHub Action under [Apache-2.0](./LICENSE-CODE)
@@ -147,7 +147,7 @@ Agents MUST NOT place hard inhibition (`x`) on a shared node unilaterally after 
 ### 6.3 Bounded Long-Term Growth & Self-Compaction (Hot/Cold Consolidation)
 To prevent workspace files from degrading into unbounded logs over months or years—without introducing heavy compaction daemons—`SOP.md` enforces lightweight **hot/cold boundaries** and **header-declared self-compaction** where bounded signals guide agent consolidation:
 
-1. **Hot vs. Cold `runs/` Isolation**: Keep only unfinished batches (`running`, `blocked`, `awaiting_signoff`) directly under `runs/`. Move completed or abandoned batches to `runs/archive/YYYY-QN/`; tooling and agents MUST skip `runs/archive/` during routine auto-resume scans to keep lookups $O(1)$.
+1. **Hot vs. Cold `runs/` Isolation**: Keep only unfinished batches (`running`, `blocked`, `awaiting_signoff`) directly under `runs/`. Move completed or abandoned batches to `runs/archive/YYYY-QN/`; tooling and agents MUST skip `runs/archive/` during routine auto-resume scans to keep active context bounded.
 2. **Self-Compacting `trails.log` (Soft Cap: `150` entries)**: Keep a 3-line `# Compaction Policy` header at the top of `trails.log`. When active entries exceed `150`, tooling surfaces a read-only compaction hint (never mutating silently); on consolidation, the agent or operator appends evicted lines to a cold audit log (`archive/trails-YYYY.log`, skipped on routine reads), drops expired `~` cooldowns and `> 30d` transient `!` blips, folds repetitive old `+`/`-` entries by target frequency, and **MUST preserve all active `x` hard-inhibit vetoes**.
 3. **Thin Hub Index (`sop-workspace.yaml`)**: The workspace hub MUST remain a thin routing index (no execution diaries or logs); human evolution narratives belong in separate cold-archive documents excluded from routine task activation.
 4. **Bounded `Field Notes` (Soft Cap: `12` entries/unit)**: Consolidate overlapping entries or promote mature invariants into the unit body once the soft cap is exceeded.

@@ -3,9 +3,8 @@ title: "SOP.md: A Domain-Agnostic Specification for Stateful Information Flows a
 message: "If you reference or build upon the SOP.md specification in research or software, please cite it as below."
 type: software
 authors:
-  - family-names: Hu
-    given-names: Yuanbo
-    alias: Hooosberg
+  - name: "Hooosberg"
+    alias: "hooosberg"
     website: "https://hooosberg.com"
 version: 0.3.2
 doi: 10.5281/zenodo.24857581

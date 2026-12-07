@@ -1,181 +1,76 @@
 # SOP.md (`v0.3.2`)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
+[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
 
-**面向 AI 智能体的有状态信息流、程序性记忆图谱与痕量路由纯文本开放规范**
+**面向多步 AI 智能体作业的纯文本工作流契约与有界路由规范**
 
-[**技术白皮书官网**](https://hooosberg.com/sop/) · [**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**治理与安全宪章**](./SAFETY_AND_COMPLIANCE.md) · [**Agent 索引 (`llms.txt`)**](./llms.txt) · [**变更日志**](./CHANGELOG.md)
-
-| 权威归档、官方分发与收录 | 已核验公开锚点 |
-| :--- | :--- |
-| **永久学术与源码归档** | [**CERN Zenodo Concept DOI**](https://doi.org/10.5281/zenodo.24857581)（`10.5281/zenodo.24857581`，始终解析至最新版本 · 纳入 OpenAIRE 学术索引） · [**Software Heritage（UNESCO / INRIA）**](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md)（ISO/IEC 18670 永久源码指纹 SWHID） |
-| **官方包与生态分发** | [**PyPI `sop-md`**](https://pypi.org/project/sop-md/)（OIDC 可信发布 · 零外部依赖） · [**GitHub Marketplace 官方 Action**](https://github.com/marketplace/actions/sop-md-validator-sanitizer)（*AI Assisted* 与 *Code quality* 类目） · [**Agent Skills 注册表（`skills.sh`）**](https://skills.sh/hooosberg/sop.md/sop-runner) |
-| **权威索引收录与精选** | 收录于 [**TeleAI-UAGI / Bloo-Mind AI `Awesome-Agent-Memory`**](https://github.com/TeleAI-UAGI/Awesome-Agent-Memory)（中国电信人工智能研究院 UAGI 团队维护，*Emerging projects*） · 入选 [**Qiita Advent Calendar 2026**](https://qiita.com/advent-calendar/2026/ai-collabo-engineering)（*AI 协作工程 Series 3* 第 7 日） |
+[**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**治理与安全宪章**](./SAFETY_AND_COMPLIANCE.md) · [**Agent 索引 (`llms.txt`)**](./llms.txt) · [**变更日志**](./CHANGELOG.md)
 
 ---
 
-## 摘要（Abstract）
+## 为什么需要 `SOP.md`？
 
-当前 AI 智能体生态已逐步标准化**外部工具连接**（`MCP`）与**无状态原子技能**（`SKILL.md`），而智能体记忆研究主要集中在**情景记忆**（会话历史）与**语义记忆**（基于向量的静态知识检索）。但在软件发版治理、财务对账、合规审计与多项目并发运营等长周期工作流中，系统失效主要发生在第三类长期记忆——**程序性记忆（Procedural Memory）**：即如何维护有状态的数据流契约、强制不可逆操作的人工终审边界、消除跨文档规则漂移，并在外部端点状态随时间变化时实现自适应路由。
+当前 AI 智能体工具链已经对**工具调用接口**（`MCP`）、**无状态单步技能**（`SKILL.md`）以及**单代码仓静态规则**（`AGENTS.md` / `CLAUDE.md`）形成了清晰约定。
 
-`SOP.md`（`v0.3.2`）提出一种跨领域、Git 原生、零外部依赖的纯文本规范，由两层解耦结构组成：
-1. **静态硬骨架 — 分层组合有向无环图（$G = (V, E_{\text{comp}})$）+ 顺序流水线契约**：`master` 流程组合可复用 `sub` 节点（支持可选 Master 嵌套与主流程内 `inputs -> gate -> outputs` 顺序数据流校验）、工作区级单点真源（`env`）、物理目录逻辑挂载（`@mounts`）、按需父级继承（`extends:`）以及跨会话断点状态总线（`run.yaml`）。
-2. **动态痕量覆盖层（`trails.log`）**：受生物学痕量协同（Stigmergy）与信息素挥发机制启发，采用仅追加式 5 符号足迹日志（`+ / - / x / ~ / !`）并在读取时执行指数半衰期衰减，在不修改静态站点契约的前提下实现自适应权重演化与负向记忆保留。
+但在个人开发者或小团队日常跑**跨天、跨会话、跨项目的长链路流程**（如软件发版治理、财务三方对账、合规核验、多渠道内容分发）时，真正容易出事故的往往是这些层级之间的连接处：
+- 散落在多个 Markdown 文档中的上下游输入输出产物名悄悄漂移、断链；
+- 涉及发版、资金或外部发布的不可逆动作缺少明确的人工签字停机位（`human_signoff`）；
+- 隔天续跑或切换不同客户端时，丢失中间产物验收进度与阻塞原因；
+- 外部接口遇到限流、维护窗口或永久废弃时，无状态智能体要么盲目重试报错端点，要么直接涂改静态流程文档导致 Git 历史混乱。
 
-在两组受控双盲 A/B 实验中（见第 4 节），将 27 份真实多项目操作文档（`257.8 kB`）重构为等价 `SOP.md` 第一层结构后，在保持 `20/20` 规则召回精度一致的前提下，盲测总上下文读取量下降 **81.5%**（`309.1 kB` $\to$ `57.3 kB`）；用 `trails.log` 原型替代静态 YAML 显式权重后，跨 3 阶段（185 天）累计输出 Token 下降 **48.3%**、静态站点文件篡改数由 `5` 降至 `0`（沙盒读取量 `+8.3%` 的原因与边界发现在第 4 节如实披露）。
+`SOP.md`（`v0.3.2`）采用 **Git 原生纯文本（Markdown + 严格受限的 YAML 子集）** 配合一个 **零第三方依赖的 Python 3.8+ 标准库 CLI（`sop-md`）**，将上述问题拆解为干净的两层：
 
-![图 1：SOP.md v0.3 双层程序性记忆与痕量路由架构](./docs/assets/sop-architecture-bw.svg)
+1. **可静态校验的工作流契约与断点状态**：通过 `master` 主流程编排可复用 `sub` 子节点，显式声明 `inputs -> gate -> outputs` 数据流契约（支持 `bind:` 槽位映射）、工作区共享常量与逻辑目录挂载（`sop-workspace.yaml`），以及跨会话断点文件（`runs/<run_id>/run.yaml`）。无需消耗任何大模型 Token，即可在本地或 CI 中完成静态契约验图。
+2. **仅追加的时间衰减路由日志（`trails.log`）**：将外部端点的真实执行结果按单行 5 符号格式（`+`、`-`、`x`、`~`、`!`）追加记录，在读取时按预设指数半衰期计算路由状态——既能保留高优先级硬否决记录（`x`）和冷却期/前置条件门控（`~ until:` / `req:`），又无需改动任何静态 `.sop.md` 契约文件。
 
----
-
-## 1. 在智能体协议栈与长期记忆分类中的定位
-
-| 层级 / 记忆类型 | 核心职责 | 代表规范 / 系统 | `SOP.md` 补齐的结构边界 |
-| :--- | :--- | :--- | :--- |
-| **工具接口层** | 外部 API、进程与 GUI 交互协议 | `MCP`、Function Calling | 解决“如何调工具”，不定义多步因果顺序与审批状态 |
-| **原子能力层** | 无状态、可复用的单一技能封装 | `Agent Skills`（`SKILL.md`）、插件 | 封装公共技能，缺乏面向本地资产的有状态数据契约 |
-| **单仓静态上下文** | 单代码仓的编码规范与项目说明 | `AGENTS.md`、`CLAUDE.md`、`.cursorrules` | 局限于单一仓库，无法表达跨项目共享拓扑与运行断点 |
-| **情景记忆** | 历史会话记录与操作日志 | 聊天日志、Mem0、平铺流水日记 | 线性累积导致上下文膨胀 $\to$ 结构化 `runs/<id>/run.yaml` 总线 |
-| **语义记忆** | 静态事实、定义与知识库 | 向量 RAG、GraphRAG、Wiki | 仅存静态事实，不含步骤门控与不可逆操作边界 |
-| **程序性记忆** | **跨项目有状态流程、数据契约、人工门控与动态路由** | **`SOP.md`（`v0.3`）** | **纯文本 DAG 硬骨架 + 追加式半衰期痕量层（零数据库、Git 原生）** |
-
-### 1.1 与主流 AI 智能体工作流及技能机制的本质区别
-
-2025–2026 年，主流 AI 编程工具已高度收敛到 `AGENTS.md`（仓库常驻规则）、`SKILL.md`（已捐入 Linux 基金会 AAIF 的 Agent Skills 开放标准）与生命周期 Hooks——早期静态 Markdown 提示词宏正被逐步淘汰并收编进 `SKILL.md`（例如 Google Antigravity 已通过 `migrate-workflows` 废弃旧 `.agents/workflows/*.md` 并迁移至 `SKILL.md`）。厘清 **`SOP.md` 与主流方案的边界与互补关系** 至关重要：
-
-| 主流生态 / 机制 | 作用范围 | 状态与路由模型 | 与 `SOP.md` 的真实关系（互补而非替代） |
-| :--- | :--- | :--- | :--- |
-| **`SKILL.md`（AAIF 标准）** 与旧式斜杠工作流 | 单次会话内的原子能力包或 Prompt 宏 | 无状态；按需渐进加载静态指令与附属脚本 | `SOP.md` **不取代 `SKILL.md`**——反而通过单个桥接技能（`sop-runner/SKILL.md`）运行，把原子技能编排进有状态的长链路流水线 |
-| **会话内代码编排器**（如 Antigravity `run_workflow`） | 单次对话内的 Python 异步多智能体扇出（`parallel` / `pipeline`） | 会话内瞬态状态，对话结束即销毁 | 擅长单次任务内的高并发执行；`SOP.md` 负责**跨天、跨客户端**断点续跑（`run.yaml`）与人工签批暂停 |
-| **IDE 剧本与规则体系**（Claude Code Skills/Hooks、Cursor Rules、Windsurf Workflows、Devin Playbooks） | 单代码仓库内的开发流程与确定性工具拦截钩子 | 偏无状态指令 + 扁平堆叠的 `Gotchas` / `Auto Memory` 文本 | `SOP.md` 补齐了静态数据流 DAG 体检（`validate-graph`）、跨项目 `@mounts`/`extends:` 与带半衰期的动态避坑路由 |
-| **事件驱动 CI 工作流**（GitHub Agentic Workflows `gh-aw`） | 绑定 GitHub Actions 与 Safe Outputs 防火墙的仓库自动化 | 由 Issue/PR/Cron 事件在云端沙盒触发 | 极适合云端仓库 CI/CD；`SOP.md` 坚持本地优先、领域中立（覆盖财税、发版、审计、CLI/GUI 混合流）且零平台锁定 |
-| **步骤门控型 SOP 提示词**（如 AWS Strands `agent-sop`） | 单条流程的 RFC 2119（`MUST`/`SHOULD`）参数化引导 | 通过 MCP/Skill 逐步喂给模型，无跨项目图谱与时间衰减层 | 同享 RFC 2119 严谨度；`SOP.md` 进一步扩展出多对多共享子图、`bind:` 槽位验图、`run.yaml` 续跑与 `trails.log` 挥发路由 |
-| **`SOP.md`（`v0.3.2`）** | **跨项目、跨会话、领域中立的通用信息流** | **三平面解耦**：不可变 DAG 契约 + 冷热分层 `run.yaml` + 读取期半衰期 `trails.log`（含 `x` 负向记忆与 `150` 行自压缩） | **架在 `MCP`、`SKILL.md` 与 `AGENTS.md` 之上的有状态程序性记忆与动态路由层** |
-
-**核心架构差异（主流工作流尚未融合的 5 项能力）：**
-1. **可静态编译校验的数据流电路板（`inputs -> gate -> outputs` + `bind:`）**：不同于纯散文式 Prompt 工作流，`sop_cli.py validate-graph` **零 Token、不调大模型**即可静态检查 DAG 环路、上下游产物断链与 `env` 配置漂移。
-2. **跨天、跨客户端、人机签批的一等公民状态机**：借助 `runs/<id>/run.yaml` 与三态闸门（`auto` / `checkpoint` / `human_signoff`），周一在 Claude Code 跑了一半并等待主管签字的流程，周四换 Antigravity 或 Codex 依然可无损续跑。
-3. **跨项目多对多记忆图与物理存储解耦（`extends:` + `@mounts` + `Field Notes` 反哺）**：不强迫搬迁硬盘上的历史文件夹，共享 Sub-SOP 节点的 `[verified: YYYY-MM]` 踩坑经验一处更新、所有挂载它的跨项目 Master 流程自动免疫。
-4. **硬骨架 + 黏菌/蚁群信息素动态路由层（`trails.log`）**：用读取期指数半衰期衰减将“稳定流程骨架”与“易变外部状态”彻底解耦，提供高优先级**负向程序性记忆**（`x`，150 天半衰期）、不抹除历史深度的冷却与前置条件门控（`~ until:` / `req:`），以及零惩罚瞬时抖动（`!`）。
-5. **内建防熵增与公开仓脱敏防火墙**：`runs/archive/` 冷热隔离保持 $O(1)$ 检索、`Field Notes`（$\le 12$ 条/节点）合并、`trails.log`（`150` 行文件头自压缩且永保生效 `x` 抑制）以及提交前 `sanitize` 扫描，根治长期运行中的记忆腐烂与隐私泄漏。
-
----
-
-## 2. AI 智能体、IDE 与运行时兼容矩阵
-
-`SOP.md` 采用**智能体无关、运行时中立**的纯文本设计（Markdown + YAML Frontmatter），参考校验器 `scripts/sop_cli.py` 仅使用 Python 3 标准库、零第三方依赖。任何可读写本地文件的 AI 工具均可直接接入：
-
-| 生态分类 | 兼容工具与平台 | 接入方式 | 最低运行要求 |
-| :--- | :--- | :--- | :--- |
-| **命令行编码智能体** | **Claude Code**、**OpenAI Codex CLI**、**Gemini CLI**、**OpenCode**、**Qwen Code**、**Goose**、**Crush**、**OpenHands**、**Aider** | 运行 `npx skills add hooosberg/SOP.md --skill sop-runner` 一键安装，或将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制至 `.agents/skills/sop-runner/`、`.claude/skills/sop-runner/`、`.opencode/skills/sop-runner/`、`.gemini/skills/sop-runner/` 或 `.qwen/skills/sop-runner/` | 本地文件读写 + 可选 Python 3.8+ |
-| **AI IDE 与桌面客户端** | **Google Antigravity**、**Cursor**、**Zed**、**Windsurf**、**GitHub Copilot (VS Code)**、**Kilo Code**、**Cline**、**Cherry Studio**、**WorkBuddy / CodeBuddy**、**Trae**、**Qoder** | 通过 `npx skills add` 安装，或将 `skills/sop-runner/SKILL.md` 挂载至 `.agents/skills/`、`.codebuddy/skills/`、`.trae/skills/`、`.qoder/skills/`，根目录放置 `sop-workspace.yaml` | 纯文本访问（无需安装专用 IDE 插件） |
-| **本地、个人与自托管智能体** | **Ollama**、**llama.cpp**、**vLLM**、**OpenClaw**、**nanobot**、**ZeroClaw** 及自研 Agent 框架 | 挂载 `sop-runner` 技能，或将 `python3 scripts/sop_cli.py activate` 与 `smell` 作为前置上下文构造器，约束小上下文窗口消耗 | 仅需 Python 3.8+ 标准库 |
-| **互补开放协议** | **`MCP`**、**`Agent Skills (SKILL.md)`**、**`AGENTS.md`**、**Git / GitHub Actions** | Sub-SOP 执行体可直接调用 MCP 工具或技能；CI 流水线可直接运行 `validate`、`validate-graph` 与 `sanitize` | 标准 Git + JSON Schema 2020-12 |
-
-> **实测验证范围说明**：`SOP.md` 不绑定任何厂商专有运行时钩子，跨平台可移植性基于纯文本 Markdown/YAML、开放 `SKILL.md` 约定与零依赖 Python 3.8+ 标准库 CLI。目前端到端智能体执行与自动化 CI 已在 **Google Antigravity** 与 **GitHub Actions（无头 Python 3）** 中完成实测验证；其余工具为协议与纯文本层面的设计兼容。
-
-### 快速安装（一行 CLI 安装或零依赖手动复制）
-
-支持通过开放的 [`skills`](https://skills.sh) CLI 一键安装至主流客户端（**OpenCode**、**Claude Code**、**Codex**、**Gemini CLI**、**Cursor**、**Zed**、**Kilo Code**、**CodeBuddy** 等），也可在无任何包管理器的环境下直接复制纯文本文件：
-
-```bash
-# 方式 A — 通用 Agent Skills CLI（自动识别或通过 -a opencode / codex / claude-code / gemini-cli / cursor / zed / codebuddy 指定）
-npx skills add hooosberg/SOP.md --skill sop-runner
-
-# 方式 B — 直接通过 uvx 从 PyPI 零安装直跑校验 CLI（或 `pip install sop-md`）
-uvx sop-md validate-graph sop-workspace.yaml
+```mermaid
+flowchart LR
+    WS["sop-workspace.yaml<br/>env · @mounts · registry · extends"] --> M["Master SOP (*.sop.md)<br/>有序 units + bind: 槽位映射"]
+    M --> S["共享 / 本地 Sub-SOP<br/>inputs -> gate -> outputs"]
+    S <--> RUN["runs/&lt;run_id&gt;/run.yaml<br/>断点续跑阶段 · 产物 · 阻塞项"]
+    TR["trails.log（仅追加）<br/>+ / - / x / ~ / ! 半衰期衰减路由"] -. "读取时核查端点状态" .-> S
 ```
 
-1. **手动零依赖方式（不要把整个仓库直接塞进技能目录）**：将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制到客户端的技能目录 `<skills-dir>/sop-runner/SKILL.md`（例如 `.agents/skills/sop-runner/SKILL.md`、`.opencode/skills/sop-runner/SKILL.md`、`~/.codex/skills/sop-runner/SKILL.md`、`~/.gemini/skills/sop-runner/SKILL.md` 或 `~/.claude/skills/sop-runner/SKILL.md`）。针对 **OpenCode**（兼容 `v1` 与 `v2`），可放入项目 `.opencode/skills/sop-runner/SKILL.md` 或全局 `~/.config/opencode/skills/sop-runner/SKILL.md`，并将下方触发钩子写入 `AGENTS.md` 或 `~/.config/opencode/AGENTS.md`。
-2. **可选 CLI 脚本**：将 [`scripts/sop_cli.py`](./scripts/sop_cli.py) 复制到技能同级 `scripts/` 目录或任意脚本路径，即可运行 `validate`、`validate-graph`、`activate`、`smell` 与 `sanitize`（仅依赖 Python 3.8+ 标准库）。
-3. **登记条件触发钩子**：将 [第 6.1 节](#61-条件式隐性触发零侵入杂活按需自动唤醒) 的 5 行触发规则写入客户端的全局或仓库指令文件（`AGENTS.md` / `CLAUDE.md` / `GEMINI.md` / `.cursorrules` 等）；若你在本机维护跨项目共享中枢，可一并写明你的中央 `sop-workspace.yaml` 路径。
+---
+
+## 1. 在智能体工具栈中的定位与边界
+
+`SOP.md` **不是**后台常驻调度引擎（无守护进程、无数据库，不替代 Airflow 或 Temporal），也**不取代** `MCP`、`SKILL.md` 或 `AGENTS.md`。它位于这些工具之上，是一套任何具备文件读写能力的智能体或 CI 流水线都能直接读取与校验的纯文本契约约定。
+
+| 层级 / 机制 | 作用范围 | 状态与路由模型 | 与 `SOP.md` 的协作关系 |
+| :--- | :--- | :--- | :--- |
+| **`MCP`** / Function Calling | 工具、API 与 GUI 连接协议 | 无状态请求/响应 | 解决“如何调用工具”；Sub-SOP 执行体按需调用 MCP 工具 |
+| **`SKILL.md`**（Agent Skills） | 单一可复用原子技能包 | 无状态渐进指令 + 附属脚本 | `SOP.md` 通过单个桥接技能（[`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md)）运行，将原子技能串联进带门控的多步流程 |
+| **`AGENTS.md` / `CLAUDE.md`** | 单代码仓规则与约定 | 仓库常驻上下文 + 扁平备忘 | `SOP.md` 补充了跨项目 `@mounts`/`extends:`、上下游产物验图与结构化 `run.yaml` 交接 |
+| **会话内并发编排器**（如子代理 `parallel`/`pipeline` 脚本） | 单次对话内的多代理并发扇出 | 瞬态运行状态，会话结束即销毁 | 适合单轮高并发任务；`SOP.md` 负责**跨天**断点恢复与 `human_signoff` 人工签批暂停 |
+| **CI 事件工作流**（如 GitHub Actions / `gh-aw`） | 云端仓库基于 Git/Cron 触发的自动化 | 绑定云端 Runner 执行周期 | `SOP.md` 面向本地跨 CLI/人工/GUI 混合流程，同时可在 CI 中调用 `sop-md` 执行确定性契约校验 |
+| **`SOP.md`（`v0.3.2`）** | **跨会话、多项目的带门控作业流程** | **三文件职责分离**：静态 `.sop.md` 契约 + 活跃 `run.yaml` 状态 + 时间衰减 `trails.log` | **建立在纯文本文件上的轻量流程契约与路由状态层** |
 
 ---
 
-## 3. 形式化模型与核心原语
+## 2. 快速上手与最小示例
 
-### 3.1 第一层：静态硬骨架 — 分层组合有向无环图（$G = (V, E_{\text{comp}})$）与顺序契约
+### 安装方式
 
-工作区定义为一个有限**分层组合有向无环图** $G = (V, E_{\text{comp}})$，其中节点集合 $V = V_{\text{master}} \cup V_{\text{sub}}$。显式图边表达多对多组合关系（`Master` $\to$ 共享 `Sub-SOP` 及可选 `Master` $\to$ `Master` 嵌套；共享节点入度 $\ge 2$，因此严格区别于树结构）。在每条 Master 内部，其有序 `units:` 列表按顺序流水线静态校验 `inputs -> gate -> outputs`（及可选 `bind:` 槽位映射）。`sop_cli.py validate-graph` 静态校验任意深度 Master 无环性、`extends:` 继承无环性、数据流完备性与 `env` 单点防漂移。
+```bash
+# 方式 A — 直接通过 uvx 从 PyPI 零安装运行校验 CLI（或执行 `pip install sop-md`）
+uvx sop-md validate-graph examples/multi-project-network/sop-workspace.yaml
 
-**`SOP.md` 与经典执行型 DAG（如 Airflow / Make / Prefect）的三点核心区别：**
-1. **解耦组合流水线 vs. 任意任务间硬连边**：`Sub-SOP` 节点之间不写死 `Sub -> Sub` 依赖，复用统一由 Master 顺序流水线与 `bind:` 槽位解耦衔接。
-2. **跨运行双时间尺度反馈（超越纯单向 DAG）**：单次运行保持无环，但跨运行维度显式引入两层反馈——慢尺度的 `Field Notes` 经验反向传播与中尺度的 `trails.log` 半衰期衰减路由。
-3. **面向受限大模型的声明式协议 vs. 后台调度引擎**：零常驻进程、零数据库，直接作为人类与 LLM 共享的纯文本认知契约，并内建 `human_signoff` 权责边界。
+# 方式 B — 通过开放的 skills.sh CLI 将桥接技能安装至主流编码客户端
+npx skills add hooosberg/SOP.md --skill sop-runner
 
-- **`sop-workspace.yaml`**：集中声明环境常量单点真源（`env`）、物理目录逻辑挂载（`mounts`，以 `@alias/...` 引用而无需搬迁历史目录）、共享节点注册表（`registry` / `sop://...`）、可选上级中枢继承（`extends:`）及 `trails_file`。
-- **主从契约（`.sop.md`）**：YAML Frontmatter 声明 `sop_version: "0.3"`、`kind`（`master` | `sub`）、`triggers`、`gate`（`auto` | `checkpoint` | `human_signoff`）、`inputs`、`outputs` 及可选 `bind:` 映射。
-- **情景断点总线（`runs/<run_id>/run.yaml`）**：紧凑结构化记录当前 `sop_id`、`stage`、已验收 `artifacts` 与显式 `blockers`，使跨会话或跨智能体接力无需重读冗长聊天历史。
-- **有界 `Field Notes` 反向传播**：经实战验证的模式级经验以 `[verified: YYYY-MM]` 写回共享 Sub-SOP（单节点软上限 $\le 12$ 条），所有上游 Master 流程自动继承且无关领域保持隔离。
+# 方式 C — 零包管理器手动复制
+# 将 skills/sop-runner/SKILL.md 复制至客户端技能目录（如 .claude/skills/sop-runner/ 或 .agents/skills/sop-runner/）
+# 可选：将 scripts/sop_cli.py 放到任意脚本路径（仅需 Python 3.8+ 标准库）
+```
 
-### 3.2 第二层：动态痕量覆盖层（`trails.log`）
-
-面向真实运行中“无状态、惰性写入”的 AI 智能体特性，运行期结果不修改任何静态 `.sop.md` 文件，而是向 `trails.log` 追加 1 行定长记录（`YYYY-MM-DD | <符号> | <目标> | <说明>`）。路由显著度在读取时按指数半衰期惰性求值（零后台常驻进程）：
-
-$$W(u, t) = \sum_{i \in E(u)} s_i \cdot 2^{-\frac{t - t_i}{H_i}}$$
-
-| 符号 | 语义定义 | 初始权重 ($s_i$) | 半衰期 ($H_i$) | 读取期路由行为（`sop_cli.py smell`） |
-| :---: | :--- | :---: | :---: | :--- |
-| **`+`** | 正向执行足迹 | $+1.0$ | `30 天` | 强化活跃通路；若连续闲置 $\ge 90$ 天且 $|W| < 0.15$，则衰减归入 `regrown grass`（“长回草坪”） |
-| **`-`** | 轻度操作摩擦 | $-0.6$ | `45 天` | 当 $W \le -0.15$ 时临时剪枝；随时间衰减至 $|W| < 0.15$ 且闲置 $\ge 90$ 天后自动回归草坪 |
-| **`x`** | 硬抑制（负向程序性记忆） | $-2.5$ | `150 天` | 最高优先级：阻止自动路由，直至出现更新日期的已验证 `+` 记录覆盖；满 150 天提示人工复核 |
-| **`~`** | 不应期冷却（`until:YYYY-MM-DD`，可选 `req:<cond>`） | $0.0$（日期/条件门控） | 日历到期 | 在 $t \le T$ 期间跳过而不抹除正向历史深度；到期后若含未核验 `req:` 条件，自动提示 `[PRECONDITION GATE]` |
-| **`!`** | 瞬时环境故障（如单次 502/超时） | $0.0$ | 仅留审计轨迹 | 保留事故记录但不惩罚路由权重（仅有 `!` 的目标保持中性 `0.0`） |
-
-`evaluate_trails()` 的状态判定遵循严格优先级：**`x`（硬抑制）$>$ `~`（活跃冷却）$>$ `req:`（未核验前置条件门控）$>$ 摩擦剪枝（$W \le -0.15$）$>$ 长回草坪（$|W| < 0.15$ 且距最近 `+`/`-` 活动 $\ge 90$ 天）$>$ 活跃 / 中性**。
-
-> **领域无关说明**：`trails.log` 中的 `<目标>` 标识符是完全抽象的通用资源节点——既可以是 CI 构建集群、API 端点、数据库副本、模型接口，也可以是外部网页或发布渠道。文档中出现的限流、维护窗口、只读锁等仅作为跨领域案例，而非协议本身的场景绑定。
-
-### 3.3 三级渐进式生长路径
-
-- **Level 0（单流程起步）**：仅需 1 份 `SOP.md` + 1 份 `run.yaml`，无需工作区配置与痕量日志。
-- **Level 1（多项目组网）**：当多个项目开始共用护栏与常量时，按需引入 `sop-workspace.yaml` 与 `extends:`。
-- **Level 2（自适应痕量路由）**：在真实运行出现成功、限流冷却、维护窗口或硬性阻断时，向 `trails.log` 追加单行记录。
-
----
-
-## 4. 受控双盲实证评测
-
-![图 2：SOP.md v0.3 两组受控双盲 A/B 实证评测结果](./docs/assets/sop-memory-graph-comparison.svg)
-
-### 实验 1：传统扁平文件夹 vs. `SOP.md` 第一层结构（$N = 27$ 份真实文档，`257.8 kB`）
-
-两名隔离运行的同模型子代理在完全等价的业务规则集合上独立完成 5 项复合任务（`20` 个精确采分点；全部字节指标统一采用十进制 `kB`）。其中 `SOP.md` 组在第一层规范上**全程未调用任何 Python 脚本、仅靠纯文本阅读协议结构**，用于隔离检验协议本身的纯文本结构增益。
-
-| 评测指标 | 传统扁平文件夹（基线） | `SOP.md` 第一层结构 | 相对变化 |
-| :--- | :---: | :---: | :---: |
-| 盲测总上下文读取量（`transcript_full`） | `309.1 kB` | **`57.3 kB`** | **`-81.5%`**（精简 5.4×） |
-| 5 项任务端到端总耗时 | `118 秒` | **`58 秒`** | **`-50.8%`**（提速 2.0×） |
-| 工具调用 / 文件检索次数 | `27 次`（读 23 次） | **`15 次`**（读 13 次） | **`-44.4%`** |
-| 跨会话断点恢复载荷 | `28.9 kB` | **`3.2 kB`** | **`-88.8%`** |
-| 跨文档活跃规则漂移与冲突数 | `5 处` | **`0 处`** | **`-100%`** |
-| 20 项规则准确召回率 | `20 / 20` | **`20 / 20`** | 精度持平 |
-
-### 实验 2：静态 YAML 显式权重 vs. `trails.log` 痕量挥发（跨 185 天 6 代理失忆接力）
-
-6 个同模型独立失忆子代理在 6 个合成通道上连续模拟 `Day 1` $\to$ `Day 12` $\to$ `Day 185` 三阶段接力（涵盖永久封禁、冷却到期、瞬时 502 故障与半年闲置）。该实验评测的是痕量原型脚本（`smell.py`），并直接暴露了轻度摩擦衰减至 `-0.035` 仍卡在 `Inhibited` 的边界问题，进而驱动了 `v0.3.0` 将 `-`（轻度摩擦）与 `x`（硬抑制）显式拆分。
-
-| 三阶段累计指标 | A 组（静态 YAML 显式权重） | B 组（`trails.log` 痕量层） | 相对变化 |
-| :--- | :---: | :---: | :---: |
-| 累计输出 Token（推理 + 编辑） | `27,048` | **`13,995`** | **`-48.3%`** |
-| 文件写入 / 编辑操作次数 | `18 次` | **`5 次`** | **`-72.2%`** |
-| 静态站点 `.sop.md` 被改动数 | `5 个文件` | **`0 个文件`** | **`-100%`** |
-| 累计写入数据体积 | `14.3 kB` | **`3.3 kB`** | **`-76.9%`** |
-| 工具调用次数 / 累计耗时 | `55 次` / `153 秒` | **`43 次`** / **`121 秒`** | **`-21.8%` / `-20.9%`** |
-| 工具返回读取总字节数 *（反向指标披露）* | `50.6 kB` | `54.8 kB` | `+8.3%` *（沙盒内重读 `smell.py`）* |
-| 185 天闲置与旧封禁处理 | 冻结于 `0.72`，依赖人工/心算日期 | 读取时确定性指数衰减 | 零漂移 |
-
-> **效度威胁与适用边界说明**：实验 1 基于单一真实多项目语料（$N=27$ 份文档）与单一模型族完成；实验 2 采用受控的 6 通道时间推演模拟而非长达 6 个月的真实自然时间纵向实验，且实验沙盒中放置了 4.6 kB 的 `smell.py` 源码文件（导致 3 个失忆代理重复读取并产生 `+8.3%` 读取微增；内置进外部 `sop_cli.py` 后该额外读取即消除）。上述数据应理解为结构性上下文与写入开销下降的受控证据，而非跨所有模型与领域的普适上界。
-
----
-
-## 5. 最小规范示例与零依赖 CLI 参考
+### 最小工作区与流程契约
 
 ```yaml
 # sop-workspace.yaml
 workspace_version: "0.3"
-name: "cross-domain-memory-network-demo"
-# 可选：按需惰性继承上级中枢：
+name: "ops-workspace-demo"
+# 可选：继承上级共享工作区中枢
 # extends: ["../shared-hub/sop-workspace.yaml"]
 env:
   hash_algorithm: "sha256"
@@ -212,36 +107,36 @@ units:
 ---
 ```
 
-### 零依赖参考 CLI（PyPI `sop-md` / `scripts/sop_cli.py`，仅用 Python 3 标准库）
+### 参考 CLI 命令（`sop-md` / `scripts/sop_cli.py`）
 
-> 以下所有命令均可通过 `uvx sop-md <command>`（或 `pip install sop-md` 后执行 `sop-md <command>`）与 `python3 scripts/sop_cli.py <command>` 等价调用。
+以下命令均可通过 `uvx sop-md <命令>`、`sop-md <命令>` 或 `python3 scripts/sop_cli.py <命令>` 等价运行：
 
 ```bash
-# 1. 校验全部 SOP 契约、引用链接与 RFC 2119 结构约束
-python3 scripts/sop_cli.py validate examples/
+# 1. 检查 Frontmatter 必填字段、子节点链接完整性与 RFC 2119 约束关键词
+sop-md validate examples/
 
-# 2. 静态图谱检验：DAG 无环检测、bind 数据流契约、挂载路径与 env 单点防漂移
-python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
+# 2. 静态图校验：环路检测、bind: 输入输出契约衔接、@mounts 目录与 env 硬编码漂移提醒
+sop-md validate-graph examples/multi-project-network/sop-workspace.yaml
 
-# 3. 意图驱动稀疏激活 + 自动回挂未完结 run.yaml + 实时痕量嗅探
-python3 scripts/sop_cli.py activate examples/multi-project-network/sop-workspace.yaml --query "software release"
+# 3. 按自然语言意图匹配 Master 流程，自动提取未完结 run.yaml 与当前端点路由状态
+sop-md activate examples/multi-project-network/sop-workspace.yaml --query "software release"
 
-# 4. 读取期半衰期嗅探或原子追加单行 5 符号足迹（支持 --until 冷却与 --req 前置条件门控）
-python3 scripts/sop_cli.py smell examples/multi-project-network/sop-workspace.yaml
-python3 scripts/sop_cli.py trail examples/multi-project-network/sop-workspace.yaml + release-mirror-a "Canary verified"
-python3 scripts/sop_cli.py trail examples/multi-project-network/sop-workspace.yaml "~" registry-x "Cooldown" --until 2026-06-01 --req "age>=30d"
+# 4. 查看时间衰减后的端点路由状态，或原子追加单行 5 符号记录
+sop-md smell examples/multi-project-network/sop-workspace.yaml
+sop-md trail examples/multi-project-network/sop-workspace.yaml + release-mirror-a "Canary verified"
+sop-md trail examples/multi-project-network/sop-workspace.yaml "~" registry-x "Rate limit" --until 2026-06-01 --req "age>=30d"
 
-# 5. 查询共享节点影响半径与导出 Mermaid 拓扑图
-python3 scripts/sop_cli.py impact examples/multi-project-network/sop-workspace.yaml shared/privacy-sanitize
-python3 scripts/sop_cli.py graph examples/multi-project-network/sop-workspace.yaml
+# 5. 查询共享子节点影响的 Master 流程范围，或导出 Mermaid 拓扑图
+sop-md impact examples/multi-project-network/sop-workspace.yaml shared/privacy-sanitize
+sop-md graph examples/multi-project-network/sop-workspace.yaml
 
-# 6. 提交前隐私脱敏审计（拦截本机路径、密钥、内部 Profile 与私人邮箱）
-python3 scripts/sop_cli.py sanitize .
+# 6. 轻量提交前泄漏防呆扫描（常见本机个人目录、主流密钥前缀与非示例私人邮箱）
+sop-md sanitize .
 ```
 
-### 一行接入 GitHub Actions CI（`action.yml`）
+### 接入 GitHub Actions CI（`action.yml`）
 
-在任意仓库的 PR 流水线中零依赖自动运行契约校验、图谱体检与隐私脱敏扫描：
+在 Pull Request 流水线中确定性校验流程契约、数据流连线与基础信息防泄漏：
 
 ```yaml
 - uses: hooosberg/SOP.md@v0.3.2
@@ -251,76 +146,108 @@ python3 scripts/sop_cli.py sanitize .
     sanitize: "true"
 ```
 
-### 跨领域参考范例（`examples/`）
-- [`examples/multi-project-network/`](./examples/multi-project-network/) — 跨领域多项目程序性记忆网络（含共享节点、`bind:`、`@mounts`、`run.yaml` 与 `trails.log`）。
-- [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) — 确定性三方财务对账与财务负责人终审门控。
-- [`examples/release-governance/`](./examples/release-governance/) — 软件构建核验、灰度健康检查、回滚不变量与发版审批。
-- [`examples/information-syndication/`](./examples/information-syndication/) — 多端点预填分发、异步回执回填与共享资源互斥。
+### 参考范例（`examples/`）
+- [`examples/multi-project-network/`](./examples/multi-project-network/) — 跨领域多项目共享子节点网络（含 `bind:`、`@mounts`、`run.yaml` 与 `trails.log`）。
+- [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) — 三方账目核对与 `human_signoff` 财务负责人签批门控。
+- [`examples/release-governance/`](./examples/release-governance/) — 构建核验、灰度检查、回滚约束与发版审批。
+- [`examples/information-syndication/`](./examples/information-syndication/) — 多端点暂存分发、回执核销与共享资源互斥声明。
 
 ---
 
-## 6. 调用机制、文档存储与经验生命周期
+## 3. 核心机制说明
 
-与“按名称显式调用单一能力”的 `SKILL.md` 不同，`SOP.md` 管理的是跨会话、分散且多步骤的流程。在实际部署中，最核心的两个实操问题是：**AI 应在何时调用 `SOP.md`？**以及**文档和试错踩出来的操作要点应该怎么存？**
+### 3.1 工作流契约与断点状态（第一层）
 
-### 6.1 条件式隐性触发（零侵入杂活，按需自动唤醒）
+- **工作区索引（`sop-workspace.yaml`）**：集中声明非机密环境常量（`env`）、将逻辑别名 `@alias/...` 映射到硬盘现有目录而无需搬迁历史文件夹（`mounts`）、注册跨项目复用的子节点（`registry` / `sop://...`），并支持按需继承上级共享工作区（`extends:`，内置环路检测）。
+- **主从契约（`.sop.md`）**：
+  - `kind: sub` 声明必填 `inputs`、`outputs`、`gate`（`auto` | `checkpoint` | `human_signoff`）、基于 RFC 2119 关键词的正文规则，以及有界 `## Field Notes` 实战备忘区（标注 `[verified: YYYY-MM]`，软上限 `<= 12` 条），使某一项目踩出的共性边界条件可被挂载该节点的所有主流程复用。
+  - `kind: master` 定义有序 `units:` 流水线；当不同项目的上游产物命名不一致时，通过 `bind:` 映射槽位而无需修改共享 Sub-SOP。
+  - `sop-md validate-graph` 静态核验每个子节点的 `inputs` 是否均由 Master 初始输入或前序节点 `outputs` 提供、Master 承诺的最终 `outputs` 是否均被产出、是否存在循环依赖，以及较长的 `env` 常量（`>= 8` 字符）是否被重复硬编码在子节点正文中。
+- **跨会话断点总线（`runs/<run_id>/run.yaml`）**：结构化记录当前 `sop_id`、`stage`、`status`、已验收 `artifacts` 与 `blockers`。已完结或废弃批次移入 `runs/archive/YYYY-QN/`（构建活跃恢复上下文时自动跳过归档批次，避免历史记录撑大模型上下文）。
 
-**不应**在每次简单问答（例如改一行代码、问一个语法问题）时都扫描 SOP 图谱。`SOP.md` 推荐采用 **「1 个总管型 Meta-Skill（[`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md)）+ 5 行条件触发规则」**，将下方简短指令放入全局或仓库级规则文件（`AGENTS.md` / `CLAUDE.md` / `GEMINI.md` / `.cursorrules`）：
+### 3.2 时间衰减端点路由日志（`trails.log`，第二层）
+
+为避免智能体频繁打开静态 `.sop.md` 文件手动改写浮点权重，运行期的外部端点反馈通过 `sop-md trail` 向 `trails.log` 原子追加单行记录（`YYYY-MM-DD | <符号> | <目标> | <说明>`）。
+
+*（注：CLI 子命令 `trail` 与 `smell` 借用了“路径足迹随时间挥发”的直观工程隐喻；在底层实现上，`evaluate_trails()` 是基于仅追加日志的确定性指数半衰期信誉计分器。）*
+
+读取时，每条记录按 `s_i * 2^(-(t - t_i) / H_i)` 计算贡献值，参考 CLI 采用以下经验启发式默认参数：
+
+| 符号 | 含义 | 默认权重 (`s_i`) | 半衰期 (`H_i`) | 读取期路由判定行为（`sop-md smell`） |
+| :---: | :--- | :---: | :---: | :--- |
+| **`+`** | 顺畅执行 | `+1.0` | `30 天` | 增强活跃目标权重；若连续闲置 `>= 90` 天且 `\|score\| < 0.15`，归入淡化待确认状态（`regrown grass`） |
+| **`-`** | 轻度操作摩擦 | `-0.6` | `45 天` | 当 `score <= -0.15` 时暂时抑制；随时间衰减越过阈值后自然恢复 |
+| **`x`** | 硬抑制（长期否决） | `-2.5` | `150 天` | 最高优先级：阻止自动路由，直至出现更新日期的已验证 `+` 记录覆盖；满 150 天后提示人工复核 |
+| **`~`** | 冷却期 / 前置条件（`until:YYYY-MM-DD`，`req:<cond>`） | `0.0`（门控） | 日期 / 条件触发 | 在 `today <= until` 期间暂停路由而不抹除历史 `+` 积累；到期后若含未核验 `req:` 条件，输出 `[PRECONDITION GATE]` 提醒 |
+| **`!`** | 瞬时环境抖动（如单次 502/超时） | `0.0` | 仅作审计留痕 | 记录故障发生时间，不扣减目标路由权重 |
+
+状态判定遵循严格的确定性优先级：**`x`（硬抑制）> `~`（活跃冷却期）> `req:`（未核验前置条件）> 近期摩擦（`score <= -0.15`）> 长期闲置淡化（`|score| < 0.15` 且闲置 `>= 90` 天）> 活跃 / 中性**。
+
+### 3.3 三级渐进采用与防膨胀治理
+
+无需一开始就搭建完整工作区，可随复杂度按需升级：
+- **Level 0（单流程起步）**：仅需 1 份 `SOP.md` + 1 份 `run.yaml`，无需工作区配置与 `trails.log`。
+- **Level 1（多项目共享）**：当多个目录需要共用护栏节点或环境常量时，引入 `sop-workspace.yaml`（及可选 `extends:`）。
+- **Level 2（动态端点路由）**：当外部渠道或接口出现限流、维护或封禁差异时，按需启用 `trails.log`。
+
+长期运行中的文件体积控制（无后台守护进程）：
+- **按信息寿命分流**：稳定流程规则留 `.sop.md` 正文；长期可复用踩坑点留 `## Field Notes`（`<= 12` 条/节点）；单批次进度留 `run.yaml`（完结归档至 `runs/archive/`）；易变的外部目标状态留 `trails.log`。
+- **只读压缩提醒**：`trails.log` 文件头声明了 `150` 条软上限压缩策略。超限（或热目录 `runs/` 堆积 `>= 10` 个已完结批次）时，`sop-md` 仅输出无副作用的 `[Compaction Hint]` 提醒归档旧记录，并强制保留生效中的 `x` 硬否决项。
+
+---
+
+## 4. 客户端接入：提示词软引导 vs. 确定性硬门禁
+
+`SOP.md` 仅依赖 UTF-8 Markdown/YAML 与 Python 3.8+ 标准库，不锁定特定厂商 SDK。在实际工程落地中，建议明确区分**提示词软引导**与**确定性硬校验**：
+
+1. **确定性硬门禁（推荐用于团队协作与 CI）**：
+   - 在 **GitHub Actions**（`action.yml`）、**Git pre-commit 钩子**或客户端**生命周期 Hooks**（如 Claude Code 的 `PreToolUse` / `Stop` hooks）中执行 `sop-md validate`、`validate-graph` 与 `sanitize`，不依赖大模型自觉即可强制保证契约完整性与 `trails.log` 格式规范。
+   - 在自研 Agent 循环中，可将 `sop-md activate --query "..."` 作为确定性前置步骤，直接将未完结 `run.yaml` 与 `smell` 路由状态拼入上下文。
+2. **提示词软引导（日常单轮问答零开销）**：
+   - 对于支持 `SKILL.md` 目录约定的本地编码客户端（如 **Google Antigravity**、**Claude Code**、**OpenAI Codex CLI**、**Gemini CLI**、**Cursor**、**OpenCode**、**Zed**、**Windsurf**、**Cline** 等），挂载 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 并在 `AGENTS.md` / `CLAUDE.md` 中加入简短的条件触发提示，使模型仅在多步流程或断点续跑时加载 SOP（注：提示词引导属于非确定性软约束，关键门禁应结合上述 CI / Hooks）：
 
 ```markdown
-<!-- 适用于 AGENTS.md / CLAUDE.md / GEMINI.md 的最小条件触发钩子 -->
-- 仅当任务命中以下三类信号之一时，自动调用 `sop-runner`：
-  (1) 多步骤或重复性流程（发版、多端点分发、对账、审计等）；
-  (2) 需要接续跨会话未完结进度（自动读取 `runs/*/run.yaml`）；
-  (3) 触达存在历史红线或频率限制的外部目标（先嗅探 `trails.log`）。
-- 一次性零碎问答绝不触发 SOP 扫描，避免额外 Token 开销。
-- 某次操作经历 >= 2 轮试错才走通时，结束前主动询问用户是否将可复用门道沉淀至 `Field Notes` 或 `trails.log`。
+<!-- 可选：放入 AGENTS.md / CLAUDE.md 的条件触发提示 -->
+- 仅在执行多步骤流程（发版、对账、审计、多渠道分发）、恢复 `runs/*/run.yaml` 未完结进度，
+  或操作 `trails.log` 记录在案的受限外部端点时，加载 `sop-runner` 技能。
+- 普通单轮问答或单文件小修改跳过 SOP 检索。
 ```
 
-日常交互中用户只需说自然语言（例如*“接着上次的发版继续”*、*“把这批内容按流程分发”*），AI 即可自动完成意图稀疏激活、断点续跑与痕量避坑，无需记忆文件名或 CLI 参数；需要强制检查时也可显式提出*“嗅探当前路由状态”*、*“把教训反哺到 Field Notes”* 或 *“体检图谱”*。
-
-### 6.2 两级存储拓扑与按寿命分层的经验管理
-
-`SOP.md` 不强制将所有文档搬进单一黑盒目录，采用**就近存放 + 按需挂载**：
-- **项目私有流程**：直接保存在各自项目仓库中，随项目版本迭代与归档；
-- **跨项目共用护栏与全局 `trails.log`**：存放于可选的上级中枢目录，子项目通过 `extends:` 惰性继承（全局 `trails.log` 仅记跨项目共用的通道/工具/环境路由信号；单项目发版流水留各自项目 `runs/`）；
-- **历史存量文件夹**：原地不动，通过 `mounts:` 挂逻辑别名引用，仅在真实用到或更新时按需渐进迁移。
-
-针对工程发版、跨系统集成、数据核验或网页操作等复杂任务中“试过才知道的暗坑”，为避免文档越攒越乱，所有知识按**保质期**严格分流进四类载体：
-
-| 知识寿命层级 | 跨领域典型示例（发版 / API / 数据 / 网页） | 存储位置 | 演进与代谢规则 |
-| :--- | :--- | :--- | :--- |
-| **稳定契约骨架** | 目标入口、输入输出契约、`human_signoff` 人工确认门控 | 对应节点 `.sop.md` 正文 | 极少改动；只存该节点独有约束，严禁跨文件重复抄写 |
-| **长期试错门道** | “ARM64 构建节点升级基础镜像后需 `--no-cache`”、“外部接口拒收原始 SVG，需导出 2× PNG” | 节点底部 `## Field Notes`（标注 `[verified: YYYY-MM]`） | 单节点软上限 $\le 12$ 条；超限时合并成熟规则进正文并淘汰失效老坑；跨项目共性坑写入 `shared/` 共享节点 |
-| **单次运行断点** | “5 个批次阶段已核验 3 个，最终放行等待 `human_signoff`” | `runs/<run_id>/run.yaml` | 仅服务当次批次，完结后移入 `runs/archive/YYYY-QN/`（热扫描自动跳过） |
-| **时变外部状态** | 废弃/合规锁定端点（`x`）、冷却与前置条件门控（`~ until:T req:<cond>`）、单次 502/超时抖动（`!`） | 通过 `sop_cli.py trail` 向 `trails.log` 原子追加 1 行 | 读取期按半衰期挥发并内置 `[TRAIL-LINT]` 格式体检；软上限 `150` 条，通过文件头自压缩契约折叠归档至 `archive/trails-YYYY.log` |
-
-### 6.3 长期防膨胀与“文件头自压缩”机制（拒绝过度工程化）
-
-任何长期运行的日志都会面临“用了一年越来越长、AI 读取变慢变乱”的问题。`SOP.md` 不引入后台守护进程或重型压缩引擎，而是借鉴 **热索引行数红线 + 按类型精准裁剪** 的极简思路，直接利用记录中天然自带的权重与频率信号，把规则写在文件头、把判断交给 AI：
-
-- **`runs/` 冷热物理隔离**：热目录 `runs/` 只保留未完工的活跃批次；已完工批次移入 `runs/archive/YYYY-QN/`，`sop_cli.py activate` 自动跳过 `archive/`，确保多年后断点续跑依然是 $O(1)$。
-- **`trails.log` 文件头自压缩（软上限 `150` 条）**：文件最顶部自带 3 行 `# Compaction Policy` 契约；当有效条目超过 `150` 条（或热 `runs/` 堆积 $\ge 10$ 个已完工批次）时，`sop_cli.py` 只打印温和的 `[Compaction Hint]` 哨兵提醒（不偷偷改写文件）。智能体按头部规则即可将旧行归档至只存不读的 `archive/trails-YYYY.log`——直剪过期 `~` 与超过 `30` 天的 `!`，按使用频率折叠重复 `+`/`-`，**并强制保留所有生效的 `x` 硬抑制负向记忆**。
-- **中枢薄目录原则**：`sop-workspace.yaml` 严禁写流水日志，只做薄路由索引；共享节点 `Field Notes` 维持 $\le 12$ 条软上限。
+> **实测验证范围**：端到端智能体执行与自动化 CI 校验已在 **Google Antigravity** 与 **GitHub Actions（无头 Python 3）** 中持续实测；其余支持 `SKILL.md` 与本地文件读写的编码客户端为纯文本协议与 CLI 层面的兼容。
 
 ---
 
-## 7. 理论渊源与参考文献
+## 5. 验证现状与进行中的评测
 
-1. **Tulving, E. (1972).** *Episodic and semantic memory.* In E. Tulving & W. Donaldson (Eds.), *Organization of Memory* (pp. 381–403). Academic Press.（提出情景记忆与语义记忆的区分）
-2. **Cohen, N. J., & Squire, L. R. (1980).** *Preserved learning and retention of pattern-analyzing skill in amnesia: Dissociation of knowing how and knowing that.* Science, 210(4466), 207–210.（确立陈述性记忆与程序性记忆“knowing how”的分离）
-3. **Squire, L. R. (2004).** *Memory systems of the brain: A brief history and current perspective.* Neurobiology of Learning and Memory, 82(3), 171–177.
-4. **Grassé, P.-P. (1959).** *La reconstruction du nid et les coordinations interindividuelles chez Bellicositermes natalensis et Cubitermes sp. La théorie de la stigmergie.* Insectes Sociaux, 6(1), 41–80.
-5. **Tero, A., Takagi, S., Saigusa, T., Ito, K., Bebber, D. P., Fricker, M. D., Yumiki, K., Kobayashi, R., & Nakagaki, T. (2010).** *Rules for Biologically Inspired Adaptive Network Design.* Science, 327(5964), 439–442.
-6. **Robinson, E. J. H., Jackson, D. E., Holcombe, M., & Ratnieks, F. L. W. (2005).** *Insect communication: 'No entry' signal in ant foraging.* Nature, 438(7067), 442.
-7. **Bradner, S. (1997).** *Key words for use in RFCs to Indicate Requirement Levels.* IETF RFC 2119.
+`SOP.md`（`v0.3.2`）目前在作者日常的多项目发版治理、内容分发与合规核查工作流中持续实战使用（Dogfooding）；早期的内部沙盒对照测试直接推动了 `bind:` 槽位解耦以及 `-`（临时摩擦）与 `x`（长期硬否决）的拆分设计。
+
+**关于可复现量化基准（持续构建与统计中）**：面向公开复现的标准化评测套件——包括脱敏开源任务集、针对 `AGENTS.md + Skills` 公平基线的跨模型重复采样对比脚本以及长周期真实运行遥测统计——**目前正在整理构建与持续统计更新中**。在完整的评测脚本与原始数据集随仓开源前，本仓库不宣称通用的百分比性能节省指标。
+
+---
+
+## 6. 适用边界、安全威胁模型与已知限制
+
+- **适用甜蜜点与项目成熟度**：`SOP.md` 专为个人开发者与中小型团队协调“跨天、跨本地仓库、夹杂人工签字确认与外部端点波动”的流程而设计。本项目目前是由**单一作者发起的早期开放规范草案与单一 Python 参考实现（`v0.3.x`）**，尚非多厂商联盟标准；欢迎社区贡献独立语言实现（如 TypeScript / Rust）与一致性测试套件。
+- **严格受限的 YAML 子集解析器**：为确保在 Python 3.8+ 标准库下 100% 零外部依赖，`scripts/sop_cli.py` 内置了针对规范字段定制的轻量缩进式 YAML 子集解析器——**不支持**完整的 YAML 1.2 特性（如锚点引用、任意深层嵌套字典、复杂多行块标量或多文档流），且 CLI 本身不直接加载执行 JSON Schema 校验。需要严格 JSON Schema Draft 2020-12 校验的场景，请配合 `check-jsonschema` 等标准校验工具使用仓库内的 [`schema/sop-frontmatter.schema.json`](./schema/sop-frontmatter.schema.json) 与 [`schema/sop-workspace.schema.json`](./schema/sop-workspace.schema.json)。
+- **本地信任边界与 `trails.log` 记忆投毒防护**：`trails.log` 与 `Field Notes` 默认运行在受 Git 版本控制与人工审查的本地受信任工作区。当智能体处理**不可信的外部输入**（例如抓取第三方网页或处理外部 PR）时，恶意提示词注入可能试图诱导代理向合法端点写入 `x` 硬否决，或向不可信目标写入 `+` 权重。因此，永久性 `x` 硬否决必须经过 `human_signoff` 人工确认，且团队流水线应像审查代码一样在 Git diff 中审查 `trails.log` 变更。
+- **轻量泄漏防呆（`sanitize` 并非专业密钥防火墙）**：`sop-md sanitize` 基于精选正则表达式拦截常见本机个人路径（`/Users/...`、`/home/...`、`C:\Users\...`）、主流密钥前缀（`sk-`、`ghp_`、`AKIA`、私钥头）与非示例私人邮箱，定位是**防止顺手将本机环境信息写进公开 SOP 的提交前卫生检查**，**不能替代** `gitleaks` 或 `trufflehog` 等专业密钥扫描工具。
+- **两层数据流静态校验边界**：当前 `validate-graph` 支持对任意深度的 `extends:` 继承链与 `Master -> Master` 引用执行环路检测，但顺序 `bind:` 输入输出数据流校验与 `activate` 上下文展开主要面向标准的两层 `Master -> Sub-SOP` 组合拓扑。
+
+---
+
+## 7. 参考标准、引用格式与开源协议
+
+### 参考规范与互补生态
+- **IETF RFC 2119** — Bradner, S. (1997). *Key words for use in RFCs to Indicate Requirement Levels.*
+- **JSON Schema Draft 2020-12** — Wright, A., Andrews, H., Hutton, B., & Dennis, G. (2022).
+- **Model Context Protocol (`MCP`)** 与 **Agent Skills (`SKILL.md` / `AGENTS.md`)** — 互补的工具连接与原子技能层约定。
 
 ### 引用格式（BibTeX）
 
 ```bibtex
-@software{hu2026sopmd,
-  author       = {Hu, Yuanbo},
-  title        = {SOP.md: An Open Plain-Text Specification for Stateful Information Flows, Procedural Memory Graphs, and Stigmergic Trail Routing Across AI Agents},
+@software{hooosberg2026sopmd,
+  author       = {Hooosberg},
+  title        = {SOP.md: A Plain-Text Workflow Contract and Bounded Routing Specification for Multi-Step AI Agent Operations},
   version      = {0.3.2},
   year         = {2026},
   publisher    = {Zenodo},
@@ -329,22 +256,16 @@ python3 scripts/sop_cli.py sanitize .
 }
 ```
 
----
+### 相关链接
+- **PyPI 软件包（`sop-md`）**：https://pypi.org/project/sop-md/
+- **GitHub Marketplace Action**：https://github.com/marketplace/actions/sop-md-validator-sanitizer
+- **Agent Skills 注册表（`skills.sh`）**：https://skills.sh/hooosberg/sop.md/sop-runner
+- **项目文档与概览页**：https://hooosberg.com/sop/
+- **永久归档 DOI（Zenodo Concept DOI）**：https://doi.org/10.5281/zenodo.24857581
+- **源码永久归档（Software Heritage）**：https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md
+- **精选索引收录**：收录于 [`TeleAI-UAGI/Awesome-Agent-Memory`](https://github.com/TeleAI-UAGI/Awesome-Agent-Memory)
+- **浏览器执行端参考搭配**：[`AgentLimb`](https://github.com/hooosberg/AgentLimb)（本地 Chrome MCP 桥接器）
 
-## 生态导航与相关链接
-
-| 入口 | 地址 |
-| :--- | :--- |
-| **技术白皮书独立页** | https://hooosberg.com/sop/ |
-| **参考执行端之一 — 浏览器 MCP（`AgentLimb`）** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
-| **PyPI 零依赖 CLI（`sop-md`）** | https://pypi.org/project/sop-md/ |
-| **GitHub Marketplace 官方 Action** | https://github.com/marketplace/actions/sop-md-validator-sanitizer |
-| **Agent Skills 注册表（`skills.sh`）** | https://skills.sh/hooosberg/sop.md/sop-runner |
-| **权威索引收录（`Awesome-Agent-Memory`）** | https://github.com/TeleAI-UAGI/Awesome-Agent-Memory |
-| **学术永久归档（CERN Zenodo Concept DOI）** | https://doi.org/10.5281/zenodo.24857581 |
-| **永久源码归档（Software Heritage / UNESCO-INRIA）** | https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md |
-
-## 开源协议
-
-- **标准规范、Schema、模板与范例**：[CC BY 4.0](./LICENSE-SPEC)（发起人：Yuanbo Hu / [@Hooosberg](https://hooosberg.com)）
-- **参考校验 CLI、智能体技能与 GitHub Action（`scripts/`、`skills/`、`action.yml` 及 PyPI `sop-md`）**：[Apache License 2.0](./LICENSE-CODE)
+### 开源协议
+- **规范文档、Schema、模板与范例**：[CC BY 4.0](./LICENSE-SPEC)（发起人：`Hooosberg` / `湖森堡`，[@hooosberg](https://hooosberg.com)）。
+- **参考 CLI、智能体技能与 GitHub Action（`scripts/`、`skills/`、`action.yml` 及 PyPI `sop-md`）**：[Apache License 2.0](./LICENSE-CODE)。

@@ -495,7 +495,7 @@ def check_compaction_hints(tfiles: List[Path], runs_dir: Optional[Path] = None) 
         if stale_runs >= RUNS_STALE_HINT_THRESHOLD:
             hints.append(
                 f"{stale_runs} completed/abandoned run(s) remain in hot `{runs_dir.name}/`; "
-                f"move them to `{runs_dir.name}/{RUNS_ARCHIVE_DIRNAME}/YYYY-QN/` to keep auto-resume O(1)."
+                f"move them to `{runs_dir.name}/{RUNS_ARCHIVE_DIRNAME}/YYYY-QN/` to keep active resume context bounded."
             )
     return hints
 
