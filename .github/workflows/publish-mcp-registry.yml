@@ -1,0 +1,60 @@
+name: Publish to Official MCP Registry
+
+on:
+  workflow_run:
+    workflows: ["Publish sop-md to PyPI"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish-mcp:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify server.json version is live on PyPI
+        run: |
+          python3 - <<'PY'
+          import json, time, urllib.request
+          from pathlib import Path
+
+          srv = json.loads(Path("server.json").read_text(encoding="utf-8"))
+          want = srv["version"]
+          assert srv["packages"][0]["version"] == want, "server.json version mismatch"
+
+          last_ver = None
+          for attempt in range(1, 7):
+              with urllib.request.urlopen("https://pypi.org/pypi/sop-md/json", timeout=15) as resp:
+                  data = json.loads(resp.read().decode("utf-8"))
+              if want in data.get("releases", {}):
+                  print(f"Confirmed sop-md=={want} is live on PyPI (attempt {attempt}).")
+                  break
+              last_ver = data.get("info", {}).get("version")
+              time.sleep(10)
+          else:
+              raise SystemExit(f"sop-md=={want} not yet live on PyPI (latest={last_ver})")
+          PY
+
+      - name: Download official mcp-publisher CLI
+        run: |
+          set -euo pipefail
+          OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+          ARCH=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_${OS}_${ARCH}.tar.gz" | tar -xz mcp-publisher
+          chmod +x ./mcp-publisher
+          ./mcp-publisher --version
+
+      - name: Validate server.json against Official MCP Registry
+        run: ./mcp-publisher validate server.json
+
+      - name: Authenticate via GitHub OIDC and publish to Official MCP Registry
+        run: |
+          set -euo pipefail
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json
