@@ -112,7 +112,7 @@ python3 -m unittest discover -s tests -v
 - **Claude Code Hooks**：开箱即用的 `PreToolUse` / `SessionStart` 确定性拦截模板见 [`integrations/claude-code/`](./integrations/claude-code/)（消费 `sop-md smell --json` 自动拦截 `x` 硬抑制目标）。
 - **GitHub Actions**：
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.6
+- uses: hooosberg/SOP.md@v0.3.7
   with:
     path: "."
     workspace: "sop-workspace.yaml" # 可选
@@ -137,6 +137,7 @@ python3 -m unittest discover -s tests -v
 
 | 版本标签 | 实测 / 测试暴露的核心问题 | 内核改进与验证结果 |
 | :--- | :--- | :--- |
+| [**`v0.3.7`**](./ITERATION_LOG.md#v037) | 重启冷启动 MCP 实测暴露单向 `roots` 接收缺失、`SOP_WORKSPACE` 文件抢跑与跨对话串台隐患、以及 `query="*"` 初始化目录探针误报 `isError: true` | 补齐 MCP `2024-11-05` 双向 `roots/list` 握手与切换原子替换；确立 `explicit -> cwd -> mcp_roots -> env:SOP_WORKSPACE` 严格优先级与 `workspace_source` 溯源；升级 `sop_activate` 零参数/星号初始化面板（`ok: true`）；Windows URI 修复与 25 项单测全绿 |
 | [**`v0.3.6`**](./ITERATION_LOG.md#v036) | 桌面宿主 MCP 进程工作目录为 `/`、多项目 `trails.log` 撑大 `activate` 包体、`sop://` 冒号键名截断与 16 线程并发/协议混沌压测 | 支持 MCP `roots` + 单文件 `SOP.md` 零配置激活、作用域路由护栏（包体缩减 58%）、词元+中文二元分词与 `[MISS]` 目录自愈、新增 `sop_backprop`、双帧协议容错及 22 项混沌单测 |
 | [**`v0.3.5`**](./ITERATION_LOG.md#v035) | 官方 MCP Registry 要求根目录提供 `server.json` 清单并在 PyPI README 中声明所有权标记（`mcp-name:`） | 新增通过 `mcp-publisher validate` 实盘校验的 `server.json`（`io.github.hooosberg/sop-md`）与 README 归属标记，接入官方 MCP 注册表 |
 | [**`v0.3.4`**](./ITERATION_LOG.md#v034) | 模拟外部标准盲审暴露 `action.yml` 命令注入、`NOASSERTION` 许可扫描失败、跨文件 `trails.log` 乱序回放、嵌套 `run.yaml` 读不回及缺少机器接口 | 统一根 **MIT `LICENSE`**；修复 `action.yml` 环境变量隔离；排序回放与并发加锁写入；补齐 `sop-run.schema.json`；**新增全命令 `--json`、零依赖 `sop-md mcp` 与 Claude Code Hook**；CI 接入真 Draft 2020-12 Schema 校验 |

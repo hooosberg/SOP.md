@@ -772,6 +772,209 @@ class TestV036RobustnessConcurrencyAndMcpChaos(unittest.TestCase):
                 self.assertFalse(r1["result"]["isError"])
                 self.assertTrue(json.loads(r1["result"]["content"][0]["text"])["ok"])
 
+    def test_mcp_bidirectional_roots_list_and_list_changed_replacement(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws_a = root / "proj-a"
+            ws_b = root / "proj-b"
+            for ws_dir, mid, title in ((ws_a, "alpha-flow", "Alpha Flow"), (ws_b, "beta-flow", "Beta Flow")):
+                ws_dir.mkdir()
+                (ws_dir / "u.sop.md").write_text(
+                    '---\nsop_version: "0.3"\nid: u1\nkind: sub\ntitle: "Step"\ngate: auto\n---\nMUST run.\n\n## Field Notes\n- ok\n',
+                    encoding="utf-8",
+                )
+                (ws_dir / "m.sop.md").write_text(
+                    f'---\nsop_version: "0.3"\nid: {mid}\nkind: master\ntitle: "{title}"\ngate: auto\n'
+                    'triggers: [go]\nunits: [u.sop.md]\n---\nBody.\n',
+                    encoding="utf-8",
+                )
+                (ws_dir / "sop-workspace.yaml").write_text(
+                    f'workspace_version: "0.3"\nname: "{mid}"\nmasters:\n  - m.sop.md\n',
+                    encoding="utf-8",
+                )
+
+            proc = subprocess.Popen(
+                [sys.executable, str(CLI_PATH), "mcp"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                cwd="/",
+                env={k: v for k, v in os.environ.items() if k != "SOP_WORKSPACE"},
+            )
+            assert proc.stdin is not None and proc.stdout is not None
+            try:
+                def send(obj: dict[str, object]) -> None:
+                    proc.stdin.write((json.dumps(obj) + "\n").encode("utf-8"))
+                    proc.stdin.flush()
+
+                def recv() -> dict[str, object]:
+                    line = proc.stdout.readline()
+                    self.assertTrue(line, "Unexpected EOF from MCP server")
+                    return json.loads(line.decode("utf-8"))
+
+                # 1. Standard MCP 2024-11-05 handshake advertising `capabilities.roots`
+                send({
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "initialize",
+                    "params": {"protocolVersion": "2024-11-05", "capabilities": {"roots": {"listChanged": True}}},
+                })
+                init_resp = recv()
+                self.assertEqual(init_resp["id"], 1)
+
+                # 2. Client sends `notifications/initialized` -> server MUST initiate `roots/list`
+                send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+                roots_req1 = recv()
+                self.assertEqual(roots_req1["method"], "roots/list")
+                self.assertIn("id", roots_req1)
+
+                # 3. Client replies with proj-a; server consumes response silently (no error frame)
+                send({"jsonrpc": "2.0", "id": roots_req1["id"], "result": {"roots": [{"uri": ws_a.resolve().as_uri()}]}})
+
+                # 4. Zero-arg `sop_activate` bootstraps catalog from `mcp_roots` (`ok: true`)
+                send({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "sop_activate", "arguments": {}}})
+                act_a = recv()
+                self.assertEqual(act_a["id"], 2)
+                self.assertFalse(act_a["result"]["isError"])
+                data_a = json.loads(act_a["result"]["content"][0]["text"])
+                self.assertTrue(data_a["ok"])
+                self.assertEqual(data_a["mode"], "catalog")
+                self.assertEqual(data_a["workspace_source"], "mcp_roots")
+                self.assertEqual([m["id"] for m in data_a["available_masters"]], ["alpha-flow"])
+
+                # 5. Workspace switch via `notifications/roots/list_changed` -> server re-fetches and atomically replaces roots
+                send({"jsonrpc": "2.0", "method": "notifications/roots/list_changed"})
+                roots_req2 = recv()
+                self.assertEqual(roots_req2["method"], "roots/list")
+                self.assertNotEqual(roots_req2["id"], roots_req1["id"])
+                send({"jsonrpc": "2.0", "id": roots_req2["id"], "result": {"roots": [{"uri": ws_b.resolve().as_uri()}]}})
+
+                send({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "sop_activate", "arguments": {"query": "*"}}})
+                act_b = recv()
+                self.assertEqual(act_b["id"], 3)
+                data_b = json.loads(act_b["result"]["content"][0]["text"])
+                self.assertTrue(data_b["ok"])
+                self.assertEqual(data_b["workspace_source"], "mcp_roots")
+                self.assertEqual([m["id"] for m in data_b["available_masters"]], ["beta-flow"])
+            finally:
+                proc.stdin.close()
+                proc.wait(timeout=5)
+                if proc.stderr is not None:
+                    proc.stderr.close()
+                proc.stdout.close()
+
+    def test_workspace_precedence_and_cross_call_isolation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            local_dir = root / "local-proj"
+            hub_dir = root / "global-hub"
+            empty_dir = root / "empty-proj"
+            for d, mid in ((local_dir, "local-m"), (hub_dir, "hub-m")):
+                d.mkdir()
+                (d / "u.sop.md").write_text(
+                    '---\nsop_version: "0.3"\nid: u1\nkind: sub\ntitle: "Step"\ngate: auto\n---\nMUST check.\n\n## Field Notes\n- ok\n',
+                    encoding="utf-8",
+                )
+                (d / "m.sop.md").write_text(
+                    f'---\nsop_version: "0.3"\nid: {mid}\nkind: master\ntitle: "{mid}"\ngate: auto\n'
+                    'triggers: [go]\nunits: [u.sop.md]\n---\nBody.\n',
+                    encoding="utf-8",
+                )
+                (d / "sop-workspace.yaml").write_text(
+                    f'workspace_version: "0.3"\nname: "{mid}"\nmasters:\n  - m.sop.md\n',
+                    encoding="utf-8",
+                )
+            empty_dir.mkdir()
+            hub_file = hub_dir / "sop-workspace.yaml"
+
+            old_cwd = os.getcwd()
+            old_env = os.environ.get("SOP_WORKSPACE")
+            sop_cli._reset_mcp_session_state()
+            try:
+                # 1. File-path SOP_WORKSPACE must NOT preempt local CWD workspace
+                os.environ["SOP_WORKSPACE"] = str(hub_file)
+                os.chdir(local_dir)
+                p1, src1, err1 = sop_cli.resolve_workspace_with_source(None)
+                self.assertIsNone(err1)
+                self.assertEqual(src1, "cwd")
+                self.assertEqual(p1, (local_dir / "sop-workspace.yaml").resolve())
+
+                # 2. From `/`, mcp_roots beats SOP_WORKSPACE when root has a workspace
+                os.chdir("/")
+                sop_cli._extract_mcp_roots({"roots": [{"uri": local_dir.resolve().as_uri()}]}, replace=True)
+                p2, src2, err2 = sop_cli.resolve_workspace_with_source(None)
+                self.assertIsNone(err2)
+                self.assertEqual(src2, "mcp_roots")
+                self.assertEqual(p2, (local_dir / "sop-workspace.yaml").resolve())
+
+                # 3. When mcp_roots points to a project with no SOP, gracefully fall back to SOP_WORKSPACE
+                sop_cli._extract_mcp_roots({"roots": [{"uri": empty_dir.resolve().as_uri()}]}, replace=True)
+                p3, src3, err3 = sop_cli.resolve_workspace_with_source(None)
+                self.assertIsNone(err3)
+                self.assertEqual(src3, "env:SOP_WORKSPACE")
+                self.assertEqual(p3, hub_file.resolve())
+
+                # 4. Explicit workspace call must NOT bleed into subsequent calls with omitted workspace
+                sop_cli._reset_mcp_session_state()
+                os.environ.pop("SOP_WORKSPACE", None)
+                rc_exp, js_exp = sop_cli._mcp_invoke_tool("sop_activate", {"workspace": str(local_dir), "query": "*"})
+                self.assertEqual(rc_exp, 0)
+                self.assertEqual(json.loads(js_exp)["workspace_source"], "explicit")
+                rc_next, js_next = sop_cli._mcp_invoke_tool("sop_activate", {"query": "*"})
+                self.assertEqual(rc_next, 1)
+                self.assertFalse(json.loads(js_next)["ok"])
+            finally:
+                sop_cli._reset_mcp_session_state()
+                os.chdir(old_cwd)
+                if old_env is None:
+                    os.environ.pop("SOP_WORKSPACE", None)
+                else:
+                    os.environ["SOP_WORKSPACE"] = old_env
+
+    def test_activate_catalog_bootstrap_reports_runs_and_guardrails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "u.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: u1\nkind: sub\ntitle: "Step"\ngate: auto\n---\nMUST verify.\n\n## Field Notes\n- ok\n',
+                encoding="utf-8",
+            )
+            (root / "m.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: release-flow\nkind: master\ntitle: "Release Flow"\ngate: human_signoff\n'
+                'triggers: [release]\nunits: [u.sop.md]\n---\nBody.\n',
+                encoding="utf-8",
+            )
+            (root / "sop-workspace.yaml").write_text(
+                'workspace_version: "0.3"\nname: "boot"\nmasters:\n  - m.sop.md\n',
+                encoding="utf-8",
+            )
+            (root / "trails.log").write_text(
+                "2026-12-07 | x | blocked-chan | Hard veto\n"
+                "2026-12-07 | ~ | cool-chan | Cooling until:2026-12-20\n",
+                encoding="utf-8",
+            )
+            (root / "runs" / "r1").mkdir(parents=True)
+            (root / "runs" / "r1" / "run.yaml").write_text(
+                'run_id: r1\nsop_id: release-flow\nstatus: blocked\nstage: verify\nblockers:\n  - waiting_for_signoff\n',
+                encoding="utf-8",
+            )
+            (root / "runs" / "archive" / "old").mkdir(parents=True)
+            (root / "runs" / "archive" / "old" / "run.yaml").write_text(
+                'run_id: old\nsop_id: release-flow\nstatus: running\nstage: old\n',
+                encoding="utf-8",
+            )
+
+            rc, js = sop_cli._mcp_invoke_tool("sop_activate", {"workspace": str(root), "query": "*", "today": "2026-12-08"})
+            self.assertEqual(rc, 0)
+            data = json.loads(js)
+            self.assertTrue(data["ok"])
+            self.assertEqual(data["mode"], "catalog")
+            self.assertEqual(data["workspace_source"], "explicit")
+            self.assertEqual(data["counts"]["masters"], 1)
+            self.assertEqual(len(data["unfinished_runs"]), 1)
+            self.assertEqual(data["unfinished_runs"][0]["run_id"], "r1")
+            self.assertEqual(data["routing_guardrails"]["inhibited_targets"], ["blocked-chan"])
+            self.assertEqual(len(data["routing_guardrails"]["cooling_targets"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

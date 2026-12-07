@@ -1,4 +1,4 @@
-# SOP.md (v0.3.6) — Machine-Readable Specification Index
+# SOP.md (v0.3.7) — Machine-Readable Specification Index
 
 > A plain-text workflow contract and bounded time-decaying routing specification for multi-step AI agent operations.
 > Canonical Repository: https://github.com/hooosberg/SOP.md
@@ -22,7 +22,7 @@
   1. Install `skills/sop-runner/SKILL.md` (`npx skills add hooosberg/SOP.md --skill sop-runner` or copy into the client's skills folder).
   2. Register stdio MCP server `sop-md`: `claude mcp add sop-md -- uvx sop-md mcp`, or add `{"mcpServers": {"sop-md": {"command": "uvx", "args": ["sop-md", "mcp"]}}}` (fallback without `uvx`: `pip install sop-md` + `sop-md mcp`). Exposes 5 tools: `sop_activate`, `sop_smell`, `sop_trail`, `sop_backprop`, `sop_validate_graph`.
   3. Initialize a standalone `SOP.md` (Level 0) or `sop-workspace.yaml` + `trails.log` from `templates/` and verify via `uvx sop-md validate .` / `sop_validate_graph`.
-- **Deterministic Enforcement (CI, Hooks & MCP)**: Run `uvx sop-md validate`, `validate-graph`, and `sanitize` (with `--json` for structured output) in GitHub Actions (`uses: hooosberg/SOP.md@v0.3.6`), Git pre-commit hooks, Claude Code lifecycle hooks ([`integrations/claude-code/`](./integrations/claude-code/)), or via the zero-dependency stdio MCP server (`uvx sop-md mcp`).
+- **Deterministic Enforcement (CI, Hooks & MCP)**: Run `uvx sop-md validate`, `validate-graph`, and `sanitize` (with `--json` for structured output) in GitHub Actions (`uses: hooosberg/SOP.md@v0.3.7`), Git pre-commit hooks, Claude Code lifecycle hooks ([`integrations/claude-code/`](./integrations/claude-code/)), or via the zero-dependency stdio MCP server (`uvx sop-md mcp`).
 - **Advisory Skill Trigger**: Install `skills/sop-runner/SKILL.md` into `SKILL.md`-compatible coding agents (empirically verified in Google Antigravity and headless GitHub Actions CI; protocol-compatible with Claude Code, Codex CLI, Gemini CLI, Cursor, OpenCode, Zed, Windsurf, Cline).
 
 ## Scope, Security Model & Known Limitations

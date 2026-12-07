@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-sop_cli.py — Domain-agnostic workflow contract validator, routing log evaluator, hygiene scanner & stdio MCP bridge for SOP.md (v0.3.6).
+sop_cli.py — Domain-agnostic workflow contract validator, routing log evaluator, hygiene scanner & stdio MCP bridge for SOP.md (v0.3.7).
 
 Requires ONLY Python 3.8+ standard library (zero external dependencies).
 
@@ -43,7 +43,7 @@ except ImportError:  # Windows stdlib fallback
     fcntl = None  # type: ignore[assignment]
 
 
-CLI_VERSION = "0.3.6"
+CLI_VERSION = "0.3.7"
 MAX_SOP_TEXT_BYTES = 10 * 1024 * 1024
 SKIP_WALK_DIRS = {
     ".git",
@@ -60,6 +60,9 @@ _FILE_WRITE_MUTEX = threading.Lock()
 _MCP_STDOUT_MUTEX = threading.Lock()
 _MCP_COMPACT_MODE = False
 _MCP_SESSION_ROOTS: List[Path] = []
+_MCP_CLIENT_SUPPORTS_ROOTS = False
+_MCP_ROOTS_REQ_SEQ = 0
+_MCP_PENDING_ROOTS_REQ_IDS: Set[str] = set()
 _INTENT_STOPWORDS = {
     "the", "and", "for", "with", "from", "into", "this", "that", "check",
     "run", "how", "please", "help", "before", "after", "our", "all", "are",
@@ -506,47 +509,69 @@ def _find_nearest_standalone_sop(start_path: Path) -> Optional[Path]:
     return None
 
 
-def resolve_workspace_arg(ws_arg: Optional[str]) -> Tuple[Optional[Path], Optional[str]]:
-    """Resolve `sop-workspace.yaml` or Level-0 `SOP.md` via explicit path, upward CWD discovery, `SOP_WORKSPACE`, or MCP roots."""
+def _find_sop_in_candidate(cand: Path) -> Optional[Path]:
+    if not cand.exists():
+        return None
+    if cand.is_file():
+        return cand
+    found_ws = find_nearest_workspace(cand)
+    if found_ws:
+        return found_ws
+    return _find_nearest_standalone_sop(cand)
+
+
+def resolve_workspace_with_source(ws_arg: Optional[str]) -> Tuple[Optional[Path], Optional[str], Optional[str]]:
+    """Resolve `sop-workspace.yaml` or Level-0 `SOP.md` and return `(path, source, error)`.
+
+    Precedence when `ws_arg` is omitted or `.`:
+      1. `cwd`: upward discovery from the current working directory.
+      2. `mcp_roots`: client-declared MCP roots (`roots/list` or `initialize`).
+      3. `env:SOP_WORKSPACE`: global hub fallback when no local workspace exists.
+    """
     is_default = ws_arg is None or str(ws_arg).strip() in ("", ".")
-    candidates: List[Path] = []
     if not is_default:
         p = Path(str(ws_arg).strip()).expanduser().resolve()
         if not p.exists():
-            return None, f"Workspace path not found: {p}"
-        if p.is_file():
-            return p, None
-        candidates.append(p)
-    else:
-        candidates.append(Path.cwd().resolve())
-        env_ws = os.environ.get("SOP_WORKSPACE", "").strip()
-        if env_ws:
-            env_p = Path(env_ws).expanduser().resolve()
-            if env_p.exists():
-                if env_p.is_file():
-                    return env_p, None
-                candidates.append(env_p)
-        for root_p in _MCP_SESSION_ROOTS:
-            if root_p.exists():
-                if root_p.is_file():
-                    return root_p, None
-                candidates.append(root_p)
+            return None, None, f"Workspace path not found: {p}"
+        found = _find_sop_in_candidate(p)
+        if found is not None:
+            return found, "explicit", None
+        return (
+            None,
+            None,
+            f"No `sop-workspace.yaml` (or standalone `SOP.md`) found in `{p}` or any parent directory. "
+            "Pass the active project's absolute directory path in `workspace` (or set `SOP_WORKSPACE`).",
+        )
 
-    for cdir in candidates:
-        found_ws = find_nearest_workspace(cdir)
-        if found_ws:
-            return found_ws, None
-    for cdir in candidates:
-        found_l0 = _find_nearest_standalone_sop(cdir)
-        if found_l0:
-            return found_l0, None
+    cwd_p = Path.cwd().resolve()
+    found_cwd = _find_sop_in_candidate(cwd_p)
+    if found_cwd is not None:
+        return found_cwd, "cwd", None
 
-    checked_base = candidates[0] if candidates else Path.cwd()
+    for root_p in list(_MCP_SESSION_ROOTS):
+        found_root = _find_sop_in_candidate(root_p)
+        if found_root is not None:
+            return found_root, "mcp_roots", None
+
+    env_ws = os.environ.get("SOP_WORKSPACE", "").strip()
+    if env_ws:
+        env_p = Path(env_ws).expanduser().resolve()
+        found_env = _find_sop_in_candidate(env_p)
+        if found_env is not None:
+            return found_env, "env:SOP_WORKSPACE", None
+
     return (
         None,
-        f"No `sop-workspace.yaml` (or standalone `SOP.md`) found in `{checked_base}` or any parent directory. "
+        None,
+        f"No `sop-workspace.yaml` (or standalone `SOP.md`) found in `{cwd_p}` or any parent directory. "
         "Pass the active project's absolute directory path in `workspace` (or set `SOP_WORKSPACE`).",
     )
+
+
+def resolve_workspace_arg(ws_arg: Optional[str]) -> Tuple[Optional[Path], Optional[str]]:
+    """Resolve `sop-workspace.yaml` or Level-0 `SOP.md` via explicit path, CWD, MCP roots, or `SOP_WORKSPACE`."""
+    ws_path, _, ws_err = resolve_workspace_with_source(ws_arg)
+    return ws_path, ws_err
 
 
 def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Optional[Set[Path]] = None) -> Dict[str, object]:
@@ -1094,7 +1119,7 @@ def cmd_smell(
             print(f"[ERROR] {msg}")
         return 1
 
-    ws_path, ws_err = resolve_workspace_arg(ws_file_str)
+    ws_path, ws_source, ws_err = resolve_workspace_with_source(ws_file_str)
     if ws_path is None:
         return fail(ws_err or "Workspace not found.")
     if today_str:
@@ -1120,6 +1145,7 @@ def cmd_smell(
             "ok": True,
             "today": today.isoformat(),
             "workspace": str(ws_path),
+            "workspace_source": ws_source,
             "sources": existing,
             "filter": target_filter,
             "warnings": list(ctx.get("load_errors", [])),  # type: ignore[arg-type]
@@ -1342,7 +1368,7 @@ def _validate_run_file(rf: Path) -> List[str]:
 
 
 def cmd_validate_graph(ws_file_str: str, as_json: bool = False) -> int:
-    ws_path, ws_err = resolve_workspace_arg(ws_file_str)
+    ws_path, ws_source, ws_err = resolve_workspace_with_source(ws_file_str)
     if ws_path is None:
         if as_json:
             _emit_json({"ok": False, "error": ws_err, "errors": [ws_err], "warnings": []})
@@ -1500,6 +1526,7 @@ def cmd_validate_graph(ws_file_str: str, as_json: bool = False) -> int:
         _emit_json({
             "ok": not errors,
             "workspace": str(ws_path),
+            "workspace_source": ws_source,
             "counts": {
                 "masters": len(masters),
                 "registered_nodes": len(registry),
@@ -1658,6 +1685,37 @@ def _scope_trails_for_activation(
     return scoped, "relevant", totals, guardrails
 
 
+def _collect_unfinished_runs(
+    candidate_runs_dirs: List[Path],
+    master_id: Optional[str] = None,
+) -> List[Tuple[Path, Dict[str, object]]]:
+    active_runs: List[Tuple[Path, Dict[str, object]]] = []
+    seen_files: Set[Path] = set()
+    for rdir in candidate_runs_dirs:
+        if not rdir.is_dir():
+            continue
+        for rf in sorted(rdir.rglob("run.yaml")):
+            rf_resolved = rf.resolve()
+            if rf_resolved in seen_files:
+                continue
+            if RUNS_ARCHIVE_DIRNAME in rf.relative_to(rdir).parts:
+                continue
+            r_txt, _ = safe_read_text(rf)
+            if r_txt is None:
+                continue
+            rdata = parse_yaml_block(r_txt)
+            st = str(rdata.get("status", ""))
+            if st not in ACTIVE_RUN_STATUSES:
+                continue
+            if master_id is not None:
+                touches = rdata.get("also_touches", []) if isinstance(rdata.get("also_touches"), list) else []
+                if rdata.get("sop_id") != master_id and master_id not in touches:
+                    continue
+            seen_files.add(rf_resolved)
+            active_runs.append((rf, rdata))
+    return active_runs
+
+
 def cmd_activate(
     ws_file_str: str,
     query: str,
@@ -1673,7 +1731,7 @@ def cmd_activate(
             print(f"[ERROR] {msg}")
         return 1
 
-    ws_path, ws_err = resolve_workspace_arg(ws_file_str)
+    ws_path, ws_source, ws_err = resolve_workspace_with_source(ws_file_str)
     if ws_path is None:
         return fail(ws_err or "Workspace not found.")
     if today_str:
@@ -1718,6 +1776,82 @@ def cmd_activate(
             if score > 0:
                 scored_masters.append((score, mp, fm, mbody))
 
+    if is_catalog_probe:
+        cat_runs_dirs: List[Path] = [runs_dir]
+        for mp in masters:
+            mr = (mp.parent.parent / "runs").resolve()
+            if mr not in cat_runs_dirs:
+                cat_runs_dirs.append(mr)
+        all_active_runs = _collect_unfinished_runs(cat_runs_dirs, master_id=None)
+        full_trails = evaluate_trails(tfiles, today)
+        _, _, routing_totals, routing_guardrails = _scope_trails_for_activation(full_trails, [], "", False)
+        hints = check_compaction_hints(tfiles, runs_dir)
+        warnings: List[str] = list(ctx.get("load_errors", []))  # type: ignore[arg-type]
+        for tf in tfiles:
+            for li in lint_trails_file(tf):
+                warnings.append(f"[TRAIL-LINT] {li}")
+        if as_json:
+            payload_cat: Dict[str, Any] = {
+                "ok": True,
+                "mode": "catalog",
+                "server_version": CLI_VERSION,
+                "query": query or "*",
+                "today": today.isoformat(),
+                "workspace": str(ws_path),
+                "workspace_source": ws_source,
+                "counts": {
+                    "masters": len(available_masters),
+                    "registered_nodes": len(registry),
+                    "mounts": len(mounts),
+                    "trails_sources": sum(1 for tf in tfiles if tf.is_file()),
+                },
+                "available_masters": available_masters,
+                "unfinished_runs": [
+                    {
+                        "run_id": rdata.get("run_id"),
+                        "sop_id": rdata.get("sop_id"),
+                        "status": rdata.get("status"),
+                        "stage": rdata.get("stage"),
+                        "path": str(rf),
+                        "blockers": rdata.get("blockers", []) if isinstance(rdata.get("blockers"), list) else [],
+                    }
+                    for rf, rdata in all_active_runs
+                ],
+                "routing_totals": routing_totals,
+                "routing_guardrails": routing_guardrails,
+                "warnings": warnings,
+                "compaction_hints": hints,
+            }
+            if all_trails:
+                payload_cat["routing"] = serialize_trails_summary(full_trails, active_limit=None)
+            _emit_json(payload_cat)
+            return 0
+
+        print(f"=== SOP.md WORKSPACE CATALOG & INIT STATUS (v{CLI_VERSION}) ===")
+        print(f"Workspace: {ws_path} (source={ws_source})")
+        print(f"Graph    : {len(available_masters)} master(s), {len(registry)} registered node(s), {len(mounts)} mount(s)")
+        print("Available Master SOPs:")
+        if not available_masters:
+            print("  (none registered)")
+        for am in available_masters:
+            t_preview = ", ".join(am["triggers"][:5]) if am["triggers"] else "(no triggers)"  # type: ignore[index]
+            print(f"  - `{am['id']}`: {am['title']} [gate={am['gate']}, triggers: {t_preview}]")
+        if all_active_runs:
+            print(f"\nUnfinished Runs ({len(all_active_runs)}):")
+            for rf, rdata in all_active_runs:
+                print(f"  - {rdata.get('run_id')} [{rdata.get('sop_id')}] status={rdata.get('status')} stage={rdata.get('stage')} ({rf})")
+        if routing_guardrails["inhibited_targets"] or routing_guardrails["cooling_targets"] or routing_guardrails["check_req_targets"]:
+            print("\nRouting Guardrails:")
+            if routing_guardrails["inhibited_targets"]:
+                print(f"  - HARD INHIBITED (x): {', '.join(routing_guardrails['inhibited_targets'])}")
+            if routing_guardrails["cooling_targets"]:
+                print(f"  - COOLING (~): {', '.join(routing_guardrails['cooling_targets'])}")
+            if routing_guardrails["check_req_targets"]:
+                print(f"  - CHECK REQ: {', '.join(routing_guardrails['check_req_targets'])}")
+        for w in warnings:
+            print(f"  [WARN] {w}")
+        return 0
+
     if not scored_masters:
         msg = f"No Master SOP matched intent query: `{query}` (checked {len(available_masters)} Master SOP(s) via `{ws_path.name}`)"
         if as_json:
@@ -1725,6 +1859,8 @@ def cmd_activate(
                 "ok": False,
                 "error": msg,
                 "query": query,
+                "workspace": str(ws_path),
+                "workspace_source": ws_source,
                 "masters_checked": len(available_masters),
                 "available_masters": available_masters,
             })
@@ -1772,25 +1908,11 @@ def cmd_activate(
                 notes_pack.append((uref, fn))
 
     # Also check inherited parent runs_dirs or local runs_dir without full-disk rglob("*")
-    active_runs: List[Tuple[Path, Dict[str, object]]] = []
     candidate_runs_dirs = [runs_dir]
     master_runs = (best_master.parent.parent / "runs").resolve()
     if master_runs not in candidate_runs_dirs:
         candidate_runs_dirs.append(master_runs)
-    for rdir in candidate_runs_dirs:
-        if not rdir.is_dir():
-            continue
-        for rf in sorted(rdir.rglob("run.yaml")):
-            if RUNS_ARCHIVE_DIRNAME in rf.relative_to(rdir).parts:
-                continue
-            r_txt, _ = safe_read_text(rf)
-            if r_txt is None:
-                continue
-            rdata = parse_yaml_block(r_txt)
-            st = str(rdata.get("status", ""))
-            touches = rdata.get("also_touches", []) if isinstance(rdata.get("also_touches"), list) else []
-            if st in ACTIVE_RUN_STATUSES and (rdata.get("sop_id") == mid or mid in touches):
-                active_runs.append((rf, rdata))
+    active_runs = _collect_unfinished_runs(candidate_runs_dirs, master_id=mid)
 
     act_paths = list(dict.fromkeys([ws_path, best_master] + [p for _, p, _ in selected] + [r for r, _ in active_runs]))
     act_bytes = sum(p.stat().st_size for p in act_paths if p.is_file())
@@ -1809,9 +1931,11 @@ def cmd_activate(
     if as_json:
         payload: Dict[str, Any] = {
             "ok": True,
+            "mode": "matched",
             "query": query,
             "today": today.isoformat(),
             "workspace": str(ws_path),
+            "workspace_source": ws_source,
             "master": {
                 "id": mid,
                 "title": best_fm.get("title"),
@@ -2253,7 +2377,7 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
 MCP_SERVER_INSTRUCTIONS = (
     "SOP.md v0.3 plain-text workflow contract & routing MCP server. "
     "Before scanning project folders for multi-step workflows, releases, or external channels: "
-    "1) Call `sop_activate(workspace=<project_abs_path>, query=<intent>)` to load matched Master/Sub-SOPs, active `run.yaml` resume state, Field Notes, and relevant routing guardrails. "
+    "1) Call `sop_activate(workspace=<project_abs_path>, query=<intent>)` to load matched Master/Sub-SOPs, active `run.yaml` resume state, Field Notes, and relevant routing guardrails (pass `query=\"*\"` or omit `query` for a workspace startup catalog & health summary). "
     "2) Call `sop_smell(workspace=<project_abs_path>)` when planning external channel/target selection. "
     "3) Record 1-line channel outcomes via `sop_trail` and durable structural lessons via `sop_backprop`."
 )
@@ -2261,17 +2385,16 @@ MCP_SERVER_INSTRUCTIONS = (
 MCP_TOOLS_SPEC: List[Dict[str, Any]] = [
     {
         "name": "sop_activate",
-        "description": "Match a Master SOP workflow by intent query, returning mounts, ordered units, unfinished runs, Field Notes, and scoped routing guardrails as JSON. On miss, returns `available_masters` catalog.",
+        "description": "Match a Master SOP workflow by intent query, returning mounts, ordered units, unfinished runs, Field Notes, and scoped routing guardrails as JSON. Pass `query=\"*\"` (or omit `query`) for workspace bootstrap / catalog inspection (`ok: true`, listing `available_masters`, `unfinished_runs`, and `routing_guardrails`).",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "workspace": {"type": "string", "description": "Absolute path to the active project directory or `sop-workspace.yaml` (recommended; falls back to client roots / `SOP_WORKSPACE`)."},
-                "query": {"type": "string", "description": "Intent keywords to match a Master SOP (pass `*` to list `available_masters`)."},
+                "workspace": {"type": "string", "description": "Absolute path to the active project directory or `sop-workspace.yaml` (recommended; falls back to CWD -> MCP client roots -> `SOP_WORKSPACE`)."},
+                "query": {"type": "string", "description": "Intent keywords to match a Master SOP, or `*` (default when omitted) for workspace catalog & startup health summary."},
                 "unit": {"type": "string", "description": "Optional substring filter for local units."},
                 "today": {"type": "string", "description": "Optional YYYY-MM-DD reference date."},
                 "all_trails": {"type": "boolean", "description": "Return all routing targets across the workspace instead of scoping to relevant targets."},
             },
-            "required": ["query"],
         },
     },
     {
@@ -2332,16 +2455,18 @@ MCP_TOOLS_SPEC: List[Dict[str, Any]] = [
 ]
 
 
-def _remember_mcp_workspace(ws_raw: Any) -> str:
+def _reset_mcp_session_state() -> None:
+    global _MCP_CLIENT_SUPPORTS_ROOTS, _MCP_ROOTS_REQ_SEQ
+    _MCP_SESSION_ROOTS.clear()
+    _MCP_CLIENT_SUPPORTS_ROOTS = False
+    _MCP_ROOTS_REQ_SEQ = 0
+    _MCP_PENDING_ROOTS_REQ_IDS.clear()
+
+
+def _normalize_mcp_workspace_arg(ws_raw: Any) -> str:
+    """Normalize per-call workspace argument without mutating session-wide MCP roots (prevents cross-chat bleed)."""
     s = str(ws_raw or "").strip()
-    if s and s != ".":
-        cand = Path(s).expanduser().resolve()
-        if cand.exists():
-            anchor = cand.parent if cand.is_file() else cand
-            if anchor not in _MCP_SESSION_ROOTS:
-                _MCP_SESSION_ROOTS.insert(0, anchor)
-        return s
-    return "."
+    return s if s else "."
 
 
 def _coerce_bool(val: Any, default: bool = False) -> bool:
@@ -2386,7 +2511,7 @@ def _mcp_invoke_tool(name: str, arguments: Dict[str, Any]) -> Tuple[int, str]:
     global _MCP_COMPACT_MODE
     buf = io.StringIO()
     try:
-        ws_arg = _remember_mcp_workspace(arguments.get("workspace"))
+        ws_arg = _normalize_mcp_workspace_arg(arguments.get("workspace"))
         with _MCP_STDOUT_MUTEX:
             prev_compact = _MCP_COMPACT_MODE
             _MCP_COMPACT_MODE = True
@@ -2394,18 +2519,15 @@ def _mcp_invoke_tool(name: str, arguments: Dict[str, Any]) -> Tuple[int, str]:
                 with contextlib.redirect_stdout(buf):
                     if name == "sop_activate":
                         raw_q = arguments.get("query")
-                        if raw_q is None or (isinstance(raw_q, str) and not raw_q.strip()):
-                            _emit_json({"ok": False, "error": "Missing required argument `query`."})
-                            rc = 1
-                        else:
-                            rc = cmd_activate(
-                                ws_arg,
-                                str(raw_q).strip(),
-                                str(arguments["unit"]) if arguments.get("unit") is not None else None,
-                                str(arguments["today"]) if arguments.get("today") is not None else None,
-                                _coerce_bool(arguments.get("all_trails"), False),
-                                as_json=True,
-                            )
+                        q_str = "*" if raw_q is None or (isinstance(raw_q, str) and not raw_q.strip()) else str(raw_q).strip()
+                        rc = cmd_activate(
+                            ws_arg,
+                            q_str,
+                            str(arguments["unit"]) if arguments.get("unit") is not None else None,
+                            str(arguments["today"]) if arguments.get("today") is not None else None,
+                            _coerce_bool(arguments.get("all_trails"), False),
+                            as_json=True,
+                        )
                     elif name == "sop_smell":
                         limit_val, lim_err = _coerce_optional_int(arguments.get("limit"), "limit")
                         if lim_err:
@@ -2453,10 +2575,11 @@ def _mcp_invoke_tool(name: str, arguments: Dict[str, Any]) -> Tuple[int, str]:
     return rc, buf.getvalue().strip()
 
 
-def _extract_mcp_roots(params: Dict[str, Any]) -> None:
+def _extract_mcp_roots(params: Dict[str, Any], replace: bool = False) -> bool:
     raw_roots = params.get("roots")
     if not isinstance(raw_roots, list):
-        return
+        return False
+    parsed_roots: List[Path] = []
     for item in raw_roots:
         uri = item.get("uri") if isinstance(item, dict) else (item if isinstance(item, str) else None)
         if not isinstance(uri, str) or not uri.strip():
@@ -2477,15 +2600,53 @@ def _extract_mcp_roots(params: Dict[str, Any]) -> None:
             cand = Path(path_s).expanduser().resolve()
         else:
             cand = Path(u).expanduser().resolve()
-        if cand.exists() and cand not in _MCP_SESSION_ROOTS:
-            _MCP_SESSION_ROOTS.append(cand)
+        if cand.exists() and cand not in parsed_roots:
+            parsed_roots.append(cand)
+    if replace:
+        _MCP_SESSION_ROOTS[:] = parsed_roots
+    else:
+        for cand in parsed_roots:
+            if cand not in _MCP_SESSION_ROOTS:
+                _MCP_SESSION_ROOTS.append(cand)
+    return True
+
+
+def _maybe_build_mcp_roots_request(req: Any) -> Optional[Dict[str, Any]]:
+    """Build a server-initiated `roots/list` JSON-RPC request per MCP 2024-11-05 when client advertises `capabilities.roots`."""
+    global _MCP_ROOTS_REQ_SEQ
+    if not _MCP_CLIENT_SUPPORTS_ROOTS or not isinstance(req, dict) or req.get("jsonrpc") != "2.0":
+        return None
+    method = req.get("method")
+    params = req.get("params") if isinstance(req.get("params"), dict) else {}
+    should_query = False
+    if method == "notifications/initialized" and not _MCP_SESSION_ROOTS:
+        should_query = True
+    elif method == "notifications/roots/list_changed" and not isinstance(params.get("roots"), list):
+        should_query = True
+    if not should_query:
+        return None
+    _MCP_ROOTS_REQ_SEQ += 1
+    req_id = f"sop-roots-{_MCP_ROOTS_REQ_SEQ}"
+    _MCP_PENDING_ROOTS_REQ_IDS.add(req_id)
+    return {"jsonrpc": "2.0", "id": req_id, "method": "roots/list"}
 
 
 def handle_mcp_request(req: Any) -> Optional[Dict[str, Any]]:
-    """Process a single JSON-RPC 2.0 MCP request; returns None for notifications."""
+    """Process a single JSON-RPC 2.0 MCP request or client response; returns None for notifications/responses."""
+    global _MCP_CLIENT_SUPPORTS_ROOTS
     if not isinstance(req, dict) or req.get("jsonrpc") != "2.0":
         req_id = req.get("id") if isinstance(req, dict) else None
         return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32600, "message": "Invalid JSON-RPC 2.0 request."}}
+
+    # Client response to a server-initiated request (e.g. `roots/list`): never emit a reply to a response
+    if "method" not in req and "id" in req and ("result" in req or "error" in req):
+        resp_id = str(req.get("id"))
+        if resp_id in _MCP_PENDING_ROOTS_REQ_IDS:
+            _MCP_PENDING_ROOTS_REQ_IDS.discard(resp_id)
+            res_obj = req.get("result")
+            if isinstance(res_obj, dict):
+                _extract_mcp_roots(res_obj, replace=True)
+        return None
 
     req_id = req.get("id")
     method = req.get("method")
@@ -2495,10 +2656,13 @@ def handle_mcp_request(req: Any) -> Optional[Dict[str, Any]]:
 
     if method == "notifications/initialized" or method.startswith("notifications/") or "id" not in req:
         if method == "notifications/roots/list_changed":
-            _extract_mcp_roots(params)
+            _extract_mcp_roots(params, replace=True)
         return None
     if method == "initialize":
-        _extract_mcp_roots(params)
+        _reset_mcp_session_state()
+        caps = params.get("capabilities") if isinstance(params.get("capabilities"), dict) else {}
+        _MCP_CLIENT_SUPPORTS_ROOTS = isinstance(caps.get("roots"), dict)
+        _extract_mcp_roots(params, replace=True)
         return {
             "jsonrpc": "2.0",
             "id": req_id,
@@ -2613,14 +2777,27 @@ def cmd_mcp() -> int:
             if not msg:
                 _emit_mcp_frame({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Empty JSON-RPC batch."}}, use_cl)
                 continue
-            batch_resps = [r for r in (handle_mcp_request(item) for item in msg) if r is not None]
+            batch_resps: List[Dict[str, Any]] = []
+            batch_srv_reqs: List[Dict[str, Any]] = []
+            for item in msg:
+                r = handle_mcp_request(item)
+                if r is not None:
+                    batch_resps.append(r)
+                srv_r = _maybe_build_mcp_roots_request(item)
+                if srv_r is not None:
+                    batch_srv_reqs.append(srv_r)
             if batch_resps:
                 _emit_mcp_frame(batch_resps, use_cl)
+            for srv_r in batch_srv_reqs:
+                _emit_mcp_frame(srv_r, use_cl)
             continue
 
         resp = handle_mcp_request(msg)
         if resp is not None:
             _emit_mcp_frame(resp, use_cl)
+        srv_req = _maybe_build_mcp_roots_request(msg)
+        if srv_req is not None:
+            _emit_mcp_frame(srv_req, use_cl)
     return 0
 
 

@@ -10,7 +10,7 @@ compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, OpenA
 ## 1. Selective Loading & Routing Log Inspection First (MCP-First + CLI Fallback)
 
 1. **Activate via `sop-md` MCP (or `sop-workspace.yaml` / `SOP.md`) Before Scanning Folders**:
-   - When the `sop-md` MCP server is connected, call **`sop_activate(workspace="<project_abs_path>", query="<intent>")`** FIRST (always pass the active project's absolute directory path in `workspace`). In environments without MCP, run `sop_cli.py activate <workspace> --query "<intent>"` or read `sop-workspace.yaml` / standalone `SOP.md` directly.
+   - When the `sop-md` MCP server is connected, call **`sop_activate(workspace="<project_abs_path>", query="<intent>")`** FIRST (always pass the active project's absolute directory path in `workspace`; omit `query` or pass `query="*"` for a zero-error startup catalog showing `available_masters`, `unfinished_runs`, and `routing_guardrails`). When `workspace` is omitted, resolution falls back strictly in order: `CWD -> MCP client roots -> SOP_WORKSPACE`. In environments without MCP, run `sop_cli.py activate <workspace> --query "<intent>"` or read `sop-workspace.yaml` / standalone `SOP.md` directly.
    - Read runtime constants from `env:` (Single Source of Truth) and expand physical asset paths via `mounts:` (`@alias/...`).
    - Load ONLY the matched Master SOP, its required `sop://` shared units (respecting any `bind:` slot mappings), and the specific local unit(s) needed. If `sop_activate` returns a `[MISS]`, inspect its `available_masters` catalog and re-select directly instead of crawling directories.
 2. **Inspect Routing Logs (`trails.log`) Before Selecting External Targets**:

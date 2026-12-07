@@ -5,6 +5,17 @@ All notable changes to the `SOP.md` specification and reference tooling will be 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Detailed sanitized field-testing & fuzz-verification reports for each release are tracked in [`ITERATION_LOG.md`](./ITERATION_LOG.md).
 
+## [0.3.7] - 2026-12-08
+
+### Added
+- **Zero-Error Startup Bootstrap & Catalog Mode (`sop_activate`)**: Made `query` optional in `sop_activate` (defaulting to `"*"`); calling `sop_activate()` or `sop_activate(query="*")` now returns `ok: true` with `mode: "catalog"`, reporting `server_version`, `workspace`, `workspace_source`, `counts`, `available_masters`, all active `unfinished_runs` (skipping `runs/archive/`), `routing_guardrails`, `warnings`, and `compaction_hints` instead of an error frame.
+- **Explicit Workspace Resolution Source (`workspace_source`)**: Included `workspace_source` (`explicit`, `cwd`, `mcp_roots`, or `env:SOP_WORKSPACE`) in JSON responses from `activate`, `smell`, and `validate-graph` for transparent startup diagnostics.
+
+### Fixed
+- **Bidirectional MCP 2024-11-05 `roots/list` Handshake**: Detected client `capabilities.roots` during `initialize`, initiated server-to-client `roots/list` requests on `notifications/initialized` and `notifications/roots/list_changed`, silently consumed client JSON-RPC responses without emitting `-32600` errors, and atomically replaced session roots on workspace switches.
+- **Workspace Precedence & Cross-Session Isolation**: Removed cross-call mutation of global `_MCP_SESSION_ROOTS` from explicit `workspace` tool arguments (preventing silent cross-project bleed on shared long-lived MCP daemons) and fixed `SOP_WORKSPACE` file paths preempting local `cwd` or `mcp_roots` workspaces; resolution now strictly follows `explicit -> cwd -> mcp_roots -> env:SOP_WORKSPACE`.
+- **Windows `file://` Drive-Letter Root URIs & CI Runner Isolation**: Handled Windows `file://C:/...` and `file:///C:/...` root URIs cleanly in `_extract_mcp_roots()` and separated `macos-latest` CI runs into a dedicated release/manual workflow to avoid public arm64 runner queue timeouts.
+
 ## [0.3.6] - 2026-12-07
 
 ### Added

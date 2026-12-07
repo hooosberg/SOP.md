@@ -6,6 +6,23 @@ This log records sanitized engineering findings, empirical usage observations, d
 
 ---
 
+<a id="v037"></a>
+## `v0.3.7` (2026-12-08) — Cold-Start MCP Initialization Audit: Bidirectional `roots/list`, Cross-Chat Isolation & Zero-Error Bootstrap Catalog
+
+### 1. Empirical Findings from Post-Restart Cold-Start MCP Audit
+Inspecting a freshly restarted stdio MCP server in a new desktop chat exposed three structural initialization defects that directly affect cold-start reliability:
+1. **One-Way MCP `roots` Assumption**: `v0.3.6` only checked non-standard `params.roots` on `initialize` / `notifications/roots/list_changed`. Per MCP `2024-11-05`, compliant clients advertise `capabilities.roots` during `initialize` and expect the **server** to send a `roots/list` request after `notifications/initialized` (and on `notifications/roots/list_changed`). Moreover, client JSON-RPC responses (lacking `method`) previously triggered `-32600` errors.
+2. **`SOP_WORKSPACE` Preemption & Cross-Chat Bleed**: File-path `SOP_WORKSPACE` values short-circuited `resolve_workspace_arg()` before searching `cwd` or MCP `roots`, overriding local project workspaces. Separately, `_remember_mcp_workspace()` wrote explicit per-call `workspace` arguments into process-global `_MCP_SESSION_ROOTS`, risking silent cross-project bleed when a single MCP daemon serves multiple conversations.
+3. **Bootstrap Probe Treated as Error (`ok: false`)**: Documented catalog probes (`sop_activate(query="*")`) shared the miss error branch (`exit_code = 1`, `isError: true`), making clean startup health checks surface as tool errors in MCP clients.
+
+### 2. Kernel Upgrades & Verification
+- **Compliant Bidirectional `roots/list` + Atomic Replacement**: Added server-initiated `roots/list` polling upon `notifications/initialized` and `notifications/roots/list_changed` (matching active NDJSON / Content-Length framing), silent JSON-RPC response handling, and atomic replacement of `_MCP_SESSION_ROOTS` on workspace switch.
+- **Deterministic Resolution Precedence & Zero Cross-Call Mutation**: Removed `_remember_mcp_workspace()` mutation and enforced strict local-to-global fallback (`explicit -> cwd -> mcp_roots -> env:SOP_WORKSPACE`), exposing `workspace_source` in `activate` / `smell` / `validate-graph` JSON responses.
+- **First-Class Startup Catalog (`mode: "catalog"`)**: Made `query` optional in `sop_activate` (default `"*"`), returning `ok: true` with `server_version`, `workspace_source`, `counts`, `available_masters`, all active `unfinished_runs` (skipping `runs/archive/`), `routing_guardrails`, and `warnings`.
+- **Cross-Platform & Conformance Suite (`tests/test_sop_cli.py`)**: Added 3 end-to-end tests covering live subprocess bidirectional `roots/list` + `list_changed` replacement, 4-tier workspace precedence + cross-call isolation, and catalog bootstrap output (plus Windows `file://` drive-letter URI handling; **25 unit tests passing** in ~0.7s).
+
+---
+
 <a id="v036"></a>
 ## `v0.3.6` (2026-12-07) — Real-Session Telemetry Audit, Scoped Activation, Dual-Frame MCP Hardening & 16-Thread Barrier Monkey Tests
 
