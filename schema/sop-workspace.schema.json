@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/hooosberg/SOP.md/schema/sop-workspace.schema.json",
-  "title": "SOP.md Workspace Procedural Memory Graph Index (v0.3)",
-  "description": "Declares Single-Source-of-Truth runtime env constants, physical folder mounts, lazy workspace inheritance (extends), many-to-many shared Sub-SOP registry, stigmergic trails_file, and Master SOP entrypoints.",
+  "title": "SOP.md Workspace Workflow Graph Index (v0.3)",
+  "description": "Declares Single-Source-of-Truth runtime env constants, physical folder mounts, lazy workspace inheritance (extends), shared Sub-SOP registry, time-decaying trails_file, and Master SOP entrypoints.",
   "type": "object",
   "required": [
     "workspace_version",
@@ -55,7 +55,7 @@
     },
     "trails_file": {
       "type": "string",
-      "description": "Append-only stigmergic pheromone trail log (+/-/x/~/!) evaluated with read-time half-life evaporation.",
+      "description": "Append-only time-decaying target routing log (+/-/x/~/!) evaluated at read time.",
       "default": "trails.log"
     },
     "runs_dir": {

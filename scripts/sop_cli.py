@@ -1,42 +1,54 @@
 #!/usr/bin/env python3
 """
-sop_cli.py — Domain-agnostic workflow contract validator, routing log evaluator & hygiene scanner for SOP.md (v0.3.3).
+sop_cli.py — Domain-agnostic workflow contract validator, routing log evaluator, hygiene scanner & stdio MCP bridge for SOP.md (v0.3.4).
 
 Requires ONLY Python 3.8+ standard library (zero external dependencies).
 
 Commands (workspace/path defaults to `.` with automatic upward `sop-workspace.yaml` discovery):
-  python3 scripts/sop_cli.py validate [path]
-  python3 scripts/sop_cli.py validate-graph [workspace_or_dir]
-  python3 scripts/sop_cli.py activate [workspace_or_dir] --query "<intent>" [--unit <filter>] [--today YYYY-MM-DD] [--all-trails]
-  python3 scripts/sop_cli.py trail [workspace_or_dir] <+|-|x|~|!> <target> "<note>" [--date YYYY-MM-DD] [--until YYYY-MM-DD] [--req "<cond>"] [--local]
-  python3 scripts/sop_cli.py smell [workspace_or_dir] [--today YYYY-MM-DD] [--target <substr>] [--limit <N>]
-  python3 scripts/sop_cli.py impact <workspace_or_dir> <unit_ref>
+  python3 scripts/sop_cli.py validate [path] [--json]
+  python3 scripts/sop_cli.py validate-graph [workspace_or_dir] [--json]
+  python3 scripts/sop_cli.py activate [workspace_or_dir] --query "<intent>" [--unit <filter>] [--today YYYY-MM-DD] [--all-trails] [--json]
+  python3 scripts/sop_cli.py trail [workspace_or_dir] <+|-|x|~|!> <target> "<note>" [--date YYYY-MM-DD] [--until YYYY-MM-DD] [--req "<cond>"] [--local] [--json]
+  python3 scripts/sop_cli.py smell [workspace_or_dir] [--today YYYY-MM-DD] [--target <substr>] [--limit <N>] [--json]
+  python3 scripts/sop_cli.py impact <workspace_or_dir> <unit_ref> [--json]
   python3 scripts/sop_cli.py graph [workspace_or_dir]
   python3 scripts/sop_cli.py backprop <workspace_or_dir> <unit_ref> --title "<t>" --note "<n>"
-  python3 scripts/sop_cli.py sanitize [path] [--allow-domain <domain>]
+  python3 scripts/sop_cli.py sanitize [path] [--allow-domain <domain>] [--json]
   python3 scripts/sop_cli.py init-run <SOP.md> --name <slug>
+  python3 scripts/sop_cli.py mcp
 
-Licensed under the Apache License 2.0.
+Licensed under the MIT License.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
+import io
+import json
 import math
 import os
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+try:
+    import fcntl
+except ImportError:  # Windows stdlib fallback
+    fcntl = None  # type: ignore[assignment]
 
 
-CLI_VERSION = "0.3.3"
+CLI_VERSION = "0.3.4"
 RFC2119_PATTERN = re.compile(r"\b(MUST|MUST NOT|REQUIRED|SHALL|SHALL NOT|SHOULD|SHOULD NOT|MAY|NEVER)\b")
 ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VALID_GATES = {"auto", "checkpoint", "human_signoff"}
 VALID_VERSIONS = {"0.3"}
 VALID_TRAIL_SYMBOLS = {"+", "-", "x", "~", "!"}
+ACTIVE_RUN_STATUSES = {"running", "blocked", "awaiting_signoff", "staged_for_signoff"}
+VALID_RUN_STATUSES = ACTIVE_RUN_STATUSES | {"completed", "abandoned"}
+VALID_RUN_UNIT_STATUSES = {"pending", "running", "completed", "blocked", "awaiting_signoff", "staged_for_signoff", "skipped"}
 TRAIL_DATE_PREFIX = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:T.*)?$")
 TRAIL_REQ_PATTERN = re.compile(r"\breq:([^\s;,|]+)")
 TRAILS_SOFT_CAP_LINES = 150
@@ -44,7 +56,7 @@ RUNS_ARCHIVE_DIRNAME = "archive"
 RUNS_STALE_HINT_THRESHOLD = 10
 
 TRAILS_HEADER = (
-    "# SOP.md v0.3 Append-Only Stigmergic Trail Log\n"
+    "# SOP.md v0.3 Append-Only Time-Decaying Routing Log\n"
     "# Format: YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise note (for ~ include until:YYYY-MM-DD and/or req:<cond>)>\n"
     "# Scope: Global trails.log tracks cross-project channel/tool/env signals; keep single-project release logs in runs/.\n"
     "# Compaction Policy (Soft Cap: 150 entries; no daemon required):\n"
@@ -67,6 +79,10 @@ SECRET_PATTERNS = [
     ("API Secret Key", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b")),
     ("GitHub Token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{25,}\b")),
     ("AWS Access Key ID", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("Google API Key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("Slack Token", re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{10,}\b")),
+    ("Stripe Live Key", re.compile(r"\b[sr]k_live_[0-9A-Za-z]{20,}\b")),
+    ("JWT Token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
     ("Private Key Block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
     ("Internal Profile Hash", re.compile(r"\bProfile-[0-9a-fA-F]{6,}\b")),
 ]
@@ -74,6 +90,10 @@ SECRET_PATTERNS = [
 EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
 SAFE_EMAIL_DOMAINS = {"example.com", "example.org"}
 ACTIVATE_DEFAULT_ACTIVE_TRAIL_LIMIT = 10
+
+
+def _emit_json(payload: Dict[str, Any]) -> None:
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
 
 
 def safe_read_text(path: Path) -> Tuple[Optional[str], Optional[str]]:
@@ -163,23 +183,26 @@ def split_flow_items(inner: str, sep: str = ",") -> List[str]:
 
 
 def parse_yaml_block(text: str) -> Dict[str, object]:
-    """Pure-stdlib YAML subset parser supporting flat maps/lists, flow collections, and `units` with optional `use:`/`bind:`."""
+    """Pure-stdlib YAML subset parser supporting flat maps/lists, flow collections, `units` lists with `use:`/`bind:`, and nested `run.yaml` unit maps."""
     data: Dict[str, object] = {}
     section: Optional[str] = None
     in_bind = False
     current_unit: Optional[Dict[str, object]] = None
+    current_run_unit: Optional[str] = None
     multiline_key: Optional[str] = None
     multiline_style: str = ">"
+    multiline_indent: Optional[int] = None
     multiline_buf: List[str] = []
 
     def flush_multiline() -> None:
-        nonlocal multiline_key, multiline_buf
+        nonlocal multiline_key, multiline_buf, multiline_indent
         if multiline_key is not None:
             if multiline_style.startswith("|"):
                 data[multiline_key] = "\n".join(multiline_buf).strip("\n")
             else:
                 data[multiline_key] = " ".join(s.strip() for s in multiline_buf if s.strip())
             multiline_key = None
+            multiline_indent = None
             multiline_buf = []
 
     cleaned_text = text.lstrip("\ufeff")
@@ -193,7 +216,10 @@ def parse_yaml_block(text: str) -> Dict[str, object]:
                 multiline_buf.append("")
                 continue
             if indent >= 2:
-                multiline_buf.append(expanded[2:] if multiline_style.startswith("|") else stripped)
+                if multiline_indent is None:
+                    multiline_indent = indent
+                strip_n = min(multiline_indent, indent)
+                multiline_buf.append(expanded[strip_n:] if multiline_style.startswith("|") else stripped)
                 continue
             flush_multiline()
 
@@ -204,12 +230,14 @@ def parse_yaml_block(text: str) -> Dict[str, object]:
             section = None
             in_bind = False
             current_unit = None
+            current_run_unit = None
             key_raw, rest_raw = stripped.split(":", 1)
             key = unquote_yaml_scalar(key_raw)
             rest = strip_yaml_inline_comment(rest_raw).strip()
             if rest in (">", ">-", "|", "|-"):
                 multiline_key = key
                 multiline_style = rest
+                multiline_indent = None
                 multiline_buf = []
             elif rest == "":
                 section = key
@@ -224,36 +252,57 @@ def parse_yaml_block(text: str) -> Dict[str, object]:
             continue
 
         if section == "units":
-            units_list = data.setdefault("units", [])
-            if isinstance(units_list, list):
-                if indent >= 2 and (stripped == "-" or stripped.startswith("- ")):
+            if indent >= 2 and (stripped == "-" or stripped.startswith("- ")):
+                current_run_unit = None
+                units_val = data.get("units")
+                if not isinstance(units_val, list):
+                    units_val = []
+                    data["units"] = units_val
+                in_bind = False
+                item_body = stripped[1:].strip()
+                if not item_body:
+                    continue
+                if item_body.startswith("use:"):
+                    ref = unquote_yaml_scalar(item_body.split(":", 1)[1])
+                    current_unit = {"use": ref, "bind": {}}
+                    units_val.append(current_unit)
+                else:
+                    ref = unquote_yaml_scalar(item_body)
+                    current_unit = {"use": ref, "bind": {}}
+                    units_val.append(current_unit)
+                continue
+            if indent >= 4 and stripped.startswith("bind:") and current_unit is not None:
+                rest = strip_yaml_inline_comment(stripped.split(":", 1)[1]).strip()
+                if rest.startswith("{") and rest.endswith("}"):
+                    for pair in split_flow_items(rest[1:-1]):
+                        if ":" in pair:
+                            bk, bv = pair.split(":", 1)
+                            current_unit["bind"][unquote_yaml_scalar(bk)] = unquote_yaml_scalar(bv)  # type: ignore[index]
                     in_bind = False
-                    item_body = stripped[1:].strip()
-                    if not item_body:
-                        continue
-                    if item_body.startswith("use:"):
-                        ref = unquote_yaml_scalar(item_body.split(":", 1)[1])
-                        current_unit = {"use": ref, "bind": {}}
-                        units_list.append(current_unit)
-                    else:
-                        ref = unquote_yaml_scalar(item_body)
-                        current_unit = {"use": ref, "bind": {}}
-                        units_list.append(current_unit)
+                else:
+                    in_bind = True
+                continue
+            if indent >= 6 and in_bind and ":" in stripped and current_unit is not None:
+                bk, bv = stripped.split(":", 1)
+                current_unit["bind"][unquote_yaml_scalar(bk)] = unquote_yaml_scalar(bv)  # type: ignore[index]
+                continue
+            # Support nested mapping `units: { <unit_id>: { status: ..., gate: ..., notes: ... } }` used by `run.yaml`
+            if current_unit is None and ":" in stripped:
+                k_raw, v_raw = stripped.split(":", 1)
+                k_clean = unquote_yaml_scalar(k_raw)
+                v_clean = strip_yaml_inline_comment(v_raw).strip()
+                if indent == 2 and v_clean == "" and k_clean:
+                    units_map = data.get("units")
+                    if not isinstance(units_map, dict):
+                        units_map = {}
+                        data["units"] = units_map
+                    units_map[k_clean] = {}
+                    current_run_unit = k_clean
                     continue
-                if indent >= 4 and stripped.startswith("bind:") and current_unit is not None:
-                    rest = strip_yaml_inline_comment(stripped.split(":", 1)[1]).strip()
-                    if rest.startswith("{") and rest.endswith("}"):
-                        for pair in split_flow_items(rest[1:-1]):
-                            if ":" in pair:
-                                bk, bv = pair.split(":", 1)
-                                current_unit["bind"][unquote_yaml_scalar(bk)] = unquote_yaml_scalar(bv)  # type: ignore[index]
-                        in_bind = False
-                    else:
-                        in_bind = True
-                    continue
-                if indent >= 6 and in_bind and ":" in stripped and current_unit is not None:
-                    bk, bv = stripped.split(":", 1)
-                    current_unit["bind"][unquote_yaml_scalar(bk)] = unquote_yaml_scalar(bv)  # type: ignore[index]
+                if indent >= 4 and current_run_unit is not None and isinstance(data.get("units"), dict) and k_clean:
+                    unit_entry = data["units"].get(current_run_unit)  # type: ignore[union-attr]
+                    if isinstance(unit_entry, dict):
+                        unit_entry[k_clean] = unquote_yaml_scalar(v_raw)
                     continue
 
         if section and indent >= 2:
@@ -499,9 +548,14 @@ def evaluate_trails(
     today: dt.date,
     target_filter: Optional[str] = None,
 ) -> Dict[str, List[Tuple[str, float, str, str]]]:
-    """Compute read-time half-life decayed routing state across workspace + inherited trails.log."""
+    """Compute read-time half-life decayed routing state across workspace + inherited trails.log.
+
+    Events across all files are sorted chronologically by `(date, sequence_index)` before replay so
+    out-of-order entries or cross-file parent/child histories evaluate deterministically.
+    """
     state: Dict[str, Dict[str, object]] = {}
     filt = target_filter.lower() if target_filter else None
+    raw_events: List[Tuple[dt.date, int, str, str, str, str]] = []
     seq = 0
 
     for tf in trails_files:
@@ -534,76 +588,82 @@ def evaluate_trails(
                 continue
 
             seq += 1
-            order_key = (ev_date, seq)
-            age = max(0, (today - ev_date).days)
-            info = state.setdefault(
-                target,
-                {
-                    "score": 0.0,
-                    "last_pos": None,
-                    "last_pos_key": None,
-                    "last_neg": None,
-                    "last_neg_key": None,
-                    "hard_inhibit_date": None,
-                    "hard_inhibit_key": None,
-                    "cooldown_until": None,
-                    "cooldown_date": None,
-                    "cooldown_key": None,
-                    "cooldown_reqs": [],
-                    "last_incident_date": None,
-                    "last_incident_key": None,
-                    "notes": [],
-                },
-            )
-            info["notes"].append((order_key, f"[{d_str} {sym}] {note}"))  # type: ignore[union-attr]
-            if sym == "+":
-                # When a verified `+` supersedes a prior `x` hard inhibit, clear pre-recovery veto debt
-                if info["hard_inhibit_key"] is not None and order_key > info["hard_inhibit_key"]:  # type: ignore[operator]
-                    if float(info["score"]) < 0.0:  # type: ignore[arg-type]
-                        info["score"] = 0.0
-                info["score"] = float(info["score"]) + 1.0 * math.pow(2.0, -age / 30.0)  # type: ignore[arg-type]
-                if info["last_pos_key"] is None or order_key > info["last_pos_key"]:  # type: ignore[operator]
-                    info["last_pos"] = ev_date
-                    info["last_pos_key"] = order_key
-                # If this positive verification occurred chronologically after a cooldown/precondition, clear stale cooldown gates
-                if info["cooldown_key"] is not None and order_key > info["cooldown_key"]:  # type: ignore[operator]
-                    info["cooldown_until"] = None
-                    info["cooldown_reqs"] = []
-            elif sym == "-":
-                info["score"] = float(info["score"]) - 0.6 * math.pow(2.0, -age / 45.0)  # type: ignore[arg-type]
-                if info["last_neg_key"] is None or order_key > info["last_neg_key"]:  # type: ignore[operator]
-                    info["last_neg"] = ev_date
-                    info["last_neg_key"] = order_key
-            elif sym == "x":
-                info["score"] = float(info["score"]) - 2.5 * math.pow(2.0, -age / 150.0)  # type: ignore[arg-type]
-                if info["hard_inhibit_key"] is None or order_key > info["hard_inhibit_key"]:  # type: ignore[operator]
-                    info["hard_inhibit_date"] = ev_date
-                    info["hard_inhibit_key"] = order_key
-            elif sym == "~":
-                is_newer_cd = info["cooldown_key"] is None or order_key > info["cooldown_key"]  # type: ignore[operator]
-                if is_newer_cd:
-                    info["cooldown_date"] = ev_date
-                    info["cooldown_key"] = order_key
-                # Ignore stale historical cooldowns that were already superseded by a newer `+`
-                if info["last_pos_key"] is not None and order_key < info["last_pos_key"]:  # type: ignore[operator]
-                    continue
-                m = re.search(r"\buntil:(\d{4}-\d{2}-\d{2})\b", note)
-                if m:
-                    cd = parse_iso_date_safe(m.group(1))
-                    if cd is not None:
-                        cur_cd = info["cooldown_until"]
-                        if cur_cd is None or cd > cur_cd:  # type: ignore[operator]
-                            info["cooldown_until"] = cd
-                reqs = TRAIL_REQ_PATTERN.findall(note)
-                if reqs:
-                    cur_reqs: List[str] = info["cooldown_reqs"]  # type: ignore[assignment]
-                    for r in reqs:
-                        if r not in cur_reqs:
-                            cur_reqs.append(r)
-            elif sym == "!":
-                if info["last_incident_key"] is None or order_key > info["last_incident_key"]:  # type: ignore[operator]
-                    info["last_incident_date"] = ev_date
-                    info["last_incident_key"] = order_key
+            raw_events.append((ev_date, seq, sym, target, d_str, note))
+
+    # Deterministic chronological replay across all merged trails.log files
+    raw_events.sort(key=lambda item: (item[0], item[1]))
+
+    for ev_date, ev_seq, sym, target, d_str, note in raw_events:
+        order_key = (ev_date, ev_seq)
+        age = max(0, (today - ev_date).days)
+        info = state.setdefault(
+            target,
+            {
+                "score": 0.0,
+                "last_pos": None,
+                "last_pos_key": None,
+                "last_neg": None,
+                "last_neg_key": None,
+                "hard_inhibit_date": None,
+                "hard_inhibit_key": None,
+                "cooldown_until": None,
+                "cooldown_date": None,
+                "cooldown_key": None,
+                "cooldown_reqs": [],
+                "last_incident_date": None,
+                "last_incident_key": None,
+                "notes": [],
+            },
+        )
+        info["notes"].append((order_key, f"[{d_str} {sym}] {note}"))  # type: ignore[union-attr]
+        if sym == "+":
+            # When a verified `+` supersedes a prior `x` hard inhibit, clear pre-recovery veto debt
+            if info["hard_inhibit_key"] is not None and order_key > info["hard_inhibit_key"]:  # type: ignore[operator]
+                if float(info["score"]) < 0.0:  # type: ignore[arg-type]
+                    info["score"] = 0.0
+            info["score"] = float(info["score"]) + 1.0 * math.pow(2.0, -age / 30.0)  # type: ignore[arg-type]
+            if info["last_pos_key"] is None or order_key > info["last_pos_key"]:  # type: ignore[operator]
+                info["last_pos"] = ev_date
+                info["last_pos_key"] = order_key
+            # If this positive verification occurred chronologically after a cooldown/precondition, clear stale cooldown gates
+            if info["cooldown_key"] is not None and order_key > info["cooldown_key"]:  # type: ignore[operator]
+                info["cooldown_until"] = None
+                info["cooldown_reqs"] = []
+        elif sym == "-":
+            info["score"] = float(info["score"]) - 0.6 * math.pow(2.0, -age / 45.0)  # type: ignore[arg-type]
+            if info["last_neg_key"] is None or order_key > info["last_neg_key"]:  # type: ignore[operator]
+                info["last_neg"] = ev_date
+                info["last_neg_key"] = order_key
+        elif sym == "x":
+            info["score"] = float(info["score"]) - 2.5 * math.pow(2.0, -age / 150.0)  # type: ignore[arg-type]
+            if info["hard_inhibit_key"] is None or order_key > info["hard_inhibit_key"]:  # type: ignore[operator]
+                info["hard_inhibit_date"] = ev_date
+                info["hard_inhibit_key"] = order_key
+        elif sym == "~":
+            is_newer_cd = info["cooldown_key"] is None or order_key > info["cooldown_key"]  # type: ignore[operator]
+            if is_newer_cd:
+                info["cooldown_date"] = ev_date
+                info["cooldown_key"] = order_key
+            # Ignore stale historical cooldowns that were already superseded by a newer `+`
+            if info["last_pos_key"] is not None and order_key < info["last_pos_key"]:  # type: ignore[operator]
+                continue
+            m = re.search(r"\buntil:(\d{4}-\d{2}-\d{2})\b", note)
+            if m:
+                cd = parse_iso_date_safe(m.group(1))
+                if cd is not None:
+                    cur_cd = info["cooldown_until"]
+                    if cur_cd is None or cd > cur_cd:  # type: ignore[operator]
+                        info["cooldown_until"] = cd
+            reqs = TRAIL_REQ_PATTERN.findall(note)
+            if reqs:
+                cur_reqs: List[str] = info["cooldown_reqs"]  # type: ignore[assignment]
+                for r in reqs:
+                    if r not in cur_reqs:
+                        cur_reqs.append(r)
+        elif sym == "!":
+            if info["last_incident_key"] is None or order_key > info["last_incident_key"]:  # type: ignore[operator]
+                info["last_incident_date"] = ev_date
+                info["last_incident_key"] = order_key
 
     active: List[Tuple[str, float, str, str]] = []
     cooling: List[Tuple[str, float, str, str]] = []
@@ -655,6 +715,25 @@ def evaluate_trails(
     # Sort incident-flagged items and higher strengths clearly
     active.sort(key=lambda x: (1 if "! incident" in x[2] else 0, x[1]), reverse=True)
     return {"active": active, "cooling": cooling, "check_req": check_req, "inhibited": inhibited, "regrown": regrown}
+
+
+def serialize_trails_summary(
+    summary: Dict[str, List[Tuple[str, float, str, str]]],
+    active_limit: Optional[int] = None,
+) -> Dict[str, Any]:
+    def pack(items: List[Tuple[str, float, str, str]]) -> List[Dict[str, Any]]:
+        return [{"target": t, "score": sc, "status": tag, "latest": note} for t, sc, tag, note in items]
+
+    act_items = summary["active"]
+    shown_act = act_items[:active_limit] if (active_limit and active_limit > 0) else act_items
+    return {
+        "inhibited": pack(summary["inhibited"]),
+        "cooling": pack(summary["cooling"]),
+        "check_req": pack(summary.get("check_req", [])),
+        "active": pack(shown_act),
+        "active_total": len(act_items),
+        "faded": pack(summary["regrown"]),
+    }
 
 
 def print_trails_summary(
@@ -723,6 +802,41 @@ def check_compaction_hints(tfiles: List[Path], runs_dir: Optional[Path] = None) 
     return hints
 
 
+def _safe_append_trail_line(tf: Path, line: str) -> None:
+    """Concurrency-safe append: initialize header atomically via O_EXCL and serialize newline check + append with flock on Unix."""
+    tf.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        init_fd = os.open(str(tf), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    except FileExistsError:
+        pass
+    else:
+        try:
+            os.write(init_fd, TRAILS_HEADER.encode("utf-8"))
+        finally:
+            os.close(init_fd)
+
+    fd = os.open(str(tf), os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        if fcntl is not None:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        size = os.lseek(fd, 0, os.SEEK_END)
+        payload = line
+        if size > 0:
+            os.lseek(fd, size - 1, os.SEEK_SET)
+            last_byte = os.read(fd, 1)
+            os.lseek(fd, 0, os.SEEK_END)
+            if last_byte and last_byte != b"\n":
+                payload = "\n" + line
+        os.write(fd, payload.encode("utf-8"))
+    finally:
+        if fcntl is not None:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
+                pass
+        os.close(fd)
+
+
 def cmd_trail(
     ws_file_str: str,
     symbol: str,
@@ -732,59 +846,60 @@ def cmd_trail(
     until_str: Optional[str] = None,
     reqs: Optional[List[str]] = None,
     force_local: bool = False,
+    as_json: bool = False,
 ) -> int:
-    if symbol not in VALID_TRAIL_SYMBOLS:
-        print(f"[ERROR] Invalid trail symbol `{symbol}`. Use one of: + (positive), - (friction), x (hard inhibit), ~ (cooldown), ! (transient blip).")
+    def fail(msg: str) -> int:
+        if as_json:
+            _emit_json({"ok": False, "error": msg})
+        else:
+            print(f"[ERROR] {msg}")
         return 1
+
+    if symbol not in VALID_TRAIL_SYMBOLS:
+        return fail(f"Invalid trail symbol `{symbol}`. Use one of: + (positive), - (friction), x (hard inhibit), ~ (cooldown), ! (transient blip).")
     clean_target = target.strip()
     if clean_target.startswith("target:"):
         clean_target = clean_target[7:].strip()
     if not clean_target or "|" in clean_target or any(ch.isspace() for ch in clean_target):
-        print(f"[ERROR] Invalid trail target `{target}`. Use a single slug without spaces or `|` (e.g. `ci-runner-eu`).")
-        return 1
+        return fail(f"Invalid trail target `{target}`. Use a single slug without spaces or `|` (e.g. `ci-runner-eu`).")
     ws_path, ws_err = resolve_workspace_arg(ws_file_str)
     if ws_path is None:
-        print(f"[ERROR] {ws_err}")
-        return 1
+        return fail(ws_err or "Workspace not found.")
     ctx = load_workspace(ws_path)
     tf: Path = ctx["trails_file"] if force_local else ctx["write_trails_file"]  # type: ignore[assignment]
     day = date_str or dt.date.today().isoformat()
     if parse_iso_date_safe(day) is None:
-        print(f"[ERROR] Invalid `--date` `{day}` (expected valid ISO date `YYYY-MM-DD`).")
-        return 1
+        return fail(f"Invalid `--date` `{day}` (expected valid ISO date `YYYY-MM-DD`).")
     clean_note = " ".join(note.splitlines()).replace("|", "/").strip()
     tags: List[str] = []
     if until_str:
         if parse_iso_date_safe(until_str) is None:
-            print(f"[ERROR] Invalid `--until` `{until_str}` (expected valid ISO date `YYYY-MM-DD`).")
-            return 1
+            return fail(f"Invalid `--until` `{until_str}` (expected valid ISO date `YYYY-MM-DD`).")
         if f"until:{until_str}" not in clean_note:
             tags.append(f"until:{until_str}")
     for r in reqs or []:
         r_clean = r.strip()
         if not r_clean or any(ch.isspace() for ch in r_clean) or "|" in r_clean:
-            print(f"[ERROR] Invalid --req precondition `{r}`. Avoid spaces and `|` (e.g. `stars>=25`).")
-            return 1
+            return fail(f"Invalid --req precondition `{r}`. Avoid spaces and `|` (e.g. `quota_reset`).")
         token = r_clean if r_clean.startswith("req:") else f"req:{r_clean}"
         if token not in clean_note:
             tags.append(token)
     if tags:
         clean_note = f"{clean_note} {' '.join(tags)}".strip()
     line = f"{day} | {symbol} | {clean_target} | {clean_note}\n"
-    tf.parent.mkdir(parents=True, exist_ok=True)
-    if not tf.exists():
-        tf.write_text(TRAILS_HEADER, encoding="utf-8")
-    else:
-        existing_bytes = tf.read_bytes()
-        if existing_bytes and not existing_bytes.endswith(b"\n"):
-            line = "\n" + line
-    fd = os.open(str(tf), os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
-    try:
-        os.write(fd, line.encode("utf-8"))
-    finally:
-        os.close(fd)
+    _safe_append_trail_line(tf, line)
+    hints = check_compaction_hints([tf])
+    if as_json:
+        _emit_json({
+            "ok": True,
+            "trails_file": str(tf),
+            "entry": {"date": day, "symbol": symbol, "target": clean_target, "note": clean_note},
+            "line": line.strip(),
+            "compaction_hints": hints,
+        })
+        return 0
     print(f"Recorded trail outcome in `{tf}`:\n  {line.strip()}")
-    for hint in check_compaction_hints([tf]):
+    for hint in hints:
         print(f"[Compaction Hint] {hint}")
     return 0
 
@@ -794,16 +909,22 @@ def cmd_smell(
     today_str: Optional[str],
     target_filter: Optional[str] = None,
     active_limit: Optional[int] = None,
+    as_json: bool = False,
 ) -> int:
+    def fail(msg: str) -> int:
+        if as_json:
+            _emit_json({"ok": False, "error": msg})
+        else:
+            print(f"[ERROR] {msg}")
+        return 1
+
     ws_path, ws_err = resolve_workspace_arg(ws_file_str)
     if ws_path is None:
-        print(f"[ERROR] {ws_err}")
-        return 1
+        return fail(ws_err or "Workspace not found.")
     if today_str:
         parsed_today = parse_iso_date_safe(today_str)
         if parsed_today is None:
-            print(f"[ERROR] Invalid `--today` `{today_str}` (expected valid ISO date `YYYY-MM-DD`).")
-            return 1
+            return fail(f"Invalid `--today` `{today_str}` (expected valid ISO date `YYYY-MM-DD`).")
         today = parsed_today
     else:
         today = dt.date.today()
@@ -812,7 +933,26 @@ def cmd_smell(
     tfiles: List[Path] = ctx["trails_files"]  # type: ignore[assignment]
     runs_dir: Path = ctx["runs_dir"]  # type: ignore[assignment]
     summary = evaluate_trails(tfiles, today, target_filter=target_filter)
-    existing = [p.name for p in tfiles if p.is_file()]
+    existing = [str(p) for p in tfiles if p.is_file()]
+    lint_issues: List[str] = []
+    for tf in tfiles:
+        lint_issues.extend(lint_trails_file(tf))
+    hints = check_compaction_hints(tfiles, runs_dir)
+
+    if as_json:
+        _emit_json({
+            "ok": True,
+            "today": today.isoformat(),
+            "workspace": str(ws_path),
+            "sources": existing,
+            "filter": target_filter,
+            "warnings": list(ctx.get("load_errors", [])),  # type: ignore[arg-type]
+            "routing": serialize_trails_summary(summary, active_limit=active_limit),
+            "lint_issues": lint_issues,
+            "compaction_hints": hints,
+        })
+        return 0
+
     filt_str = f", filter='{target_filter}'" if target_filter else ""
     print(f"=== SOP.md ROUTING LOG REPORT (today={today}, sources={len(existing)}{filt_str}) ===")
     for lerr in ctx.get("load_errors", []):  # type: ignore[union-attr]
@@ -822,16 +962,12 @@ def cmd_smell(
         print(f"   ({msg})")
     else:
         print_trails_summary(summary, indent="   ", active_limit=active_limit)
-    lint_issues: List[str] = []
-    for tf in tfiles:
-        lint_issues.extend(lint_trails_file(tf))
     if lint_issues:
         print(f"\n[Trail Format Lint — {len(lint_issues)} issue(s)]")
         for li in lint_issues[:10]:
             print(f"   - {li}")
         if len(lint_issues) > 10:
             print(f"   - ... ({len(lint_issues) - 10} more)")
-    hints = check_compaction_hints(tfiles, runs_dir)
     if hints:
         print("\n[Compaction Hints]")
         for h in hints:
@@ -859,15 +995,21 @@ def collect_sop_files(target: Path) -> List[Path]:
     return candidates
 
 
-def cmd_validate(target_str: str) -> int:
+def cmd_validate(target_str: str, as_json: bool = False) -> int:
     target = Path(target_str).resolve()
     if not target.exists():
-        print(f"[ERROR] Path not found: {target}")
+        if as_json:
+            _emit_json({"ok": False, "error": f"Path not found: {target}", "errors": [f"Path not found: {target}"], "warnings": []})
+        else:
+            print(f"[ERROR] Path not found: {target}")
         return 1
 
     sop_files = collect_sop_files(target)
     if not sop_files:
-        print(f"[WARN] No SOP.md or *.sop.md files found under {target}")
+        if as_json:
+            _emit_json({"ok": True, "target": str(target), "files_validated": 0, "errors": [], "warnings": [f"No SOP.md or *.sop.md files found under {target}"]})
+        else:
+            print(f"[WARN] No SOP.md or *.sop.md files found under {target}")
         return 0
 
     errors: List[str] = []
@@ -940,6 +1082,16 @@ def cmd_validate(target_str: str) -> int:
             if len(notes) > 12:
                 warnings.append(f"{rel}: `Field Notes` has {len(notes)} entries (>12 soft cap; consolidate recommended).")
 
+    if as_json:
+        _emit_json({
+            "ok": not errors,
+            "target": str(target),
+            "files_validated": len(sop_files),
+            "errors": errors,
+            "warnings": warnings,
+        })
+        return 1 if errors else 0
+
     print(f"Validated {len(sop_files)} SOP contract file(s) in `{target.name}`:")
     for w in warnings:
         print(f"  [WARN]  {w}")
@@ -962,10 +1114,40 @@ def _has_non_url_hardcoded_env(body: str, ev: str) -> bool:
     return ev in stripped_urls
 
 
-def cmd_validate_graph(ws_file_str: str) -> int:
+def _validate_run_file(rf: Path) -> List[str]:
+    """Validate an active run.yaml file against core schema/sop-run.schema.json invariants."""
+    errs: List[str] = []
+    raw_txt, read_err = safe_read_text(rf)
+    if raw_txt is None:
+        return [f"[RUN] {rf.name}: {read_err}"]
+    rdata = parse_yaml_block(raw_txt)
+    for req in ("sop_id", "run_id", "stage", "status"):
+        if not str(rdata.get(req, "")).strip():
+            errs.append(f"[RUN] {rf}: Missing required field `{req}`.")
+    st = str(rdata.get("status", "")).strip()
+    if st and st not in VALID_RUN_STATUSES:
+        errs.append(f"[RUN] {rf}: Invalid `status: {st}` (expected one of {sorted(VALID_RUN_STATUSES)}).")
+    units_val = rdata.get("units")
+    if isinstance(units_val, dict):
+        for uid, umeta in units_val.items():
+            if not isinstance(umeta, dict):
+                continue
+            ust = str(umeta.get("status", "")).strip()
+            if ust and ust not in VALID_RUN_UNIT_STATUSES:
+                errs.append(f"[RUN] {rf}: Unit `{uid}` has invalid status `{ust}`.")
+            ugate = str(umeta.get("gate", "")).strip()
+            if ugate and ugate not in VALID_GATES:
+                errs.append(f"[RUN] {rf}: Unit `{uid}` has invalid gate `{ugate}`.")
+    return errs
+
+
+def cmd_validate_graph(ws_file_str: str, as_json: bool = False) -> int:
     ws_path, ws_err = resolve_workspace_arg(ws_file_str)
     if ws_path is None:
-        print(f"[ERROR] {ws_err}")
+        if as_json:
+            _emit_json({"ok": False, "error": ws_err, "errors": [ws_err], "warnings": []})
+        else:
+            print(f"[ERROR] {ws_err}")
         return 1
 
     ctx = load_workspace(ws_path)
@@ -973,6 +1155,7 @@ def cmd_validate_graph(ws_file_str: str) -> int:
     mounts: Dict[str, Path] = ctx["mounts"]  # type: ignore[assignment]
     registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
     masters: List[Path] = ctx["masters"]  # type: ignore[assignment]
+    runs_dir: Path = ctx["runs_dir"]  # type: ignore[assignment]
 
     errors: List[str] = []
     warnings: List[str] = []
@@ -1100,9 +1283,33 @@ def cmd_validate_graph(ws_file_str: str) -> int:
         if node not in visited:
             dfs_cycle(node, set())
 
+    # Validate hot run.yaml files under runs_dir (skipping runs/archive/)
+    runs_checked = 0
+    if runs_dir.is_dir():
+        for rf in sorted(runs_dir.rglob("run.yaml")):
+            if RUNS_ARCHIVE_DIRNAME in rf.relative_to(runs_dir).parts:
+                continue
+            runs_checked += 1
+            errors.extend(_validate_run_file(rf))
+
     for tf in ctx["trails_files"]:  # type: ignore[union-attr]
         for li in lint_trails_file(tf):
             warnings.append(f"[TRAIL-LINT] {li}")
+
+    if as_json:
+        _emit_json({
+            "ok": not errors,
+            "workspace": str(ws_path),
+            "counts": {
+                "masters": len(masters),
+                "registered_nodes": len(registry),
+                "mounts": len(mounts),
+                "runs_checked": runs_checked,
+            },
+            "errors": errors,
+            "warnings": warnings,
+        })
+        return 1 if errors else 0
 
     print(
         f"SOP.md Graph Validation for `{ws_path.name}` "
@@ -1125,16 +1332,22 @@ def cmd_activate(
     unit_filter: Optional[str],
     today_str: Optional[str] = None,
     all_trails: bool = False,
+    as_json: bool = False,
 ) -> int:
+    def fail(msg: str) -> int:
+        if as_json:
+            _emit_json({"ok": False, "error": msg, "query": query})
+        else:
+            print(f"[ERROR] {msg}")
+        return 1
+
     ws_path, ws_err = resolve_workspace_arg(ws_file_str)
     if ws_path is None:
-        print(f"[ERROR] {ws_err}")
-        return 1
+        return fail(ws_err or "Workspace not found.")
     if today_str:
         parsed_today = parse_iso_date_safe(today_str)
         if parsed_today is None:
-            print(f"[ERROR] Invalid `--today` `{today_str}` (expected valid ISO date `YYYY-MM-DD`).")
-            return 1
+            return fail(f"Invalid `--today` `{today_str}` (expected valid ISO date `YYYY-MM-DD`).")
         today = parsed_today
     else:
         today = dt.date.today()
@@ -1147,8 +1360,8 @@ def cmd_activate(
     runs_dir: Path = ctx["runs_dir"]  # type: ignore[assignment]
     tfiles: List[Path] = ctx["trails_files"]  # type: ignore[assignment]
 
-    q = query.lower()
-    best_score, best_master, best_fm, best_body = 0, None, None, ""
+    q = query.strip().lower()
+    scored_masters: List[Tuple[int, Path, Dict[str, object], str]] = []
     for mp in masters:
         if not mp.is_file():
             continue
@@ -1160,18 +1373,32 @@ def cmd_activate(
             continue
         score = 0
         for t in (fm.get("triggers", []) if isinstance(fm.get("triggers"), list) else []):
-            t_low = str(t).lower()
-            if t_low and (t_low in q or q in t_low):
-                score += 3
+            t_low = str(t).strip().lower()
+            if not t_low:
+                continue
+            if t_low == q:
+                score += 6
+            elif len(t_low) >= 2 and t_low in q:
+                score += 4
+            elif len(q) >= 3 and q in t_low:
+                score += 2
         for tok in re.split(r"[\s_-]+", f"{fm.get('id', '')} {fm.get('title', '')}".lower()):
             if len(tok) >= 2 and tok in q:
                 score += 1
-        if score > best_score:
-            best_score, best_master, best_fm, best_body = score, mp, fm, mbody
+        if score > 0:
+            scored_masters.append((score, mp, fm, mbody))
 
-    if not best_master or not best_fm:
-        print(f"[MISS] No Master SOP matched intent query: `{query}` (checked {len(masters)} Master SOP(s) via `{ws_path.name}`)")
+    if not scored_masters:
+        msg = f"No Master SOP matched intent query: `{query}` (checked {len(masters)} Master SOP(s) via `{ws_path.name}`)"
+        if as_json:
+            _emit_json({"ok": False, "error": msg, "query": query, "masters_checked": len(masters)})
+        else:
+            print(f"[MISS] {msg}")
         return 1
+
+    scored_masters.sort(key=lambda item: item[0], reverse=True)
+    best_score, best_master, best_fm, best_body = scored_masters[0]
+    tied_ids = [str(fm.get("id")) for sc, _, fm, _ in scored_masters[1:] if sc == best_score]
 
     mid = str(best_fm.get("id"))
     units = best_fm.get("units", []) if isinstance(best_fm.get("units"), list) else []
@@ -1214,16 +1441,56 @@ def cmd_activate(
             rdata = parse_yaml_block(r_txt)
             st = str(rdata.get("status", ""))
             touches = rdata.get("also_touches", []) if isinstance(rdata.get("also_touches"), list) else []
-            if st in ("running", "blocked", "awaiting_signoff") and (rdata.get("sop_id") == mid or mid in touches):
+            if st in ACTIVE_RUN_STATUSES and (rdata.get("sop_id") == mid or mid in touches):
                 active_runs.append((rf, rdata))
 
     act_paths = list(dict.fromkeys([ws_path, best_master] + [p for _, p, _ in selected] + [r for r, _ in active_runs]))
     act_bytes = sum(p.stat().st_size for p in act_paths if p.is_file())
     joined_text = "\n".join(combined_bodies)
     used_mounts = [(alias, mp) for alias, mp in mounts.items() if f"@{alias}" in joined_text]
+    trails_summary = evaluate_trails(tfiles, today)
+    limit = None if all_trails else ACTIVATE_DEFAULT_ACTIVE_TRAIL_LIMIT
+    hints = check_compaction_hints(tfiles, runs_dir)
+
+    if as_json:
+        _emit_json({
+            "ok": True,
+            "query": query,
+            "today": today.isoformat(),
+            "workspace": str(ws_path),
+            "master": {
+                "id": mid,
+                "title": best_fm.get("title"),
+                "gate": best_fm.get("gate"),
+                "source": str(best_master),
+                "match_score": best_score,
+                "tied_alternatives": tied_ids,
+            },
+            "env": env,
+            "mounts": {a: str(p) for a, p in used_mounts},
+            "units": [{"ref": uref, "path": str(upath), "bind": binds} for uref, upath, binds in selected],
+            "unfinished_runs": [
+                {
+                    "run_id": rdata.get("run_id"),
+                    "status": rdata.get("status"),
+                    "stage": rdata.get("stage"),
+                    "path": str(rf),
+                    "blockers": rdata.get("blockers", []) if isinstance(rdata.get("blockers"), list) else [],
+                }
+                for rf, rdata in active_runs
+            ],
+            "field_notes": [{"unit": uref, "notes": notes} for uref, notes in notes_pack],
+            "routing": serialize_trails_summary(trails_summary, active_limit=limit),
+            "context_files": len(act_paths),
+            "context_bytes": act_bytes,
+            "compaction_hints": hints,
+        })
+        return 0
 
     print(f'=== SOP.md ACTIVATION PACK (Query: "{query}") ===')
     print(f"Master   : `{mid}` — {best_fm.get('title')} (gate={best_fm.get('gate')})")
+    if tied_ids:
+        print(f"Note     : Tied match score ({best_score}) with alternative Master SOP(s): {', '.join(tied_ids)}")
     print(f"Source   : {best_master}")
     if env:
         env_preview = " | ".join(f"{k}={v}" for k, v in env.items())
@@ -1251,14 +1518,11 @@ def cmd_activate(
         for n in notes:
             print(f"   [{uref}] {n}")
 
-    trails_summary = evaluate_trails(tfiles, today)
     if any(trails_summary.values()):
-        limit = None if all_trails else ACTIVATE_DEFAULT_ACTIVE_TRAIL_LIMIT
         print(f"\n4. Routing State (today={today}):")
         print_trails_summary(trails_summary, indent="   ", active_limit=limit)
 
     print(f"\n5. Activated Context Size: {len(act_paths)} file(s) ({act_bytes:,} bytes)")
-    hints = check_compaction_hints(tfiles, runs_dir)
     if hints:
         print("\n6. Compaction Hints:")
         for h in hints:
@@ -1266,10 +1530,13 @@ def cmd_activate(
     return 0
 
 
-def cmd_impact(ws_file_str: str, target_ref: str) -> int:
+def cmd_impact(ws_file_str: str, target_ref: str, as_json: bool = False) -> int:
     ws_path, ws_err = resolve_workspace_arg(ws_file_str)
     if ws_path is None:
-        print(f"[ERROR] {ws_err}")
+        if as_json:
+            _emit_json({"ok": False, "error": ws_err})
+        else:
+            print(f"[ERROR] {ws_err}")
         return 1
     ctx = load_workspace(ws_path)
     registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
@@ -1292,6 +1559,16 @@ def cmd_impact(ws_file_str: str, target_ref: str) -> int:
             if uref == norm_ref or (target_path and resolve_unit_ref(uref, mp, registry) == target_path):
                 hits.append((str(fm.get("id")), str(fm.get("title"))))
                 break
+
+    if as_json:
+        _emit_json({
+            "ok": True,
+            "workspace": str(ws_path),
+            "unit_ref": norm_ref,
+            "impact_count": len(hits),
+            "masters": [{"id": hid, "title": title} for hid, title in hits],
+        })
+        return 0
 
     print(f"Impact Radius for `{norm_ref}`: {len(hits)} Master SOP(s)")
     for hid, title in hits:
@@ -1413,10 +1690,13 @@ def cmd_backprop(ws_file_str: str, unit_ref: str, title: str, note: str) -> int:
     return cmd_impact(str(ws_path), norm_ref)
 
 
-def cmd_sanitize(target_str: str, allow_domains: List[str]) -> int:
+def cmd_sanitize(target_str: str, allow_domains: List[str], as_json: bool = False) -> int:
     target = Path(target_str).resolve()
     if not target.exists():
-        print(f"[ERROR] Path not found: {target}")
+        if as_json:
+            _emit_json({"ok": False, "error": f"Path not found: {target}", "findings": []})
+        else:
+            print(f"[ERROR] Path not found: {target}")
         return 1
 
     allowed = set(SAFE_EMAIL_DOMAINS) | {d.lower() for d in allow_domains}
@@ -1453,6 +1733,15 @@ def cmd_sanitize(target_str: str, allow_domains: List[str]) -> int:
             for em in EMAIL_PATTERN.finditer(line):
                 if em.group(1).lower() not in allowed:
                     findings.append(f"{rel}:{lineno} [Email `{em.group(0)}`] (use example.com or --allow-domain)")
+
+    if as_json:
+        _emit_json({
+            "ok": not findings,
+            "target": str(target),
+            "files_scanned": scanned,
+            "findings": findings,
+        })
+        return 1 if findings else 0
 
     print(f"Sanitization scan completed across {scanned} file(s):")
     if findings:
@@ -1546,19 +1835,198 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
     return 0
 
 
+MCP_TOOLS_SPEC: List[Dict[str, Any]] = [
+    {
+        "name": "sop_activate",
+        "description": "Match a Master SOP workflow by intent query, returning mounts, ordered units, unfinished runs, Field Notes, and decayed routing gates as JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string", "description": "Workspace file or directory (default: `.`, auto-discovers upward)."},
+                "query": {"type": "string", "description": "Intent keywords to match a Master SOP."},
+                "unit": {"type": "string", "description": "Optional substring filter for local units."},
+                "today": {"type": "string", "description": "Optional YYYY-MM-DD reference date."},
+                "all_trails": {"type": "boolean", "description": "Return all active routing targets without top-10 cap."},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "sop_smell",
+        "description": "Evaluate time-decaying routing state from trails.log (+/-/x/~/!) across workspace and inherited extends: hubs.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string", "description": "Workspace file or directory (default: `.`)."},
+                "today": {"type": "string", "description": "Optional YYYY-MM-DD reference date."},
+                "target": {"type": "string", "description": "Optional case-insensitive target substring filter."},
+                "limit": {"type": "integer", "description": "Optional cap on active targets returned."},
+            },
+        },
+    },
+    {
+        "name": "sop_trail",
+        "description": "Safely append a canonical 1-line outcome (+/-/x/~/!) to trails.log. Permanent `x` vetoes should be confirmed under human_signoff.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string", "description": "Workspace file or directory (default: `.`)."},
+                "symbol": {"type": "string", "enum": ["+", "-", "x", "~", "!"]},
+                "target": {"type": "string", "description": "Opaque target slug without spaces or `|`."},
+                "note": {"type": "string", "description": "Concise operational reason."},
+                "date": {"type": "string", "description": "Optional YYYY-MM-DD date."},
+                "until": {"type": "string", "description": "Optional YYYY-MM-DD cooldown expiry for `~`."},
+                "req": {"type": "array", "items": {"type": "string"}, "description": "Optional precondition tokens for `~`."},
+                "local": {"type": "boolean", "description": "Write to child-local trails.log instead of inherited hub log."},
+            },
+            "required": ["symbol", "target", "note"],
+        },
+    },
+    {
+        "name": "sop_validate_graph",
+        "description": "Statically validate a sop-workspace.yaml DAG, @mounts, extends: inheritance, dataflow contracts, active run.yaml files, and trails.log lint.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string", "description": "Workspace file or directory (default: `.`)."},
+            },
+        },
+    },
+]
+
+
+def _mcp_invoke_tool(name: str, arguments: Dict[str, Any]) -> Tuple[int, str]:
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        if name == "sop_activate":
+            query = str(arguments.get("query", "")).strip()
+            if not query:
+                _emit_json({"ok": False, "error": "Missing required argument `query`."})
+                rc = 1
+            else:
+                rc = cmd_activate(
+                    str(arguments.get("workspace") or "."),
+                    query,
+                    str(arguments["unit"]) if arguments.get("unit") is not None else None,
+                    str(arguments["today"]) if arguments.get("today") is not None else None,
+                    bool(arguments.get("all_trails", False)),
+                    as_json=True,
+                )
+        elif name == "sop_smell":
+            limit_val = arguments.get("limit")
+            rc = cmd_smell(
+                str(arguments.get("workspace") or "."),
+                str(arguments["today"]) if arguments.get("today") is not None else None,
+                str(arguments["target"]) if arguments.get("target") is not None else None,
+                int(limit_val) if limit_val is not None else None,
+                as_json=True,
+            )
+        elif name == "sop_trail":
+            reqs_raw = arguments.get("req")
+            reqs = [str(x) for x in reqs_raw] if isinstance(reqs_raw, list) else []
+            rc = cmd_trail(
+                str(arguments.get("workspace") or "."),
+                str(arguments.get("symbol", "")),
+                str(arguments.get("target", "")),
+                str(arguments.get("note", "")),
+                str(arguments["date"]) if arguments.get("date") is not None else None,
+                str(arguments["until"]) if arguments.get("until") is not None else None,
+                reqs,
+                bool(arguments.get("local", False)),
+                as_json=True,
+            )
+        elif name == "sop_validate_graph":
+            rc = cmd_validate_graph(str(arguments.get("workspace") or "."), as_json=True)
+        else:
+            _emit_json({"ok": False, "error": f"Unknown tool `{name}`."})
+            rc = 1
+    return rc, buf.getvalue().strip()
+
+
+def handle_mcp_request(req: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Process a single JSON-RPC 2.0 MCP request; returns None for notifications."""
+    req_id = req.get("id")
+    method = req.get("method")
+    params = req.get("params") if isinstance(req.get("params"), dict) else {}
+
+    if method == "notifications/initialized" or (isinstance(method, str) and method.startswith("notifications/")):
+        return None
+    if method == "initialize":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "sop-md", "version": CLI_VERSION},
+            },
+        }
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
+    if method == "tools/list":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": MCP_TOOLS_SPEC}}
+    if method == "tools/call":
+        tname = str(params.get("name", ""))
+        targs = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
+        if tname not in {t["name"] for t in MCP_TOOLS_SPEC}:
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": f"Unknown tool: {tname}"},
+            }
+        rc, out = _mcp_invoke_tool(tname, targs)
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "content": [{"type": "text", "text": out}],
+                "isError": rc != 0,
+            },
+        }
+    return {
+        "jsonrpc": "2.0",
+        "id": req_id,
+        "error": {"code": -32601, "message": f"Method not found: {method}"},
+    }
+
+
+def cmd_mcp() -> int:
+    """Run a zero-dependency JSON-RPC 2.0 stdio MCP server exposing SOP.md tools."""
+    for raw_line in sys.stdin:
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except json.JSONDecodeError as exc:
+            err_resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": f"Parse error: {exc}"}}
+            sys.stdout.write(json.dumps(err_resp, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
+            continue
+        if not isinstance(msg, dict):
+            continue
+        resp = handle_mcp_request(msg)
+        if resp is not None:
+            sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="sop_cli.py",
-        description=f"Domain-agnostic workflow contract validator, routing log evaluator & hygiene scanner for SOP.md (v{CLI_VERSION}).",
+        description=f"Domain-agnostic workflow contract validator, routing log evaluator, hygiene scanner & stdio MCP bridge for SOP.md (v{CLI_VERSION}).",
     )
     parser.add_argument("--version", action="version", version=f"sop-md {CLI_VERSION}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_val = sub.add_parser("validate", help="Validate SOP.md / *.sop.md contracts and unit links.")
     p_val.add_argument("path", nargs="?", default=".")
+    p_val.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON output.")
 
     p_vg = sub.add_parser("validate-graph", help="Validate a sop-workspace.yaml workflow graph (accepts file or directory).")
     p_vg.add_argument("workspace", nargs="?", default=".")
+    p_vg.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON output.")
 
     p_act = sub.add_parser("activate", help="Intent-driven SOP activation, run.yaml resume & routing log summary.")
     p_act.add_argument("workspace", nargs="?", default=".")
@@ -1566,23 +2034,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_act.add_argument("--unit", default=None, help="Optional filter to narrow non-shared local unit nodes.")
     p_act.add_argument("--today", default=None, help="Optional YYYY-MM-DD reference date for trail decay.")
     p_act.add_argument("--all-trails", action="store_true", help="Print all active trail targets without top-10 cap.")
+    p_act.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON output.")
 
-    p_tr = sub.add_parser("trail", help="Atomically append a canonical 1-line outcome (+/-/x/~/!) to trails.log.")
+    p_tr = sub.add_parser("trail", help="Safely append a canonical 1-line outcome (+/-/x/~/!) to trails.log.")
     p_tr.add_argument("trail_args", nargs="+", metavar="[workspace] <+|-|x|~|!> <target> <note>")
     p_tr.add_argument("--date", default=None, help="Optional YYYY-MM-DD date (default: today).")
     p_tr.add_argument("--until", default=None, help="Optional YYYY-MM-DD cooldown expiry for `~` entries.")
-    p_tr.add_argument("--req", action="append", default=[], help="Optional precondition gate token (e.g. `stars>=25`, repeatable).")
+    p_tr.add_argument("--req", action="append", default=[], help="Optional precondition gate token (e.g. `quota_reset`, repeatable).")
     p_tr.add_argument("--local", action="store_true", help="Write to child directory trails.log instead of inherited hub trails.log.")
+    p_tr.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON output.")
 
     p_sm = sub.add_parser("smell", help="Evaluate read-time half-life decayed routing logs across workspace + extends.")
     p_sm.add_argument("workspace", nargs="?", default=".")
     p_sm.add_argument("--today", default=None, help="Optional YYYY-MM-DD date (default: today).")
     p_sm.add_argument("--target", default=None, help="Optional case-insensitive target substring filter.")
     p_sm.add_argument("--limit", type=int, default=None, help="Optional cap on `[ACTIVE]` targets displayed.")
+    p_sm.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON output.")
 
     p_imp = sub.add_parser("impact", help="Show all Master SOPs mounting a shared unit.")
     p_imp.add_argument("workspace")
     p_imp.add_argument("unit_ref")
+    p_imp.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON output.")
 
     p_g = sub.add_parser("graph", help="Render the workspace Master -> Unit graph as a Mermaid flowchart.")
     p_g.add_argument("workspace", nargs="?", default=".")
@@ -1596,18 +2068,21 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_san = sub.add_parser("sanitize", help="Lightweight pre-commit scan for local paths, common token prefixes, or private emails.")
     p_san.add_argument("path", nargs="?", default=".")
     p_san.add_argument("--allow-domain", action="append", default=[])
+    p_san.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON output.")
 
     p_init = sub.add_parser("init-run", help="Initialize a new run.yaml instance from a Master SOP.")
     p_init.add_argument("master_sop")
     p_init.add_argument("--name", required=True)
 
+    sub.add_parser("mcp", help="Run zero-dependency JSON-RPC 2.0 stdio MCP server exposing SOP.md tools.")
+
     args = parser.parse_args(argv)
     if args.command == "validate":
-        return cmd_validate(args.path)
+        return cmd_validate(args.path, as_json=args.as_json)
     if args.command == "validate-graph":
-        return cmd_validate_graph(args.workspace)
+        return cmd_validate_graph(args.workspace, as_json=args.as_json)
     if args.command == "activate":
-        return cmd_activate(args.workspace, args.query, args.unit, args.today, args.all_trails)
+        return cmd_activate(args.workspace, args.query, args.unit, args.today, args.all_trails, as_json=args.as_json)
     if args.command == "trail":
         targs = args.trail_args
         if len(targs) == 3 and targs[0] in VALID_TRAIL_SYMBOLS:
@@ -1615,21 +2090,27 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif len(targs) == 4:
             ws_arg, sym, tgt, note = targs[0], targs[1], targs[2], targs[3]
         else:
-            print("[ERROR] Usage: sop_cli.py trail [workspace_or_dir] <+|-|x|~|!> <target> \"<note>\"")
+            msg = 'Usage: sop_cli.py trail [workspace_or_dir] <+|-|x|~|!> <target> "<note>"'
+            if args.as_json:
+                _emit_json({"ok": False, "error": msg})
+            else:
+                print(f"[ERROR] {msg}")
             return 1
-        return cmd_trail(ws_arg, sym, tgt, note, args.date, args.until, args.req, args.local)
+        return cmd_trail(ws_arg, sym, tgt, note, args.date, args.until, args.req, args.local, as_json=args.as_json)
     if args.command == "smell":
-        return cmd_smell(args.workspace, args.today, args.target, args.limit)
+        return cmd_smell(args.workspace, args.today, args.target, args.limit, as_json=args.as_json)
     if args.command == "impact":
-        return cmd_impact(args.workspace, args.unit_ref)
+        return cmd_impact(args.workspace, args.unit_ref, as_json=args.as_json)
     if args.command == "graph":
         return cmd_graph(args.workspace)
     if args.command == "backprop":
         return cmd_backprop(args.workspace, args.unit_ref, args.title, args.note)
     if args.command == "sanitize":
-        return cmd_sanitize(args.path, args.allow_domain)
+        return cmd_sanitize(args.path, args.allow_domain, as_json=args.as_json)
     if args.command == "init-run":
         return cmd_init_run(args.master_sop, args.name)
+    if args.command == "mcp":
+        return cmd_mcp()
     return 1
 
 

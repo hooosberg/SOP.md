@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hooosberg/SOP.md/schema/sop-run.schema.json",
+  "title": "SOP.md Cross-Session Run State Schema (v0.3)",
+  "description": "Schema for optional cross-session checkpoint files (runs/<run_id>/run.yaml) tracking workflow stage, gate status, verified artifacts, per-unit status, and blockers.",
+  "type": "object",
+  "required": [
+    "sop_id",
+    "run_id",
+    "stage",
+    "status"
+  ],
+  "properties": {
+    "sop_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "stage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "running",
+        "blocked",
+        "awaiting_signoff",
+        "staged_for_signoff",
+        "completed",
+        "abandoned"
+      ]
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string"
+    },
+    "also_touches": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "number", "boolean", "null"]
+      }
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "completed",
+              "blocked",
+              "awaiting_signoff",
+              "staged_for_signoff",
+              "skipped"
+            ]
+          },
+          "gate": {
+            "type": "string",
+            "enum": ["auto", "checkpoint", "human_signoff"]
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": true
+}

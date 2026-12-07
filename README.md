@@ -1,6 +1,6 @@
 # SOP.md
 
-[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
+[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![License: MIT](https://img.shields.io/badge/License-MIT-555555.svg)](./LICENSE)
 
 **A Plain-Text Workflow Contract and Bounded Routing Specification for Multi-Step AI Agent Operations**
 
@@ -70,20 +70,24 @@ flowchart LR
 npx skills add hooosberg/SOP.md --skill sop-runner
 
 # Workspace commands accept a file, a directory, or default to `.` (auto-discovering sop-workspace.yaml upward):
-uvx sop-md validate                         # Validate *.sop.md frontmatter & unit links
-uvx sop-md validate-graph                   # Check DAG cycles, @mounts, extends: & dataflow contracts
-uvx sop-md activate --query "release"       # Match Master SOP, surface @mounts, Field Notes & routing gates
-uvx sop-md smell                            # Inspect read-time decayed routing states (--target / --limit)
-uvx sop-md trail + mirror-eu "Verified ok"  # Atomically append a 1-line outcome (+ / - / x / ~ / !)
-uvx sop-md sanitize                         # Lightweight pre-commit scan for home paths, token prefixes & emails
+uvx sop-md validate [--json]                # Validate *.sop.md frontmatter & unit links
+uvx sop-md validate-graph [--json]          # Check DAG cycles, @mounts, extends:, run.yaml & dataflow contracts
+uvx sop-md activate --query "release" [--json]  # Match Master SOP, surface @mounts, Field Notes & routing gates
+uvx sop-md smell [--json]                   # Inspect read-time decayed routing states (--target / --limit)
+uvx sop-md trail + mirror-eu "Verified ok"  # Safely append a 1-line outcome (+ / - / x / ~ / !)
+uvx sop-md sanitize [--json]                # Lightweight pre-commit scan for home paths, token prefixes & emails
+uvx sop-md mcp                              # Run zero-dependency stdio MCP server (sop_activate/smell/trail/validate_graph)
 
-# Run the zero-dependency conformance & monkey-fuzz test suite locally:
+# Run the zero-dependency conformance, MCP & monkey-fuzz test suite locally:
 python3 -m unittest discover -s tests -v
 ```
 
-**GitHub Action CI Gate**:
+**Deterministic Host Hooks & GitHub Action CI Gate**:
+- **Claude Code Hooks**: Ready-to-use deterministic `PreToolUse` / `SessionStart` hook template in [`integrations/claude-code/`](./integrations/claude-code/) (consumes `sop-md smell --json` to block hard-inhibited `x` targets).
+- **MCP Clients** (Claude Code, Cursor, Codex, Antigravity): Register `uvx sop-md mcp` as a stdio MCP server.
+- **GitHub Actions**:
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.3
+- uses: hooosberg/SOP.md@v0.3.4
   with:
     path: "."
     workspace: "sop-workspace.yaml" # optional
@@ -108,6 +112,7 @@ Rather than rewriting this core overview on every code iteration—or claiming g
 
 | Release Tag | Primary Empirical / Testing Finding | Kernel Adjustment & Verification |
 | :--- | :--- | :--- |
+| [**`v0.3.4`**](./ITERATION_LOG.md#v034) | Cold-start standards audit flagged `action.yml` CWE-78 interpolation, `NOASSERTION` license metadata, cross-file `trails.log` ordering bug, `run.yaml` parser mismatch, and missing machine interfaces | Unified root **MIT `LICENSE`**; `env:`-safe `action.yml`; sorted chronological trail replay & locked appends; `schema/sop-run.schema.json`; **`--json` CLI, zero-dep `sop-md mcp` stdio server & Claude Code Hook**; Draft 2020-12 CI conformance |
 | [**`v0.3.3`**](./ITERATION_LOG.md#v033) | Thin-anchor `extends:` missed parent `masters`; `x -> +` recovery left `-2.5` residual score deadlock; ceremonial I/O fields & full-tree scan friction | Full Thin-Anchor inheritance & upward `.` discovery; chronological `(date, seq)` state resets; optional guardrail I/O; **11-suite stdlib conformance & 1,300+ round monkey/fuzz tests** |
 | [**`v0.3.2`**](./ITERATION_LOG.md#v032) | Line-by-line documentation audit against `sop_cli.py`; ecosystem packaging & permanent archival | Removed unverified local sandbox numbers; added explicit threat/parser boundaries; published PyPI (`sop-md`), GitHub Action, Zenodo Concept DOI & Software Heritage snapshot |
 | [**`v0.3.1`**](./ITERATION_LOG.md#v031) | Manual `trails.log` appends caused column/blank-line drift; date-only cooldowns lacked readiness conditions | Single-syscall `O_APPEND` atomic `trail` writes, `req:<cond>` precondition gates, and `[TRAIL-LINT]` checks |
@@ -115,7 +120,7 @@ Rather than rewriting this core overview on every code iteration—or claiming g
 
 ---
 
-## 6. Citation & Dual License
+## 6. Citation & License
 
 ```bibtex
 @software{hooosberg2026sopmd,
@@ -128,5 +133,4 @@ Rather than rewriting this core overview on every code iteration—or claiming g
 }
 ```
 
-- **Specification, JSON Schemas, Templates & Examples**: [Creative Commons Attribution 4.0 International (`CC BY 4.0`)](./LICENSE-SPEC)
-- **Reference CLI (`scripts/sop_cli.py`), Tests, Agent Skill & GitHub Action**: [Apache License 2.0 (`Apache-2.0`)](./LICENSE-CODE)
+Licensed under the **[MIT License](./LICENSE)** (covering the specification, JSON Schemas, templates, examples, reference CLI, tests, agent skill, MCP bridge, hooks, and GitHub Action).

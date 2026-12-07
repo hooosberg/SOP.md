@@ -1,7 +1,7 @@
 ---
 name: sop-runner
 description: Execute, resume, and maintain stateful multi-step workflows, cross-project workspace graphs, and dynamic target routing logs (SOP.md v0.3). Use whenever the user asks to run or resume a recurring workflow (releases, audits, reconciliation, syndication, migrations), check which targets, endpoints, or channels are hard-inhibited, rate-limited, cooling down, degraded, or healthy, inspect unfinished cross-session runs (run.yaml), check trails.log, or save operational lessons into Field Notes.
-license: Apache-2.0
+license: MIT
 compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, OpenAI Codex, Gemini CLI, OpenCode, Antigravity, Cursor, Zed, Kilo Code, Qwen Code, Goose, CodeBuddy/WorkBuddy, Trae, Qoder) in code, local-file, CLI, database, or GUI environments.
 ---
 

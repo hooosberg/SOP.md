@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sop-md"
-version = "0.3.3"
+version = "0.3.4"
 description = "Zero-dependency plain-text workflow contract validator and time-decaying routing log CLI for SOP.md (v0.3)."
 readme = "README.md"
-license = { text = "Apache-2.0" }
+license = { file = "LICENSE" }
 requires-python = ">=3.8"
 authors = [
   { name = "hooosberg" }
@@ -16,7 +16,7 @@ keywords = ["ai-agents", "sop", "workflow-contracts", "agent-skills", "routing",
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: Apache Software License",
+  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
   "Topic :: Software Development :: Quality Assurance",

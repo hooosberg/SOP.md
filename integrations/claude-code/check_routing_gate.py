@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""
+Deterministic Claude Code PreToolUse hook for SOP.md routing gates.
+
+Reads Claude Code hook JSON from stdin, inspects active `HARD INHIBITED` (`x`)
+targets via `sop-md smell --json` (or repo-local `scripts/sop_cli.py`), and
+exits with code 2 to block tool calls that reference a hard-inhibited slug.
+
+Licensed under the MIT License.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import List, Optional
+
+
+def find_workspace(start: Path) -> Optional[Path]:
+    for d in [start] + list(start.parents):
+        cand = d / "sop-workspace.yaml"
+        if cand.is_file():
+            return cand
+    return None
+
+
+def build_cli_cmd(workspace: Path) -> Optional[List[str]]:
+    local_cli = Path(__file__).resolve().parents[2] / "scripts" / "sop_cli.py"
+    if local_cli.is_file():
+        return [sys.executable, str(local_cli), "smell", str(workspace), "--json"]
+    if shutil.which("sop-md"):
+        return ["sop-md", "smell", str(workspace), "--json"]
+    if shutil.which("uvx"):
+        return ["uvx", "sop-md", "smell", str(workspace), "--json"]
+    return None
+
+
+def main() -> int:
+    raw = sys.stdin.read().strip()
+    if not raw:
+        return 0
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        return 0
+
+    cwd = Path(str(payload.get("cwd") or os.getcwd())).resolve()
+    ws = find_workspace(cwd)
+    if ws is None:
+        return 0
+
+    cmd = build_cli_cmd(ws)
+    if cmd is None:
+        return 0
+
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return 0
+    try:
+        report = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return 0
+
+    inhibited = report.get("routing", {}).get("inhibited", [])
+    if not inhibited:
+        return 0
+
+    haystack = json.dumps(payload.get("tool_input", {}), ensure_ascii=False).lower()
+    for item in inhibited:
+        target = str(item.get("target", "")).strip()
+        status = str(item.get("status", ""))
+        if not target or ("HARD INHIBITED" not in status and "OLD INHIBIT" not in status):
+            continue
+        if re.search(rf"(?<![a-z0-9_-]){re.escape(target.lower())}(?![a-z0-9_-])", haystack):
+            sys.stderr.write(
+                f"[SOP.md Routing Gate] Blocked tool call referencing hard-inhibited target `{target}` "
+                f"({status} | {item.get('latest', '')}). Confirm under human_signoff or log a verified `+` trail first.\n"
+            )
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,5 +1,5 @@
 name: "SOP.md Validator & Sanitizer"
-description: "Validate SOP.md contracts, Procedural Memory Graphs, and secret/path sanitization with zero dependencies."
+description: "Validate SOP.md workflow contracts, workspace graphs, and secret/path sanitization with zero dependencies."
 author: "hooosberg"
 
 branding:
@@ -25,14 +25,23 @@ runs:
   steps:
     - name: Validate SOP.md contracts
       shell: bash
-      run: python3 "${{ github.action_path }}/scripts/sop_cli.py" validate "${{ inputs.path }}"
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PATH: ${{ inputs.path }}
+      run: python3 "$ACTION_PATH/scripts/sop_cli.py" validate "$INPUT_PATH"
 
-    - name: Validate Procedural Memory Graph
+    - name: Validate Workspace Graph
       if: ${{ inputs.workspace != '' }}
       shell: bash
-      run: python3 "${{ github.action_path }}/scripts/sop_cli.py" validate-graph "${{ inputs.workspace }}"
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_WORKSPACE: ${{ inputs.workspace }}
+      run: python3 "$ACTION_PATH/scripts/sop_cli.py" validate-graph "$INPUT_WORKSPACE"
 
     - name: Run privacy & leak sanitization scan
       if: ${{ inputs.sanitize == 'true' }}
       shell: bash
-      run: python3 "${{ github.action_path }}/scripts/sop_cli.py" sanitize "${{ inputs.path }}"
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PATH: ${{ inputs.path }}
+      run: python3 "$ACTION_PATH/scripts/sop_cli.py" sanitize "$INPUT_PATH"

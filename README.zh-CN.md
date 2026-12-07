@@ -1,6 +1,6 @@
 # SOP.md
 
-[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
+[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![License: MIT](https://img.shields.io/badge/License-MIT-555555.svg)](./LICENSE)
 
 **面向多步 AI 智能体作业的纯文本工作流契约与有界路由规范**
 
@@ -70,20 +70,24 @@ flowchart LR
 npx skills add hooosberg/SOP.md --skill sop-runner
 
 # 工作区命令支持传文件、传目录或直接省略路径（默认从当前目录 `.` 自动向上寻根定位 sop-workspace.yaml）：
-uvx sop-md validate                         # 校验 *.sop.md 元数据与子节点引用完整性
-uvx sop-md validate-graph                   # 静态校验 DAG 环路、@mounts、extends: 与输入输出连线
-uvx sop-md activate --query "release"       # 按意图匹配主流程，输出关联 @mounts、Field Notes 与路由门禁
-uvx sop-md smell                            # 查看时间衰减后的端点路由状态（支持 --target / --limit 过滤）
-uvx sop-md trail + mirror-eu "Verified ok"  # 原子追加单行 5 符号结果（+ / - / x / ~ / !）
-uvx sop-md sanitize                         # 提交前轻量泄漏防呆检查（本机个人目录、常见密钥前缀与私人邮箱）
+uvx sop-md validate [--json]                # 校验 *.sop.md 元数据与子节点引用完整性
+uvx sop-md validate-graph [--json]          # 静态校验 DAG 环路、@mounts、extends:、run.yaml 与输入输出连线
+uvx sop-md activate --query "release" [--json]  # 按意图匹配主流程，输出关联 @mounts、Field Notes 与路由门禁
+uvx sop-md smell [--json]                   # 查看时间衰减后的端点路由状态（支持 --target / --limit 过滤）
+uvx sop-md trail + mirror-eu "Verified ok"  # 并发安全追加单行 5 符号结果（+ / - / x / ~ / !）
+uvx sop-md sanitize [--json]                # 提交前轻量泄漏防呆检查（本机个人目录、常见密钥前缀与私人邮箱）
+uvx sop-md mcp                              # 启动零依赖 stdio MCP Server（暴露 sop_activate/smell/trail/validate_graph）
 
-# 本地运行零依赖一致性与猴子模糊测试套件（Monkey / Fuzz Test Suite）：
+# 本地运行零依赖一致性、MCP 与猴子模糊测试套件（Monkey / Fuzz Test Suite）：
 python3 -m unittest discover -s tests -v
 ```
 
-**GitHub Actions CI 硬门禁**：
+**确定性宿主 Hooks、MCP 与 GitHub Actions CI 硬门禁**：
+- **Claude Code Hooks**：开箱即用的 `PreToolUse` / `SessionStart` 确定性拦截模板见 [`integrations/claude-code/`](./integrations/claude-code/)（消费 `sop-md smell --json` 自动拦截 `x` 硬抑制目标）。
+- **MCP 客户端**（Claude Code、Cursor、Codex、Antigravity）：将 `uvx sop-md mcp` 注册为 stdio MCP Server 即可结构化调用。
+- **GitHub Actions**：
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.3
+- uses: hooosberg/SOP.md@v0.3.4
   with:
     path: "."
     workspace: "sop-workspace.yaml" # 可选
@@ -108,6 +112,7 @@ python3 -m unittest discover -s tests -v
 
 | 版本标签 | 实测 / 测试暴露的核心问题 | 内核改进与验证结果 |
 | :--- | :--- | :--- |
+| [**`v0.3.4`**](./ITERATION_LOG.md#v034) | 模拟外部标准盲审暴露 `action.yml` 命令注入、`NOASSERTION` 许可扫描失败、跨文件 `trails.log` 乱序回放、嵌套 `run.yaml` 读不回及缺少机器接口 | 统一根 **MIT `LICENSE`**；修复 `action.yml` 环境变量隔离；排序回放与并发加锁写入；补齐 `sop-run.schema.json`；**新增全命令 `--json`、零依赖 `sop-md mcp` 与 Claude Code Hook**；CI 接入真 Draft 2020-12 Schema 校验 |
 | [**`v0.3.3`**](./ITERATION_LOG.md#v033) | 极简锚点 `extends:` 漏继承父级 `masters`；`x -> +` 解封后遗留 `-2.5` 负分死锁；护栏必填虚拟 I/O 与 `activate` 全盘扫描摩擦 | 补齐极简锚点继承与 `.` 向上自动寻根；修复同日 `(date, seq)` 状态翻转与解封清零；精简护栏必填项；**新增 11 组标准库一致性与 1,300+ 轮随机猴子模糊测试** |
 | [**`v0.3.2`**](./ITERATION_LOG.md#v032) | 源码与文档逐行交叉核查；生态分发与永久归档建设 | 移除早期沙盒百分比声明并补齐威胁模型与解析器边界说明；发布 PyPI (`sop-md`)、GitHub Action、Zenodo Concept DOI 与 Software Heritage 归档 |
 | [**`v0.3.1`**](./ITERATION_LOG.md#v031) | 多会话手工写 `trails.log` 易产生空行与分列漂移；纯日期冷却缺少前置条件门控 | 升级 `O_APPEND` 单次系统调用原子写入、新增 `req:<cond>` 前置门槛与 `[TRAIL-LINT]` 格式校验 |
@@ -115,7 +120,7 @@ python3 -m unittest discover -s tests -v
 
 ---
 
-## 6. 引用格式与双开源协议
+## 6. 引用格式与开源协议
 
 ```bibtex
 @software{hooosberg2026sopmd,
@@ -128,5 +133,4 @@ python3 -m unittest discover -s tests -v
 }
 ```
 
-- **规范文档、JSON Schema、模板与示例**：[知识共享 署名 4.0 国际许可协议（`CC BY 4.0`）](./LICENSE-SPEC)
-- **参考 CLI（`scripts/sop_cli.py`）、测试套件、Agent Skill 与 GitHub Action**：[Apache License 2.0（`Apache-2.0`）](./LICENSE-CODE)
+本项目全仓采用 **[MIT License](./LICENSE)**（统一覆盖规范文档、JSON Schema、模板、示例、参考 CLI、测试套件、Agent Skill、MCP 桥接、Hooks 与 GitHub Action）。

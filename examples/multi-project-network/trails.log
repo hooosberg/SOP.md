@@ -1,4 +1,4 @@
-# SOP.md v0.3 Append-Only Stigmergic Trail Log (Synthetic Cross-Domain Example)
+# SOP.md v0.3 Append-Only Time-Decaying Routing Log (Synthetic Cross-Domain Example)
 # Format: YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise reason (for ~ include until:YYYY-MM-DD)>
 # Compaction Policy (Soft Cap: 150 entries; no daemon required):
 #   When entries > 150, append stale lines to archive/trails-YYYY.log (cold audit; skip on hot reads),
@@ -8,4 +8,4 @@
 2026-12-04 | ~ | endpoint-social-feed | High posting volume this week; cooldown until:2026-12-09
 2026-12-04 | x | endpoint-legacy-forum | Account permanently restricted to read-only (Negative Procedural Memory)
 2026-12-05 | ! | endpoint-weekly-digest | Single 502 gateway timeout (transient blip; zero weight penalty)
-2026-06-01 | + | endpoint-archive-mirror | Old path untouched for 6+ months (demonstrates natural grass regrowth)
+2026-06-01 | + | endpoint-archive-mirror | Old path untouched for 6+ months (demonstrates stale/faded trail decay)

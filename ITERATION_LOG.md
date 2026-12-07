@@ -6,6 +6,26 @@ This log records sanitized engineering findings, empirical usage observations, d
 
 ---
 
+<a id="v034"></a>
+## `v0.3.4` (2026-12-07) — Adversarial Standard Audit Remediation: Security, MIT Unification, `--json`, Stdio MCP & Hooks
+
+### 1. Findings from Cold-Start External Standards Audit
+Conducted an adversarial, GitHub-only review modeled after MCP / `SKILL.md` / OSPO engineering gates, surfacing seven concrete defects:
+1. **Composite Action Script Injection (`action.yml`)**: Direct `${{ inputs.* }}` interpolation inside `bash` `run:` blocks created a CWE-78 injection vector.
+2. **License Metadata Friction (`NOASSERTION`)**: Missing root `LICENSE` file and truncated dual-license summaries prevented automated SPDX detection and left `tests/` unenumerated.
+3. **Cross-File Chronology Ordering Bug (`evaluate_trails`)**: Online single-pass score resets allowed an older `x` entry read later (e.g., across merged parent/child `trails.log` files) to deduct `-2.5` after a newer `+` recovery.
+4. **`trail` Initialization Race & `run.yaml` Parser Mismatch**: Non-atomic header creation risked TOCTOU truncation under concurrent writes; `init-run` emitted nested `units:` maps that `parse_yaml_block()` could not read back; `staged_for_signoff` runs were omitted from active auto-resume.
+5. **Machine Interoperability Gap**: CLI subcommands emitted prose-only output with no `--json` mode, no MCP server interface, and no concrete Claude Code hook template for deterministic `x` veto enforcement.
+6. **CI Verification Gaps**: CI checked only JSON syntax (`json.tool`) rather than validating examples against Draft 2020-12 JSON Schemas, lacked `schema/sop-run.schema.json`, and tested only Linux + Python 3.11 despite claiming `>=3.8`.
+7. **Editorial & Terminology Drift**: `SPEC.md` skipped `### 6.1` numbering and retained biological metaphors inconsistent with the pragmatic engineering tone of `README.md`.
+
+### 2. Adjustments & Verification
+- **Security & Licensing**: Migrated `action.yml` to `env:`-isolated variables; unified the repository under a standard root MIT `LICENSE`; hardened `cmd_trail` with `O_CREAT | O_EXCL` header init + `fcntl.flock`; expanded `sanitize` token patterns.
+- **Kernel & Machine Interfaces**: Added pre-replay `(date, seq)` sorting in `evaluate_trails()`, nested `units:` map parsing + `schema/sop-run.schema.json` + active `run.yaml` validation, `--json` across all core commands, a zero-dependency `sop-md mcp` stdio JSON-RPC 2.0 server, and `integrations/claude-code/check_routing_gate.py`.
+- **Verification**: Expanded conformance suite to **16 zero-dependency `unittest` tests + 3 Draft 2020-12 `jsonschema` conformance suites** (all passing locally and wired into a Python 3.8/3.11/3.12 + Linux/macOS/Windows CI matrix); `sop-md sanitize` verified `CLEAN`.
+
+---
+
 <a id="v033"></a>
 ## `v0.3.3` (2026-12-07) — Usage-Driven Kernel Slimming, Chronology Bug Fixes & Monkey Fuzz Suite
 

@@ -1,4 +1,4 @@
-# SOP.md (v0.3.3) — Machine-Readable Specification Index
+# SOP.md (v0.3.4) — Machine-Readable Specification Index
 
 > A plain-text workflow contract and bounded time-decaying routing specification for multi-step AI agent operations.
 > Canonical Repository: https://github.com/hooosberg/SOP.md
@@ -8,7 +8,7 @@
 > Agent Skills Registry: https://skills.sh/hooosberg/sop-md/sop-runner
 > Archival DOI (Zenodo Concept DOI): https://doi.org/10.5281/zenodo.24857581
 > Source Archive (Software Heritage): https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md
-> Dual License: CC BY 4.0 (Specification, Schemas, Templates & Examples) · Apache-2.0 (Reference CLI, Agent Skills & GitHub Action)
+> License: MIT (Specification, Schemas, Templates, Examples, Reference CLI, Tests, Agent Skills, MCP Bridge & Integrations)
 
 ## What SOP.md Is & Who It Is For
 - **Problem**: `MCP` standardizes tool connectivity; `SKILL.md` standardizes stateless single-task skills; `AGENTS.md` / `CLAUDE.md` capture single-repository rules. None of them combine cross-project `inputs -> gate -> outputs` workflow contracts (`bind:` slot mapping), resumable cross-session run state (`runs/<run_id>/run.yaml`) with `human_signoff` stops, and an append-only time-decaying endpoint routing log (`trails.log`) that preserves hard vetoes (`x`) and cooldown gates (`~`) without mutating static procedure files.
@@ -18,7 +18,7 @@
   2. **Layer 2 (Bounded Time-Decaying Routing Log)**: Append-only 5-symbol `trails.log` (`+`, `-`, `x`, `~`, `!` with optional `until:YYYY-MM-DD` and `req:<cond>` gates, appended atomically via `sop-md trail`) evaluated at read time via heuristic half-life decay (`30d` / `45d` / `150d`) with deterministic precedence (`x` > `~` > `req:` > friction `<= -0.15` > faded `|score| < 0.15 & >= 90d` > active/neutral).
 
 ## Integration & Enforcement
-- **Deterministic Enforcement (CI & Hooks)**: Run `uvx sop-md validate`, `validate-graph`, and `sanitize` in GitHub Actions (`uses: hooosberg/SOP.md@v0.3.3`), Git pre-commit hooks, or client lifecycle hooks (e.g., Claude Code `PreToolUse` / `Stop` hooks).
+- **Deterministic Enforcement (CI, Hooks & MCP)**: Run `uvx sop-md validate`, `validate-graph`, and `sanitize` (with `--json` for structured output) in GitHub Actions (`uses: hooosberg/SOP.md@v0.3.4`), Git pre-commit hooks, Claude Code lifecycle hooks ([`integrations/claude-code/`](./integrations/claude-code/)), or via the zero-dependency stdio MCP server (`uvx sop-md mcp`).
 - **Advisory Skill Trigger**: Install `skills/sop-runner/SKILL.md` (`npx skills add hooosberg/SOP.md --skill sop-runner` or manual copy) into `SKILL.md`-compatible coding agents (empirically verified in Google Antigravity and headless GitHub Actions CI; protocol-compatible with Claude Code, Codex CLI, Gemini CLI, Cursor, OpenCode, Zed, Windsurf, Cline).
 
 ## Scope, Security Model & Known Limitations
@@ -34,8 +34,10 @@
 - [SPEC.md](./SPEC.md): Normative RFC 2119 specification (`v0.3`).
 - [schema/sop-frontmatter.schema.json](./schema/sop-frontmatter.schema.json): JSON Schema Draft 2020-12 for `.sop.md` frontmatter.
 - [schema/sop-workspace.schema.json](./schema/sop-workspace.schema.json): JSON Schema Draft 2020-12 for `sop-workspace.yaml`.
+- [schema/sop-run.schema.json](./schema/sop-run.schema.json): JSON Schema Draft 2020-12 for `runs/<run_id>/run.yaml`.
+- [integrations/claude-code/](./integrations/claude-code/): Deterministic Claude Code `PreToolUse` / `SessionStart` hook templates backed by `sop-md smell --json`.
 - [skills/sop-runner/SKILL.md](./skills/sop-runner/SKILL.md): `SKILL.md`-compatible agent runner bridge.
-- [scripts/sop_cli.py](./scripts/sop_cli.py): Zero-dependency Python 3.8+ stdlib CLI (`validate`, `validate-graph`, `activate`, `trail`, `smell`, `impact`, `graph`, `backprop`, `sanitize`, `init-run`).
+- [scripts/sop_cli.py](./scripts/sop_cli.py): Zero-dependency Python 3.8+ stdlib CLI (`validate`, `validate-graph`, `activate`, `trail`, `smell`, `impact`, `graph`, `backprop`, `sanitize`, `init-run`, `mcp`, with `--json` support).
 - [tests/test_sop_cli.py](./tests/test_sop_cli.py): Conformance, chronology, and seeded monkey/fuzz test suite.
 - [ITERATION_LOG.md](./ITERATION_LOG.md): Sanitized per-release engineering findings and verification reports.
 - [examples/](./examples/): Reference blueprints (`multi-project-network`, `financial-reconciliation`, `release-governance`, `information-syndication`).

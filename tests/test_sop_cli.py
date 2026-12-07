@@ -12,9 +12,11 @@ import contextlib
 import datetime as dt
 import importlib.util
 import io
+import json
 import os
 import random
 import string
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -219,17 +221,17 @@ class TestRoutingChronologyAndEdgeCases(unittest.TestCase):
             tf = Path(tmp) / "trails.log"
             tf.write_text(
                 # Target A: inhibited in morning, recovered `+` later same day -> must be ACTIVE
-                "2026-12-07 | x | chan-recover-same-day | Locked in morning\n"
-                "2026-12-07 | + | chan-recover-same-day | Appealed and unlocked in afternoon\n"
+                "2026-12-07 | x | endpoint-recover-same-day | Locked in morning\n"
+                "2026-12-07 | + | endpoint-recover-same-day | Re-verified and unlocked in afternoon\n"
                 # Target B: `+` in morning, `x` later same day -> must be INHIBITED
-                "2026-12-07 | + | chan-ban-same-day | Posted in morning\n"
-                "2026-12-07 | x | chan-ban-same-day | Suspended at noon\n"
+                "2026-12-07 | + | endpoint-lock-same-day | Verified healthy in morning\n"
+                "2026-12-07 | x | endpoint-lock-same-day | Compliance lock applied at noon\n"
                 # Target C: `~` cooldown until 12-20 with req, then verified `+` on 12-07 -> must clear cooldown & req!
-                "2026-12-05 | ~ | chan-early-unblock | Wait until:2026-12-20 req:bind_oauth\n"
-                "2026-12-07 | + | chan-early-unblock | Bound OAuth early and verified live\n"
-                # Target D: `+` yesterday, `!` anti-bot incident today -> must flag `! incident`
-                "2026-12-06 | + | chan-antibot | Normal post\n"
-                "2026-12-07 | ! | chan-antibot | Turnstile gate triggered\n",
+                "2026-12-05 | ~ | endpoint-early-unblock | Wait until:2026-12-20 req:bind_oauth\n"
+                "2026-12-07 | + | endpoint-early-unblock | Bound OAuth early and verified live\n"
+                # Target D: `+` yesterday, `!` transient gateway blip today -> must flag `! incident`
+                "2026-12-06 | + | endpoint-gateway-blip | Normal sync\n"
+                "2026-12-07 | ! | endpoint-gateway-blip | 502 gateway timeout\n",
                 encoding="utf-8",
             )
             summary = sop_cli.evaluate_trails([tf], dt.date(2026, 12, 7))
@@ -238,17 +240,31 @@ class TestRoutingChronologyAndEdgeCases(unittest.TestCase):
             cool_map = {t: tag for t, _, tag, _ in summary["cooling"]}
             req_map = {t: tag for t, _, tag, _ in summary["check_req"]}
 
-            self.assertIn("chan-recover-same-day", active_map)
-            self.assertNotIn("chan-recover-same-day", inhib_map)
+            self.assertIn("endpoint-recover-same-day", active_map)
+            self.assertNotIn("endpoint-recover-same-day", inhib_map)
 
-            self.assertIn("chan-ban-same-day", inhib_map)
-            self.assertNotIn("chan-ban-same-day", active_map)
+            self.assertIn("endpoint-lock-same-day", inhib_map)
+            self.assertNotIn("endpoint-lock-same-day", active_map)
 
-            self.assertIn("chan-early-unblock", active_map)
-            self.assertNotIn("chan-early-unblock", cool_map)
-            self.assertNotIn("chan-early-unblock", req_map)
+            self.assertIn("endpoint-early-unblock", active_map)
+            self.assertNotIn("endpoint-early-unblock", cool_map)
+            self.assertNotIn("endpoint-early-unblock", req_map)
 
-            self.assertIn("! incident", active_map["chan-antibot"])
+            self.assertIn("! incident", active_map["endpoint-gateway-blip"])
+
+    def test_out_of_order_cross_file_trails_chronological_replay(self) -> None:
+        """Older `x` in a child file read AFTER a newer `+` in a parent file must NOT trap target in negative friction."""
+        with tempfile.TemporaryDirectory() as tmp:
+            parent_tf = Path(tmp) / "parent_trails.log"
+            child_tf = Path(tmp) / "child_trails.log"
+            parent_tf.write_text("2026-12-07 | + | mirror-eu | Re-verified healthy in hub\n", encoding="utf-8")
+            child_tf.write_text("2026-12-04 | x | mirror-eu | Old lock recorded in child log\n", encoding="utf-8")
+
+            summary = sop_cli.evaluate_trails([parent_tf, child_tf], dt.date(2026, 12, 7))
+            active_targets = [t for t, _, _, _ in summary["active"]]
+            inhib_targets = [t for t, _, _, _ in summary["inhibited"]]
+            self.assertIn("mirror-eu", active_targets)
+            self.assertNotIn("mirror-eu", inhib_targets)
 
     def test_invalid_calendar_dates_never_crash(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -411,6 +427,120 @@ class TestMonkeyFuzzChaos(unittest.TestCase):
             self.assertEqual(rc_t, 0)
             lint_issues = sop_cli.lint_trails_file(tf)
             self.assertEqual(lint_issues, [], f"Atomic trail write produced lint drift: {lint_issues}")
+
+
+class TestMachineInterfacesJsonMcpAndHooks(unittest.TestCase):
+    def test_init_run_roundtrip_and_run_yaml_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "units").mkdir()
+            (root / "units" / "step-a.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: step-a\nkind: sub\ntitle: "Step A"\ngate: human_signoff\n---\n'
+                "MUST verify step A.\n\n## Field Notes\n- [verified: 2026-12] Note.\n",
+                encoding="utf-8",
+            )
+            master = root / "SOP.md"
+            master.write_text(
+                '---\nsop_version: "0.3"\nid: demo-flow\nkind: master\ntitle: "Demo Flow"\ngate: human_signoff\n'
+                'triggers: [demo]\nunits:\n  - units/step-a.sop.md\n---\nRun step A.\n',
+                encoding="utf-8",
+            )
+            ws = root / "sop-workspace.yaml"
+            ws.write_text('workspace_version: "0.3"\nname: "rt"\nmasters:\n  - "SOP.md"\n', encoding="utf-8")
+
+            rc_init, _ = run_cli("init-run", str(master), "--name", "batch-1")
+            self.assertEqual(rc_init, 0)
+            run_files = list((root / "runs").rglob("run.yaml"))
+            self.assertEqual(len(run_files), 1)
+            parsed = sop_cli.parse_yaml_block(run_files[0].read_text(encoding="utf-8"))
+            self.assertIsInstance(parsed.get("units"), dict)
+            self.assertEqual(parsed["units"]["step-a"]["status"], "pending")  # type: ignore[index]
+            self.assertEqual(parsed["units"]["step-a"]["gate"], "human_signoff")  # type: ignore[index]
+
+            # Valid run.yaml passes validate-graph
+            rc_vg_ok, _ = run_cli("validate-graph", str(ws))
+            self.assertEqual(rc_vg_ok, 0)
+
+            # Corrupt run.yaml status must fail validate-graph
+            run_files[0].write_text("sop_id: demo-flow\nrun_id: r1\nstage: s1\nstatus: bogus_state\n", encoding="utf-8")
+            rc_vg_bad, out_vg_bad = run_cli("validate-graph", str(ws), "--json")
+            self.assertEqual(rc_vg_bad, 1)
+            payload = json.loads(out_vg_bad)
+            self.assertFalse(payload["ok"])
+            self.assertTrue(any("[RUN]" in e for e in payload["errors"]))
+
+    def test_json_output_all_core_commands(self) -> None:
+        ws = REPO_ROOT / "examples" / "multi-project-network" / "sop-workspace.yaml"
+        for cmd in (
+            ("validate", str(REPO_ROOT / "examples"), "--json"),
+            ("validate-graph", str(ws), "--json"),
+            ("activate", str(ws), "--query", "software release", "--today", "2026-12-05", "--json"),
+            ("smell", str(ws), "--today", "2026-12-05", "--json"),
+            ("impact", str(ws), "shared/privacy-sanitize", "--json"),
+            ("sanitize", str(REPO_ROOT / "examples"), "--json"),
+        ):
+            rc, out = run_cli(*cmd)
+            self.assertEqual(rc, 0, f"Command {cmd} failed: {out}")
+            data = json.loads(out)
+            self.assertTrue(data["ok"], f"Command {cmd} returned ok=False: {data}")
+
+    def test_mcp_stdio_server_protocol_lifecycle(self) -> None:
+        ws = str(REPO_ROOT / "examples" / "multi-project-network" / "sop-workspace.yaml")
+        requests = [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "ping"},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/list"},
+            {
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "tools/call",
+                "params": {"name": "sop_smell", "arguments": {"workspace": ws, "today": "2026-12-05"}},
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "tools/call",
+                "params": {"name": "sop_activate", "arguments": {"workspace": ws, "query": "software release", "today": "2026-12-05"}},
+            },
+            {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "unknown_tool", "arguments": {}}},
+            {"jsonrpc": "2.0", "id": 7, "method": "unknown/method"},
+        ]
+        stdin_payload = "\n".join(json.dumps(r) for r in requests) + "\n"
+        proc = subprocess.run(
+            [sys.executable, str(CLI_PATH), "mcp"],
+            input=stdin_payload,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        responses = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+        by_id = {r["id"]: r for r in responses}
+        self.assertEqual(by_id[1]["result"]["serverInfo"]["name"], "sop-md")
+        self.assertEqual(by_id[2]["result"], {})
+        tool_names = {t["name"] for t in by_id[3]["result"]["tools"]}
+        self.assertEqual(tool_names, {"sop_activate", "sop_smell", "sop_trail", "sop_validate_graph"})
+        self.assertFalse(by_id[4]["result"]["isError"])
+        smell_json = json.loads(by_id[4]["result"]["content"][0]["text"])
+        self.assertTrue(smell_json["ok"])
+        self.assertFalse(by_id[5]["result"]["isError"])
+        act_json = json.loads(by_id[5]["result"]["content"][0]["text"])
+        self.assertEqual(act_json["master"]["id"], "network-software-release")
+        self.assertEqual(by_id[6]["error"]["code"], -32602)
+        self.assertEqual(by_id[7]["error"]["code"], -32601)
+
+    def test_claude_code_hook_blocks_inhibited_and_allows_healthy(self) -> None:
+        hook_script = REPO_ROOT / "integrations" / "claude-code" / "check_routing_gate.py"
+        ws_dir = str(REPO_ROOT / "examples" / "multi-project-network")
+        blocked_req = json.dumps({"cwd": ws_dir, "tool_name": "Bash", "tool_input": {"command": "curl https://endpoint-legacy-forum/post"}})
+        p_block = subprocess.run([sys.executable, str(hook_script)], input=blocked_req, capture_output=True, text=True, check=False)
+        self.assertEqual(p_block.returncode, 2, p_block.stderr)
+        self.assertIn("endpoint-legacy-forum", p_block.stderr)
+
+        ok_req = json.dumps({"cwd": ws_dir, "tool_name": "Bash", "tool_input": {"command": "curl https://endpoint-primary-cdn/upload"}})
+        p_ok = subprocess.run([sys.executable, str(hook_script)], input=ok_req, capture_output=True, text=True, check=False)
+        self.assertEqual(p_ok.returncode, 0, p_ok.stderr)
 
 
 if __name__ == "__main__":
