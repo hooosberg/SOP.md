@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 import os
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -64,11 +66,14 @@ class TestJsonSchemaConformance(unittest.TestCase):
     def test_all_example_sop_frontmatter_conforms(self) -> None:
         validator = self._load_validator("sop-frontmatter.schema.json")
         files = sorted(
-            p
-            for p in (REPO_ROOT / "examples").rglob("*.md")
-            if p.name == "SOP.md" or p.name.endswith(".sop.md")
+            [
+                p
+                for p in (REPO_ROOT / "examples").rglob("*.md")
+                if p.name == "SOP.md" or p.name.endswith(".sop.md")
+            ]
+            + [REPO_ROOT / "templates" / "master.sop.md", REPO_ROOT / "templates" / "sub.sop.md"]
         )
-        self.assertGreaterEqual(len(files), 5)
+        self.assertGreaterEqual(len(files), 7)
         for fp in files:
             doc = yaml.safe_load(_extract_frontmatter_yaml(fp))
             validator.validate(doc)
@@ -83,6 +88,33 @@ class TestJsonSchemaConformance(unittest.TestCase):
         for fp in files:
             doc = yaml.safe_load(fp.read_text(encoding="utf-8"))
             validator.validate(doc)
+
+    def test_init_run_output_conforms_to_run_schema(self) -> None:
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from sop_md.core.engine import cmd_init_run
+
+        validator = self._load_validator("sop-run.schema.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "u.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: shared-step\nkind: sub\ntitle: "Step"\ngate: checkpoint\n---\nBody.\n',
+                encoding="utf-8",
+            )
+            master = root / "SOP.md"
+            master.write_text(
+                '---\nsop_version: "0.3"\nid: minimal-flow\nkind: master\ntitle: "Minimal"\ngate: auto\n'
+                "units:\n  - u.sop.md\n  - u.sop.md\n---\nBody.\n",
+                encoding="utf-8",
+            )
+            rc = cmd_init_run(str(master), "smoke")
+            self.assertEqual(rc, 0)
+            run_files = list((root / "runs").rglob("run.yaml"))
+            self.assertEqual(len(run_files), 1)
+            doc = yaml.safe_load(run_files[0].read_text(encoding="utf-8"))
+            validator.validate(doc)
+            self.assertEqual(doc["artifacts"], {})
+            self.assertEqual(set(doc["units"].keys()), {"shared-step", "shared-step__2"})
 
 
 if __name__ == "__main__":

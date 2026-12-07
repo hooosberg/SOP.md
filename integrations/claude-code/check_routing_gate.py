@@ -26,16 +26,31 @@ def find_workspace(start: Path) -> Optional[Path]:
         cand = d / "sop-workspace.yaml"
         if cand.is_file():
             return cand
+    for d in [start] + list(start.parents):
+        cand = d / "SOP.md"
+        if cand.is_file():
+            return cand
+    env_ws = os.environ.get("SOP_WORKSPACE", "").strip()
+    if env_ws:
+        cand = Path(env_ws).expanduser().resolve()
+        if cand.is_dir():
+            for fname in ("sop-workspace.yaml", "SOP.md"):
+                if (cand / fname).is_file():
+                    return (cand / fname).resolve()
+        elif cand.is_file():
+            return cand
     return None
 
 
 def build_cli_cmd(workspace: Path) -> Tuple[Optional[List[str]], Optional[Dict[str, str]]]:
-    repo_root = Path(__file__).resolve().parents[2]
-    if (repo_root / "sop_md" / "__main__.py").is_file():
-        env = dict(os.environ)
-        prev = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{prev}" if prev else str(repo_root)
-        return [sys.executable, "-m", "sop_md", "smell", str(workspace), "--json"], env
+    here = Path(__file__).resolve()
+    if len(here.parents) > 2:
+        repo_root = here.parents[2]
+        if (repo_root / "sop_md" / "__main__.py").is_file():
+            env = dict(os.environ)
+            prev = env.get("PYTHONPATH", "")
+            env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{prev}" if prev else str(repo_root)
+            return [sys.executable, "-m", "sop_md", "smell", str(workspace), "--json"], env
     if shutil.which("sop-md"):
         return ["sop-md", "smell", str(workspace), "--json"], None
     if shutil.which("uvx"):

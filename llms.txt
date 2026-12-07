@@ -1,4 +1,4 @@
-# SOP.md (v0.3.8) — Machine-Readable Specification Index
+# SOP.md (v0.3.9) — Machine-Readable Specification Index
 
 > A plain-text workflow contract and bounded time-decaying routing specification for multi-step AI agent operations.
 > Canonical Repository: https://github.com/hooosberg/SOP.md
@@ -22,11 +22,11 @@
   1. Install `skills/sop-runner/SKILL.md` (`npx skills add hooosberg/SOP.md --skill sop-runner` or copy into the client's skills folder).
   2. Register stdio MCP server `sop-md`: `claude mcp add sop-md -- uvx sop-md mcp`, or add `{"mcpServers": {"sop-md": {"command": "uvx", "args": ["sop-md", "mcp"]}}}` (fallback without `uvx`: `pip install sop-md` + `sop-md mcp`). Exposes 5 tools: `sop_activate`, `sop_smell`, `sop_trail`, `sop_backprop`, `sop_validate_graph`.
   3. Initialize a standalone `SOP.md` (Level 0) or `sop-workspace.yaml` + `trails.log` from `templates/` and verify via `uvx sop-md validate .` / `sop_validate_graph`.
-- **Deterministic Enforcement (CI, Hooks & MCP)**: Run `uvx sop-md validate`, `validate-graph`, and `sanitize` (with `--json` for structured output) in GitHub Actions (`uses: hooosberg/SOP.md@v0.3.8`), Git pre-commit hooks, Claude Code lifecycle hooks ([`integrations/claude-code/`](./integrations/claude-code/)), or via the zero-dependency stdio MCP server (`uvx sop-md mcp`).
+- **Deterministic Enforcement (CI, Hooks & MCP)**: Run `uvx sop-md validate`, `validate-graph`, and `sanitize` (with `--json` for structured output) in GitHub Actions (`uses: hooosberg/SOP.md@v0.3.9`), Git pre-commit hooks, Claude Code `PreToolUse` hooks ([`integrations/claude-code/`](./integrations/claude-code/)), or via the zero-dependency stdio MCP server (`uvx sop-md mcp`).
 - **Advisory Skill Trigger**: Install `skills/sop-runner/SKILL.md` into `SKILL.md`-compatible coding agents (empirically verified in Google Antigravity and headless GitHub Actions CI; protocol-compatible with Claude Code, Codex CLI, Gemini CLI, Cursor, OpenCode, Zed, Windsurf, Cline).
 
 ## Scope, Security Model & Known Limitations
-- **Maturity**: Single-author living specification draft (`v0.3.x`) with one zero-dependency Python 3.8+ stdlib reference package (`sop_md/`: `core/` kernel + `cli.py` & `mcp.py`).
+- **Maturity**: Single-author living specification draft (`v0.3.x`) with one zero-dependency Python 3.9+ stdlib reference package (`sop_md/`: `core/` kernel + `cli.py` & `mcp.py`).
 - **Strict YAML Subset**: `sop_md` uses a lightweight indentation-based YAML subset parser for zero-dependency portability; use `schema/*.json` with standard JSON Schema Draft 2020-12 validators when full schema validation is needed.
 - **Trust Boundary**: `trails.log` assumes a Git-reviewed local workspace; permanent `x` vetoes require `human_signoff` to mitigate prompt-injection poisoning from untrusted external inputs.
 - **Lightweight Leak Check**: `sop-md sanitize` checks common personal home paths, known token prefixes, and non-example emails; pair with `gitleaks` or `trufflehog` for comprehensive secret scanning.
@@ -39,9 +39,9 @@
 - [schema/sop-frontmatter.schema.json](./schema/sop-frontmatter.schema.json): JSON Schema Draft 2020-12 for `.sop.md` frontmatter.
 - [schema/sop-workspace.schema.json](./schema/sop-workspace.schema.json): JSON Schema Draft 2020-12 for `sop-workspace.yaml`.
 - [schema/sop-run.schema.json](./schema/sop-run.schema.json): JSON Schema Draft 2020-12 for `runs/<run_id>/run.yaml`.
-- [integrations/claude-code/](./integrations/claude-code/): Deterministic Claude Code `PreToolUse` / `SessionStart` hook templates backed by `sop-md smell --json`.
+- [integrations/claude-code/](./integrations/claude-code/): Deterministic Claude Code `PreToolUse` hook template backed by `sop-md smell --json`.
 - [skills/sop-runner/SKILL.md](./skills/sop-runner/SKILL.md): `SKILL.md`-compatible agent runner bridge.
-- [sop_md/](./sop_md/): Zero-dependency Python 3.8+ stdlib reference package (`core/` kernel + `cli.py` + `mcp.py` stdio MCP server).
+- [sop_md/](./sop_md/): Zero-dependency Python 3.9+ stdlib reference package (`core/` kernel + `cli.py` + `mcp.py` stdio MCP server).
 - [tests/](./tests/): Conformance, chronology, architecture boundary, and seeded monkey/fuzz test suites.
 - [docs/ITERATION_LOG.md](./docs/ITERATION_LOG.md): Sanitized per-release engineering findings and verification reports.
 - [examples/](./examples/): Reference blueprints (`multi-project-network`, `financial-reconciliation`, `release-governance`, `information-syndication`).

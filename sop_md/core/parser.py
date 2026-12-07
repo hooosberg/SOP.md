@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional, Tuple
 
+from .constants import FIELD_NOTES_HEADING_RE
+
 
 def strip_yaml_inline_comment(val: str) -> str:
     """Strip unquoted `# ...` inline comments while preserving `#` inside single or double quotes."""
@@ -277,7 +279,7 @@ def extract_field_notes(body: str) -> List[str]:
     notes: List[str] = []
     in_sec = False
     for line in body.splitlines():
-        if re.match(r"^##\s+Field Notes", line, re.IGNORECASE):
+        if FIELD_NOTES_HEADING_RE.match(line):
             in_sec = True
             continue
         if in_sec and line.startswith("## "):

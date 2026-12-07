@@ -8,8 +8,9 @@ gate: human_signoff
 state_file: runs/{run_id}/run.yaml
 inputs:
   - primary_bulletin_md
-outputs:
   - canonical_record_url
+outputs:
+  - staged_draft_ref
   - endpoint_receipt_map
 units:
   - units/stage-endpoint.sop.md
@@ -30,4 +31,4 @@ Demonstrates how `SOP.md` prevents circular deadlocks when synchronizing announc
 
 | Stage | Sub-SOP | `inputs` | `outputs` | Gate |
 | :--- | :--- | :--- | :--- | :--- |
-| `02_stage_endpoints` | [`units/stage-endpoint.sop.md`](./units/stage-endpoint.sop.md) | `primary_bulletin_md`, `canonical_record_url` | `staged_draft_ref` | `human_signoff` |
+| `02_stage_endpoints` | [`units/stage-endpoint.sop.md`](./units/stage-endpoint.sop.md) | `primary_bulletin_md`, `canonical_record_url` | `staged_draft_ref`, `endpoint_receipt_map` | `human_signoff` |

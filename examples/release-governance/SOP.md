@@ -37,4 +37,4 @@ last_verified: "2026-12-05"
 | Stage | Sub-SOP | `inputs` | `outputs` | Gate |
 | :--- | :--- | :--- | :--- | :--- |
 | `01_preflight` | [`units/preflight-verify.sop.md`](./units/preflight-verify.sop.md) | `release_candidate_sha`, `migration_manifest` | `verified_artifact_digest`, `rollback_sql_verified` | `checkpoint` |
-| `02_canary` | [`units/canary-evaluate.sop.md`](./units/canary-evaluate.sop.md) | `verified_artifact_digest`, `rollback_sql_verified` | `preflight_dossier_md` | `human_signoff` |
+| `02_canary` | [`units/canary-evaluate.sop.md`](./units/canary-evaluate.sop.md) | `verified_artifact_digest`, `rollback_sql_verified` | `preflight_dossier_md`, `production_release_record` | `human_signoff` |

@@ -24,17 +24,70 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run pre-publish validation and sanitization
+      - name: Verify release tag matches package & manifest versions
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          from sop_md.core.constants import CLI_VERSION
+
+          pyproj = Path("pyproject.toml").read_text(encoding="utf-8")
+          m = re.search(r'^version\s*=\s*"([^"]+)"', pyproj, re.MULTILINE)
+          assert m and m.group(1) == CLI_VERSION, f"pyproject.toml != CLI_VERSION ({CLI_VERSION})"
+
+          srv = json.loads(Path("server.json").read_text(encoding="utf-8"))
+          assert srv["version"] == CLI_VERSION, f"server.json version != {CLI_VERSION}"
+          assert srv["packages"][0]["version"] == CLI_VERSION, f"server.json package version != {CLI_VERSION}"
+
+          ref_name = os.environ.get("REF_NAME", "")
+          ref_type = os.environ.get("REF_TYPE", "")
+          if ref_type == "tag" or ref_name.startswith("v"):
+              assert ref_name == f"v{CLI_VERSION}", f"Tag `{ref_name}` does not match v{CLI_VERSION}"
+          print(f"Version consistency gate passed: v{CLI_VERSION}")
+          PY
+
+      - name: Run pre-publish validation, schema conformance & sanitization
+        env:
+          SOP_REQUIRE_JSONSCHEMA: "1"
+        run: |
+          python3 -m pip install --no-cache-dir jsonschema pyyaml
           python3 -m unittest discover -s tests -v
           python3 -m sop_md validate .
           python3 -m sop_md validate-graph examples/multi-project-network/sop-workspace.yaml
+          python3 -m sop_md validate-graph examples/financial-reconciliation/SOP.md
+          python3 -m sop_md validate-graph examples/release-governance/SOP.md
+          python3 -m sop_md validate-graph examples/information-syndication/SOP.md
           python3 -m sop_md sanitize .
 
       - name: Build sdist and wheel
         run: |
           python3 -m pip install --upgrade build
           python3 -m build
+
+      - name: Smoke-test built sdist & wheel in isolation
+        run: |
+          python3 - <<'PY'
+          import glob, subprocess, tarfile, tempfile
+          from pathlib import Path
+
+          sdist = glob.glob("dist/sop_md-*.tar.gz")[0]
+          wheel = glob.glob("dist/sop_md-*-py3-none-any.whl")[0]
+          with tempfile.TemporaryDirectory() as td:
+              with tarfile.open(sdist, "r:gz") as tf:
+                  tf.extractall(td)
+              src_dir = next(Path(td).glob("sop_md-*"))
+              subprocess.run(["python3", "-m", "unittest", "discover", "-s", "tests", "-v"], cwd=str(src_dir), check=True)
+              venv_dir = Path(td) / "venv"
+              subprocess.run(["python3", "-m", "venv", str(venv_dir)], check=True)
+              pip = str(venv_dir / "bin" / "pip")
+              sop_bin = str(venv_dir / "bin" / "sop-md")
+              subprocess.run([pip, "install", "--no-deps", wheel], check=True)
+              out = subprocess.check_output([sop_bin, "--version"], text=True).strip()
+              print(f"Isolated wheel smoke check passed: {out}")
+          PY
 
       - name: Publish to PyPI via Trusted Publishing (OIDC)
         uses: pypa/gh-action-pypi-publish@release/v1

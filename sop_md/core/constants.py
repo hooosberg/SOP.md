@@ -18,7 +18,7 @@ except ImportError:  # Windows stdlib fallback
     fcntl = None  # type: ignore[assignment]
 
 
-CLI_VERSION = "0.3.8"
+CLI_VERSION = "0.3.9"
 MAX_SOP_TEXT_BYTES = 10 * 1024 * 1024
 SKIP_WALK_DIRS = {
     ".git",
@@ -38,6 +38,8 @@ _INTENT_STOPWORDS = {
     "run", "how", "please", "help", "before", "after", "our", "all", "are",
 }
 RFC2119_PATTERN = re.compile(r"\b(MUST|MUST NOT|REQUIRED|SHALL|SHALL NOT|SHOULD|SHOULD NOT|MAY|NEVER)\b")
+FIELD_NOTES_HEADING_RE = re.compile(r"^##\s+(?:\d+\.\s+)?Field Notes\b", re.IGNORECASE)
+STRICT_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VALID_GATES = {"auto", "checkpoint", "human_signoff"}
 VALID_VERSIONS = {"0.3"}
@@ -178,6 +180,8 @@ def _atomic_modify_file(target: Path, transform_fn: Callable[[str], Tuple[Option
 
 
 def parse_iso_date_safe(raw: str) -> Optional[dt.date]:
+    if not isinstance(raw, str) or not STRICT_ISO_DATE_RE.match(raw):
+        return None
     try:
         return dt.date.fromisoformat(raw)
     except (TypeError, ValueError):

@@ -14,7 +14,7 @@ from .mcp import cmd_mcp
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="sop_cli.py",
+        prog="sop-md",
         description=f"Domain-agnostic workflow contract validator, routing log evaluator, hygiene scanner & stdio MCP bridge for SOP.md (v{CLI_VERSION}).",
     )
     parser.add_argument("--version", action="version", version=f"sop-md {CLI_VERSION}")
@@ -91,7 +91,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif len(targs) == 4:
             ws_arg, sym, tgt, note = targs[0], targs[1], targs[2], targs[3]
         else:
-            msg = 'Usage: sop_cli.py trail [workspace_or_dir] <+|-|x|~|!> <target> "<note>"'
+            msg = 'Usage: sop-md trail [workspace_or_dir] <+|-|x|~|!> <target> "<note>"'
             if args.as_json:
                 _emit_json({"ok": False, "error": msg})
             else:

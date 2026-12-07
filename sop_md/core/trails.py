@@ -38,7 +38,7 @@ def lint_trails_file(tf: Path) -> List[str]:
     for idx, raw in enumerate(raw_txt.splitlines(), start=1):
         line = raw.strip()
         if not line:
-            issues.append(f"{tf.name}:{idx}: blank line detected (prefer atomic `sop_cli.py trail` writes)")
+            issues.append(f"{tf.name}:{idx}: blank line detected (prefer atomic `sop-md trail` writes)")
             continue
         if line.startswith("#"):
             continue
@@ -280,7 +280,7 @@ def print_trails_summary(
         for t, sc, tag, note in shown:
             print(f"{indent}  - {t:20s} | strength={sc:+.3f} | {tag} | {note}")
         if omitted > 0:
-            print(f"{indent}  ... (+{omitted} more active target(s); run `sop_cli.py smell` or pass `--all-trails` for full list)")
+            print(f"{indent}  ... (+{omitted} more active target(s); run `sop-md smell` or pass `--all-trails` for full list)")
     if summary["regrown"]:
         print(f"{indent}[FADED — INACTIVE >= 90D]")
         for t, sc, tag, note in summary["regrown"]:

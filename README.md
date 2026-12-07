@@ -1,10 +1,10 @@
 # SOP.md
 
-[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![License: MIT](https://img.shields.io/badge/License-MIT-555555.svg)](./LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![License: MIT](https://img.shields.io/badge/License-MIT-555555.svg)](https://github.com/hooosberg/SOP.md/blob/main/LICENSE)
 
 **A Plain-Text Workflow Contract and Bounded Routing Specification for Multi-Step AI Agent Operations**
 
-[**English**](./README.md) · [**简体中文**](./docs/README.zh-CN.md) · [**Specification (RFC 2119)**](./SPEC.md) · [**Schemas (`schema/`)**](./schema/) · [**Iteration & Test Log**](./docs/ITERATION_LOG.md) · [**Changelog**](./docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](./llms.txt)
+[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas (`schema/`)**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Iteration & Test Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt)
 
 ---
 
@@ -18,7 +18,7 @@ When solo developers or small teams run **multi-step, cross-session, and cross-p
 - Multi-day tasks lose track of progress and blockers across sessions or clients;
 - External endpoints hit rate limits, cooldowns, or permanent bans, tempting stateless agents either to retry dead targets blindly or to pollute static procedure files with transient status edits.
 
-`SOP.md` separates these concerns into **three Git-native plain-text artifacts** paired with a zero-dependency Python 3.8+ standard-library CLI (`sop-md`):
+`SOP.md` separates these concerns into **three Git-native plain-text artifacts** paired with a zero-dependency Python 3.9+ standard-library CLI (`sop-md`):
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,7 @@ flowchart LR
 | Layer | Scope | Persistence Model | Role Alongside `SOP.md` |
 | :--- | :--- | :--- | :--- |
 | **`MCP`** / Function Calling | Tool, API, and GUI connectivity | Stateless calls | Defines *how* to call tools inside a step |
-| **`SKILL.md`** | Single reusable atomic capability | Stateless instructions + scripts | [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) bridges `SOP.md` into skill-capable agents |
+| **`SKILL.md`** | Single reusable atomic capability | Stateless instructions + scripts | [`skills/sop-runner/SKILL.md`](https://github.com/hooosberg/SOP.md/blob/main/skills/sop-runner/SKILL.md) bridges `SOP.md` into skill-capable agents |
 | **`AGENTS.md` / `CLAUDE.md`** | Single-repository conventions | Always-on repo context | `SOP.md` adds cross-project `@mounts`/`extends:`, gated sequencing, and decaying target routing |
 | **In-Session / CI Runners** | Single-session subagent fan-out or cloud Git triggers | Ephemeral or runner-scoped | `SOP.md` coordinates local human-gated flows across days and validates statically in CI |
 | **`SOP.md`** | **Cross-session, multi-project gated workflows** | **Immutable `.sop.md` + optional `run.yaml` + append-only `trails.log`** | **Plain-file workflow contract and bounded routing layer** |
@@ -51,7 +51,7 @@ flowchart LR
 - Single-session workflows require no state file ceremony. When a workflow spans multiple sessions or pauses at `human_signoff`, `runs/<run_id>/run.yaml` tracks `stage`, `status`, verified `artifacts`, and `blockers`. Completed batches move to `runs/archive/` so routine resume checks stay bounded.
 
 ### 2.3 Append-Only Time-Decaying Routing Log (`trails.log`)
-- Operational endpoint outcomes are appended as single lines (`YYYY-MM-DD | <sym> | <target> | <note>`) without editing static `.sop.md` files. At read time, each entry contributes $s_i \cdot 2^{-(t - t_i)/H_i}$ with deterministic precedence (**`x` > `~` > `req:` > friction > faded > active**):
+- Operational endpoint outcomes are appended as single lines (`YYYY-MM-DD | <sym> | <target> | <note>`) without editing static `.sop.md` files. At read time, each entry contributes `s_i × 2^(-(t - t_i) / H_i)` with deterministic precedence (**`x` > `~` > `req:` > friction > faded > active**):
 
 | Symbol | Meaning | Default Weight / Half-Life | Read-Time Routing Effect |
 | :---: | :--- | :---: | :--- |
@@ -109,43 +109,44 @@ python3 -m unittest discover -s tests -v
 ```
 
 **Deterministic Host Hooks & GitHub Action CI Gate**:
-- **Claude Code Hooks**: Ready-to-use deterministic `PreToolUse` / `SessionStart` hook template in [`integrations/claude-code/`](./integrations/claude-code/) (consumes `sop-md smell --json` to block hard-inhibited `x` targets).
+- **Claude Code Hooks**: Ready-to-use deterministic `PreToolUse` hook template in [`integrations/claude-code/`](https://github.com/hooosberg/SOP.md/tree/main/integrations/claude-code) (consumes `sop-md smell --json` to block hard-inhibited `x` targets).
 - **GitHub Actions**:
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.8
+- uses: hooosberg/SOP.md@v0.3.9
   with:
     path: "."
     workspace: "sop-workspace.yaml" # optional
     sanitize: "true"
 ```
 
-**Reference Blueprints**: [`examples/multi-project-network/`](./examples/multi-project-network/) · [`examples/financial-reconciliation/`](./examples/financial-reconciliation/) · [`examples/release-governance/`](./examples/release-governance/) · [`examples/information-syndication/`](./examples/information-syndication/)
+**Reference Blueprints**: [`examples/multi-project-network/`](https://github.com/hooosberg/SOP.md/tree/main/examples/multi-project-network) · [`examples/financial-reconciliation/`](https://github.com/hooosberg/SOP.md/tree/main/examples/financial-reconciliation) · [`examples/release-governance/`](https://github.com/hooosberg/SOP.md/tree/main/examples/release-governance) · [`examples/information-syndication/`](https://github.com/hooosberg/SOP.md/tree/main/examples/information-syndication)
 
 ---
 
 ## 4. Integration Posture & Known Boundaries
 
 - **Advisory Prompts vs. Deterministic Gates**: `SKILL.md` + `AGENTS.md` triggers keep trivial one-off prompts zero-overhead, **but prompt instructions are non-deterministic**. Enforce critical contract checks (`validate`, `validate-graph`, `sanitize`) deterministically in **GitHub Actions**, **Git pre-commit hooks**, or client lifecycle hooks (e.g., Claude Code hooks).
-- **Project Maturity & YAML Subset**: `SOP.md` is an early living specification draft by a single author with one Python 3.8+ stdlib reference package ([`sop_md/`](./sop_md/): `core/` kernel + `cli.py` & `mcp.py` entrypoints). To keep zero external dependencies, `sop_md` uses an indentation-based YAML subset parser tailored to `SOP.md` structures; pair [`schema/`](./schema/) with standard JSON Schema Draft 2020-12 validators (`check-jsonschema`) when full YAML/Schema conformance is needed.
+- **Project Maturity & YAML Subset**: `SOP.md` is an early living specification draft by a single author with one Python 3.9+ stdlib reference package ([`sop_md/`](https://github.com/hooosberg/SOP.md/tree/main/sop_md): `core/` kernel + `cli.py` & `mcp.py` entrypoints). To keep zero external dependencies, `sop_md` uses an indentation-based YAML subset parser tailored to `SOP.md` structures; pair [`schema/`](https://github.com/hooosberg/SOP.md/tree/main/schema) with standard JSON Schema Draft 2020-12 validators (`check-jsonschema`) when full YAML/Schema conformance is needed.
 - **Trust & Hygiene Boundaries**: `trails.log` assumes a Git-reviewed local workspace—require `human_signoff` before recording `x` vetoes so untrusted external content cannot poison routing state. `sop-md sanitize` is a lightweight pre-commit hygiene check for accidental personal paths/emails/prefixes, not a replacement for `gitleaks` or `trufflehog`.
 
 ---
 
 ## 5. Iterative Engineering & Field-Testing Log
 
-Rather than rewriting this core overview on every code iteration—or claiming generalized benchmark percentages before open-sourcing reproducible multi-model evaluation harnesses—each tagged release documents its **sanitized empirical findings, defect fixes, and fuzz/monkey-testing results** in [**`docs/ITERATION_LOG.md`**](./docs/ITERATION_LOG.md) and [**GitHub Releases**](https://github.com/hooosberg/SOP.md/releases):
+Rather than rewriting this core overview on every code iteration—or claiming generalized benchmark percentages before open-sourcing reproducible multi-model evaluation harnesses—each tagged release documents its **sanitized empirical findings, defect fixes, and fuzz/monkey-testing results** in [**`docs/ITERATION_LOG.md`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) and [**GitHub Releases**](https://github.com/hooosberg/SOP.md/releases):
 
 | Release Tag | Primary Empirical / Testing Finding | Kernel Adjustment & Verification |
 | :--- | :--- | :--- |
-| [**`v0.3.8`**](./docs/ITERATION_LOG.md#v038) | Single 2,908-line `scripts/sop_cli.py` coupled protocol core with MCP transport state; root directory mixed duplicate `scripts/` and auxiliary docs | Split into `sop_md/core/` (6 pure kernel modules) + flat `sop_md/cli.py` & `sop_md/mcp.py`, removed `scripts/`, grouped auxiliary docs in `docs/`, added AST core-boundary & zero-broken-link guards (**29 passing tests**) |
-| [**`v0.3.7`**](./docs/ITERATION_LOG.md#v037) | Post-restart cold-start MCP audit exposed one-way `roots` handling, `SOP_WORKSPACE` file preemption & cross-chat workspace bleed, and `query="*"` catalog probes returning `isError: true` | Added MCP `2024-11-05` bidirectional `roots/list` + atomic replacement, strict `explicit -> cwd -> mcp_roots -> env:SOP_WORKSPACE` precedence with `workspace_source`, zero-error `sop_activate` catalog bootstrap (`ok: true`), Windows URI fix & 25 passing tests |
-| [**`v0.3.6`**](./docs/ITERATION_LOG.md#v036) | GUI MCP hosts spawn in `/` cwd; multi-project `trails.log` inflated `activate` payloads; `sop://` map-key colon split & 16-thread concurrency/protocol fuzzing | Added MCP `roots` + Level-0 `SOP.md` auto-discovery, scoped `routing_guardrails` (-58% MCP payload), hybrid token + CJK 2-gram matcher with `[MISS]` catalog, `sop_backprop`, dual `NDJSON`/`Content-Length` framing & 22-test chaos suite |
-| [**`v0.3.5`**](./docs/ITERATION_LOG.md#v035) | Official MCP Registry requires a root `server.json` manifest and PyPI README ownership marker (`mcp-name:`) | Added live-validated `server.json` (`io.github.hooosberg/sop-md`, `uvx sop-md mcp`) and PyPI ownership marker for Official MCP Registry publishing |
-| [**`v0.3.4`**](./docs/ITERATION_LOG.md#v034) | Cold-start standards audit flagged `action.yml` CWE-78 interpolation, `NOASSERTION` license metadata, cross-file `trails.log` ordering bug, `run.yaml` parser mismatch, and missing machine interfaces | Unified root **MIT `LICENSE`**; `env:`-safe `action.yml`; sorted chronological trail replay & locked appends; `schema/sop-run.schema.json`; **`--json` CLI, zero-dep `sop-md mcp` stdio server & Claude Code Hook**; Draft 2020-12 CI conformance |
-| [**`v0.3.3`**](./docs/ITERATION_LOG.md#v033) | Thin-anchor `extends:` missed parent `masters`; `x -> +` recovery left `-2.5` residual score deadlock; ceremonial I/O fields & full-tree scan friction | Full Thin-Anchor inheritance & upward `.` discovery; chronological `(date, seq)` state resets; optional guardrail I/O; **11-suite stdlib conformance & 1,300+ round monkey/fuzz tests** |
-| [**`v0.3.2`**](./docs/ITERATION_LOG.md#v032) | Line-by-line documentation audit against `sop_cli.py`; ecosystem packaging & permanent archival | Removed unverified local sandbox numbers; added explicit threat/parser boundaries; published PyPI (`sop-md`), GitHub Action, Zenodo Concept DOI & Software Heritage snapshot |
-| [**`v0.3.1`**](./docs/ITERATION_LOG.md#v031) | Manual `trails.log` appends caused column/blank-line drift; date-only cooldowns lacked readiness conditions | Single-syscall `O_APPEND` atomic `trail` writes, `req:<cond>` precondition gates, and `[TRAIL-LINT]` checks |
-| [**`v0.3.0`**](./docs/ITERATION_LOG.md#v030) | Cross-folder `registry` duplication and static YAML weight churn | Introduced `extends:` workspace inheritance and append-only 5-symbol `trails.log` half-life routing |
+| [**`v0.3.9`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v039) | Deep audit uncovered diamond `extends:` overwrite bug, numbered `## 4. Field Notes` regex miss, Python 3.11+ loose ISO date writes, `sanitize` `.env`/`.toml`/non-UTF-8 gaps, empty `artifacts:` schema error, PyPI relative 404 links & incomplete sdist | Fixed all 6 kernel/sanitizer bugs, aligned all 4 reference examples & `templates/trails.log`, migrated to PEP 639 + `MANIFEST.in` self-testing sdist, converted PyPI README to absolute links, and added automated cross-file version & distribution consistency guards |
+| [**`v0.3.8`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v038) | Single 2,908-line legacy monolith coupled protocol core with MCP transport state; root directory mixed duplicate `scripts/` and auxiliary docs | Split into `sop_md/core/` (6 pure kernel modules) + flat `sop_md/cli.py` & `sop_md/mcp.py`, removed `scripts/`, grouped auxiliary docs in `docs/`, added AST core-boundary & zero-broken-link guards (**29 passing tests**) |
+| [**`v0.3.7`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v037) | Post-restart cold-start MCP audit exposed one-way `roots` handling, `SOP_WORKSPACE` file preemption & cross-chat workspace bleed, and `query="*"` catalog probes returning `isError: true` | Added MCP `2024-11-05` bidirectional `roots/list` + atomic replacement, strict `explicit -> cwd -> mcp_roots -> env:SOP_WORKSPACE` precedence with `workspace_source`, zero-error `sop_activate` catalog bootstrap (`ok: true`), Windows URI fix & 25 passing tests |
+| [**`v0.3.6`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v036) | GUI MCP hosts spawn in `/` cwd; multi-project `trails.log` inflated `activate` payloads; `sop://` map-key colon split & 16-thread concurrency/protocol fuzzing | Added MCP `roots` + Level-0 `SOP.md` auto-discovery, scoped `routing_guardrails` (-58% MCP payload), hybrid token + CJK 2-gram matcher with `[MISS]` catalog, `sop_backprop`, dual `NDJSON`/`Content-Length` framing & 22-test chaos suite |
+| [**`v0.3.5`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v035) | Official MCP Registry requires a root `server.json` manifest and PyPI README ownership marker (`mcp-name:`) | Added live-validated `server.json` (`io.github.hooosberg/sop-md`, `uvx sop-md mcp`) and PyPI ownership marker for Official MCP Registry publishing |
+| [**`v0.3.4`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v034) | Cold-start standards audit flagged `action.yml` CWE-78 interpolation, `NOASSERTION` license metadata, cross-file `trails.log` ordering bug, `run.yaml` parser mismatch, and missing machine interfaces | Unified root **MIT `LICENSE`**; `env:`-safe `action.yml`; sorted chronological trail replay & locked appends; `schema/sop-run.schema.json`; **`--json` CLI, zero-dep `sop-md mcp` stdio server & Claude Code Hook**; Draft 2020-12 CI conformance |
+| [**`v0.3.3`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v033) | Thin-anchor `extends:` missed parent `masters`; `x -> +` recovery left `-2.5` residual score deadlock; ceremonial I/O fields & full-tree scan friction | Full Thin-Anchor inheritance & upward `.` discovery; chronological `(date, seq)` state resets; optional guardrail I/O; **11-suite stdlib conformance & 1,300+ round monkey/fuzz tests** |
+| [**`v0.3.2`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v032) | Line-by-line documentation audit against the reference CLI; ecosystem packaging & permanent archival | Removed unverified local sandbox numbers; added explicit threat/parser boundaries; published PyPI (`sop-md`), GitHub Action, Zenodo Concept DOI & Software Heritage snapshot |
+| [**`v0.3.1`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v031) | Manual `trails.log` appends caused column/blank-line drift; date-only cooldowns lacked readiness conditions | Single-syscall `O_APPEND` atomic `trail` writes, `req:<cond>` precondition gates, and `[TRAIL-LINT]` checks |
+| [**`v0.3.0`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v030) | Cross-folder `registry` duplication and static YAML weight churn | Introduced `extends:` workspace inheritance and append-only 5-symbol `trails.log` half-life routing |
 
 ---
 
@@ -162,6 +163,6 @@ Rather than rewriting this core overview on every code iteration—or claiming g
 }
 ```
 
-Licensed under the **[MIT License](./LICENSE)** (covering the specification, JSON Schemas, templates, examples, reference CLI, tests, agent skill, MCP bridge, hooks, and GitHub Action).
+Licensed under the **[MIT License](https://github.com/hooosberg/SOP.md/blob/main/LICENSE)** (covering the specification, JSON Schemas, templates, examples, reference CLI, tests, agent skill, MCP bridge, hooks, and GitHub Action).
 
 <!-- mcp-name: io.github.hooosberg/sop-md -->

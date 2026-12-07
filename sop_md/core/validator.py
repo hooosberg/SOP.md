@@ -9,6 +9,7 @@ from typing import Dict, List, Set, Tuple
 
 from .constants import (
     EMAIL_PATTERN,
+    FIELD_NOTES_HEADING_RE,
     ID_PATTERN,
     LOCAL_PATH_PATTERNS,
     MAX_SOP_TEXT_BYTES,
@@ -58,9 +59,14 @@ def _iter_safe_files(target: Path) -> List[Path]:
 def collect_sop_files(target: Path) -> List[Path]:
     if target.is_file():
         return [target]
+    target_resolved = target.resolve()
     candidates: List[Path] = []
-    for fp in _iter_safe_files(target):
-        if "templates" in fp.parts or ".git" in fp.parts:
+    for fp in _iter_safe_files(target_resolved):
+        try:
+            rel_parts = fp.resolve().relative_to(target_resolved).parts
+        except ValueError:
+            rel_parts = fp.parts
+        if "templates" in rel_parts or ".git" in rel_parts:
             continue
         if fp.name == "SOP.md" or fp.name.endswith(".sop.md"):
             candidates.append(fp)
@@ -68,7 +74,7 @@ def collect_sop_files(target: Path) -> List[Path]:
 
 
 def cmd_validate(target_str: str, as_json: bool = False) -> int:
-    target = Path(target_str).resolve()
+    target = Path(target_str).expanduser().resolve()
     if not target.exists():
         if as_json:
             _emit_json({"ok": False, "error": f"Path not found: {target}", "errors": [f"Path not found: {target}"], "warnings": []})
@@ -181,7 +187,7 @@ def _has_non_url_hardcoded_env(body: str, ev: str) -> bool:
     """Return True if `ev` (>= 16 chars) appears in prose outside URLs and Field Notes historical links."""
     if len(ev) < 16 or ev not in body:
         return False
-    main_body = re.split(r"^##\s+Field Notes", body, maxsplit=1, flags=re.IGNORECASE | re.MULTILINE)[0]
+    main_body = re.split(FIELD_NOTES_HEADING_RE.pattern, body, maxsplit=1, flags=re.IGNORECASE | re.MULTILINE)[0]
     stripped_urls = re.sub(r"https?://[^\s)`\"'>]+", "", main_body)
     return ev in stripped_urls
 
@@ -410,18 +416,38 @@ def cmd_sanitize(target_str: str, allow_domains: List[str], as_json: bool = Fals
         return 1
 
     allowed = set(SAFE_EMAIL_DOMAINS) | {d.lower() for d in allow_domains}
-    text_exts = {".md", ".yaml", ".yml", ".json", ".cff", ".txt", ".py", ".sh", ".csv", ".log"}
+    text_exts = {".md", ".yaml", ".yml", ".json", ".cff", ".txt", ".py", ".sh", ".csv", ".log", ".toml", ".ini", ".cfg", ".env"}
+    dotfile_names = {".env", ".gitignore", ".npmrc", ".pypirc", ".netrc"}
+    self_constants = Path(__file__).resolve().with_name("constants.py")
+    base_dir = target if target.is_dir() else target.parent
     files = _iter_safe_files(target)
 
     findings: List[str] = []
+    skipped_non_utf8: List[str] = []
     scanned = 0
 
     for fp in files:
-        if not fp.is_file() or fp.name == "sop_cli.py" or (fp.name == "constants.py" and fp.parent.name == "core"):
+        if not fp.is_file():
             continue
-        if any(p in SKIP_WALK_DIRS for p in fp.parts):
+        try:
+            fp_resolved = fp.resolve()
+        except OSError:
             continue
-        if fp.suffix.lower() not in text_exts and not fp.name.startswith("LICENSE"):
+        if fp_resolved == self_constants:
+            continue
+        try:
+            rel = fp_resolved.relative_to(base_dir)
+        except ValueError:
+            rel = Path(fp.name)
+        if any(p in SKIP_WALK_DIRS for p in rel.parts):
+            continue
+        is_candidate_name = (
+            fp.suffix.lower() in text_exts
+            or fp.name.startswith("LICENSE")
+            or fp.name.lower() in dotfile_names
+            or fp.name.lower().startswith(".env.")
+        )
+        if not is_candidate_name:
             continue
         try:
             if fp.stat().st_size > MAX_SOP_TEXT_BYTES:
@@ -430,7 +456,6 @@ def cmd_sanitize(target_str: str, allow_domains: List[str], as_json: bool = Fals
             continue
 
         scanned += 1
-        rel = fp.relative_to(target if target.is_dir() else target.parent)
         try:
             with fp.open("r", encoding="utf-8") as fh:
                 for lineno, line in enumerate(fh, start=1):
@@ -445,7 +470,10 @@ def cmd_sanitize(target_str: str, allow_domains: List[str], as_json: bool = Fals
                     for em in EMAIL_PATTERN.finditer(line):
                         if em.group(1).lower() not in allowed:
                             findings.append(f"{rel}:{lineno} [Email `{em.group(0)}`] (use example.com or --allow-domain)")
-        except (UnicodeDecodeError, OSError):
+        except UnicodeDecodeError:
+            skipped_non_utf8.append(str(rel))
+            continue
+        except OSError:
             continue
 
     if as_json:
@@ -454,10 +482,13 @@ def cmd_sanitize(target_str: str, allow_domains: List[str], as_json: bool = Fals
             "target": str(target),
             "files_scanned": scanned,
             "findings": findings,
+            "skipped_non_utf8": skipped_non_utf8,
         })
         return 1 if findings else 0
 
     print(f"Sanitization scan completed across {scanned} file(s):")
+    for sf in skipped_non_utf8:
+        print(f"  [WARN] Skipped non-UTF-8 file (manual review recommended): {sf}")
     if findings:
         for item in findings:
             print(f"  [LEAK RISK] {item}")

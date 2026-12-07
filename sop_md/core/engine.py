@@ -12,6 +12,7 @@ from .constants import (
     ACTIVATE_DEFAULT_ACTIVE_TRAIL_LIMIT,
     ACTIVE_RUN_STATUSES,
     CLI_VERSION,
+    FIELD_NOTES_HEADING_RE,
     RUNS_ARCHIVE_DIRNAME,
     _INTENT_STOPWORDS,
     _atomic_modify_file,
@@ -248,11 +249,9 @@ def cmd_activate(
                 scored_masters.append((score, mp, fm, mbody))
 
     if is_catalog_probe:
-        cat_runs_dirs: List[Path] = [runs_dir]
-        for mp in masters:
-            mr = (mp.parent.parent / "runs").resolve()
-            if mr not in cat_runs_dirs:
-                cat_runs_dirs.append(mr)
+        cat_runs_dirs: List[Path] = list(ctx.get("runs_dirs", [runs_dir]))  # type: ignore[arg-type]
+        if runs_dir not in cat_runs_dirs:
+            cat_runs_dirs.append(runs_dir)
         all_active_runs = _collect_unfinished_runs(cat_runs_dirs, master_id=None)
         full_trails = evaluate_trails(tfiles, today)
         _, _, routing_totals, routing_guardrails = _scope_trails_for_activation(full_trails, [], "", False)
@@ -378,11 +377,10 @@ def cmd_activate(
             if fn:
                 notes_pack.append((uref, fn))
 
-    # Also check inherited parent runs_dirs or local runs_dir without full-disk rglob("*")
-    candidate_runs_dirs = [runs_dir]
-    master_runs = (best_master.parent.parent / "runs").resolve()
-    if master_runs not in candidate_runs_dirs:
-        candidate_runs_dirs.append(master_runs)
+    # Check declared workspace + inherited parent runs_dirs without guessing parent directories
+    candidate_runs_dirs: List[Path] = list(ctx.get("runs_dirs", [runs_dir]))  # type: ignore[arg-type]
+    if runs_dir not in candidate_runs_dirs:
+        candidate_runs_dirs.append(runs_dir)
     active_runs = _collect_unfinished_runs(candidate_runs_dirs, master_id=mid)
 
     act_paths = list(dict.fromkeys([ws_path, best_master] + [p for _, p, _ in selected] + [r for r, _ in active_runs]))
@@ -599,7 +597,7 @@ def insert_field_note(text: str, entry: str) -> str:
     sec_end = len(lines)
     for idx, ln in enumerate(lines):
         if sec_start is None:
-            if re.match(r"^##\s+Field Notes", ln, re.IGNORECASE):
+            if FIELD_NOTES_HEADING_RE.match(ln):
                 sec_start = idx
         elif ln.startswith("## "):
             sec_end = idx
@@ -629,12 +627,27 @@ def cmd_backprop(ws_file_str: str, unit_ref: str, title: str, note: str, as_json
         return fail(ws_err or "Workspace not found.")
     ctx = load_workspace(ws_path)
     registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
+    ws_dir: Path = ctx["ws_dir"]  # type: ignore[assignment]
+    is_registered = False
     norm_ref = unit_ref if unit_ref.startswith("sop://") else f"sop://{unit_ref}"
     upath = registry.get(norm_ref)
+    if upath and upath.is_file():
+        is_registered = True
+    elif not unit_ref.startswith("sop://"):
+        # Level-0 / local unit fallback (strictly confined inside workspace directory)
+        cand = (ws_dir / unit_ref).resolve()
+        try:
+            cand.relative_to(ws_dir.resolve())
+            within_ws = True
+        except ValueError:
+            within_ws = False
+        if within_ws and cand.is_file() and (cand.name == "SOP.md" or cand.name.endswith(".sop.md")):
+            upath = cand
+            norm_ref = str(cand.relative_to(ws_dir.resolve()))
     if not upath or not upath.is_file():
         avail = sorted(registry.keys())
-        hint = f" Available units: {avail}" if avail else ""
-        return fail(f"Registered unit not found: `{norm_ref}`.{hint}")
+        hint = f" Available units: {avail}" if avail else " Pass a registered `sop://...` ref or a local `SOP.md` / `*.sop.md` path."
+        return fail(f"Unit not found: `{unit_ref}`.{hint}")
 
     clean_title = " ".join(title.splitlines()).strip()
     clean_note = " ".join(note.splitlines()).strip()
@@ -688,7 +701,7 @@ def cmd_backprop(ws_file_str: str, unit_ref: str, title: str, note: str, as_json
     print(f"Recorded Field Note in `{norm_ref}` ({upath.name}):\n  + {entry}\n")
     if over_cap:
         print(f"[WARN] `{norm_ref}` now has {len(all_notes)} Field Notes (>12 soft cap; consolidate recommended).")
-    return cmd_impact(str(ws_path), norm_ref)
+    return cmd_impact(str(ws_path), norm_ref) if is_registered else 0
 
 
 
@@ -734,32 +747,44 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
         f'created_at: "{now_iso}"',
         f'updated_at: "{now_iso}"',
         "",
-        "artifacts:",
     ]
     seen_art: Set[str] = set()
+    ordered_arts: List[str] = []
     for art in list(inputs) + list(outputs):
         a = str(art)
         if a not in seen_art:
             seen_art.add(a)
+            ordered_arts.append(a)
+    if ordered_arts:
+        lines.append("artifacts:")
+        for a in ordered_arts:
             lines.append(f"  {a}: null")
+    else:
+        lines.append("artifacts: {}")
 
     lines.append("")
-    lines.append("units:")
-    for uitem in units:
-        uref, _ = normalize_unit_entry(uitem)
-        upath = resolve_unit_ref(uref, master_path, registry)
-        uid = Path(uref).stem.replace(".sop", "")
-        ugate = "auto"
-        if upath and upath.is_file():
-            u_txt, _ = safe_read_text(upath)
-            ufm, _ = parse_frontmatter(u_txt or "")
-            if ufm:
-                uid = str(ufm.get("id", uid))
-                ugate = str(ufm.get("gate", ugate))
-        lines.append(f"  {uid}:")
-        lines.append("    status: pending")
-        lines.append(f"    gate: {ugate}")
-        lines.append('    notes: ""')
+    if units:
+        lines.append("units:")
+        seen_uids: Dict[str, int] = {}
+        for uitem in units:
+            uref, _ = normalize_unit_entry(uitem)
+            upath = resolve_unit_ref(uref, master_path, registry)
+            uid = Path(uref).stem.replace(".sop", "")
+            ugate = "auto"
+            if upath and upath.is_file():
+                u_txt, _ = safe_read_text(upath)
+                ufm, _ = parse_frontmatter(u_txt or "")
+                if ufm:
+                    uid = str(ufm.get("id", uid))
+                    ugate = str(ufm.get("gate", ugate))
+            seen_uids[uid] = seen_uids.get(uid, 0) + 1
+            unique_uid = uid if seen_uids[uid] == 1 else f"{uid}__{seen_uids[uid]}"
+            lines.append(f"  {unique_uid}:")
+            lines.append("    status: pending")
+            lines.append(f"    gate: {ugate}")
+            lines.append('    notes: ""')
+    else:
+        lines.append("units: {}")
 
     lines.append("")
     lines.append("blockers: []")

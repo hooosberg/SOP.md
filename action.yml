@@ -28,7 +28,9 @@ runs:
       env:
         PYTHONPATH: ${{ github.action_path }}
         INPUT_PATH: ${{ inputs.path }}
-      run: python3 -m sop_md validate "$INPUT_PATH"
+      run: |
+        PY_BIN=$(command -v python3 || command -v python)
+        "$PY_BIN" -m sop_md validate "$INPUT_PATH"
 
     - name: Validate Workspace Graph
       if: ${{ inputs.workspace != '' }}
@@ -36,7 +38,9 @@ runs:
       env:
         PYTHONPATH: ${{ github.action_path }}
         INPUT_WORKSPACE: ${{ inputs.workspace }}
-      run: python3 -m sop_md validate-graph "$INPUT_WORKSPACE"
+      run: |
+        PY_BIN=$(command -v python3 || command -v python)
+        "$PY_BIN" -m sop_md validate-graph "$INPUT_WORKSPACE"
 
     - name: Run privacy & leak sanitization scan
       if: ${{ inputs.sanitize == 'true' }}
@@ -44,4 +48,6 @@ runs:
       env:
         PYTHONPATH: ${{ github.action_path }}
         INPUT_PATH: ${{ inputs.path }}
-      run: python3 -m sop_md sanitize "$INPUT_PATH"
+      run: |
+        PY_BIN=$(command -v python3 || command -v python)
+        "$PY_BIN" -m sop_md sanitize "$INPUT_PATH"

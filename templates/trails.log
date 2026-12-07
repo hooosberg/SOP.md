@@ -1,0 +1,11 @@
+# SOP.md v0.3 Append-Only Time-Decaying Routing Log
+# Format: YYYY-MM-DD | <+|-|x|~|!> | <target_id> | <concise note (for ~ include until:YYYY-MM-DD and/or req:<cond>)>
+# Scope: Global trails.log tracks cross-project channel/tool/env signals; keep single-project release logs in runs/.
+# Compaction Policy (Soft Cap: 150 entries; no daemon required):
+#   When entries > 150, append stale lines to archive/trails-YYYY.log (cold audit; skip on hot reads),
+#   drop expired (~) and >30d (!), fold repetitive (+)/(-) by frequency, and ALWAYS keep active (x) vetoes.
+#
+# Append entries atomically with:
+#   sop-md trail + <target_id> "Verified healthy baseline"
+#   sop-md trail ~ <target_id> "Rate-limited" --until YYYY-MM-DD --req quota_reset
+#   sop-md trail x <target_id> "Permanently blocked (requires human_signoff to lift)"

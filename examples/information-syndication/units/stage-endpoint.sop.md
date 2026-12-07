@@ -8,6 +8,7 @@ inputs:
   - canonical_record_url
 outputs:
   - staged_draft_ref
+  - endpoint_receipt_map
 gate: human_signoff
 resources:
   isolation: dedicated_slot
@@ -21,7 +22,7 @@ last_verified: "2026-12-05"
 ## 1. Data Contract
 
 - **Inputs**: Approved source content (`primary_bulletin_md`) and verified `canonical_record_url`.
-- **Output (`staged_draft_ref`)**: Identifier or slot reference of the verified, unsubmitted draft.
+- **Outputs**: Verified unsubmitted draft slot reference (`staged_draft_ref`), plus post-signoff external receipt mapping (`endpoint_receipt_map`) recorded after human release.
 
 ## 2. Invariants & Constraints
 

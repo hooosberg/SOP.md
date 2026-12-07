@@ -109,10 +109,10 @@ python3 -m unittest discover -s tests -v
 ```
 
 **确定性宿主 Hooks 与 GitHub Actions CI 硬门禁**：
-- **Claude Code Hooks**：开箱即用的 `PreToolUse` / `SessionStart` 确定性拦截模板见 [`integrations/claude-code/`](../integrations/claude-code/)（消费 `sop-md smell --json` 自动拦截 `x` 硬抑制目标）。
+- **Claude Code Hooks**：开箱即用的 `PreToolUse` 确定性拦截模板见 [`integrations/claude-code/`](../integrations/claude-code/)（消费 `sop-md smell --json` 自动拦截 `x` 硬抑制目标）。
 - **GitHub Actions**：
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.8
+- uses: hooosberg/SOP.md@v0.3.9
   with:
     path: "."
     workspace: "sop-workspace.yaml" # 可选
@@ -126,7 +126,7 @@ python3 -m unittest discover -s tests -v
 ## 4. 接入方式与已知边界
 
 - **提示词软引导 vs. 确定性硬门禁**：通过 `SKILL.md` + `AGENTS.md` 按需触发可让日常普通问答保持零额外开销，**但提示词引导属于非确定性软约束**；团队与生产门禁应在 **GitHub Actions**、**Git pre-commit 钩子**或客户端生命周期 Hooks 中确定性执行 `validate`、`validate-graph` 与 `sanitize`。
-- **项目阶段与受限 YAML 子集**：本项目目前是由单一作者维护的早期演进草案与单一 Python 3.8+ 标准库参考包（[`sop_md/`](../sop_md/)：`core/` 内核 + `cli.py` 与 `mcp.py` 入口）。为保持零外部依赖，CLI 内置缩进式 YAML 子集解析器（不支持完整 YAML 1.2 锚点或任意深层嵌套）；需要严格 Schema 校验时请配合 `check-jsonschema` 使用 [`schema/`](../schema/)。
+- **项目阶段与受限 YAML 子集**：本项目目前是由单一作者维护的早期演进草案与单一 Python 3.9+ 标准库参考包（[`sop_md/`](../sop_md/)：`core/` 内核 + `cli.py` 与 `mcp.py` 入口）。为保持零外部依赖，CLI 内置缩进式 YAML 子集解析器（不支持完整 YAML 1.2 锚点或任意深层嵌套）；需要严格 Schema 校验时请配合 `check-jsonschema` 使用 [`schema/`](../schema/)。
 - **信任边界与轻量防呆定位**：`trails.log` 假设运行于受 Git 审查的本地工作区——写入永久 `x` 硬否决须经 `human_signoff` 确认，防范外部不可信网页提示词注入投毒；`sop-md sanitize` 是防顺手提交本机路径/私人邮箱的轻量卫生检查，不能替代 `gitleaks` 或 `trufflehog`。
 
 ---
@@ -137,6 +137,7 @@ python3 -m unittest discover -s tests -v
 
 | 版本标签 | 实测 / 测试暴露的核心问题 | 内核改进与验证结果 |
 | :--- | :--- | :--- |
+| [**`v0.3.9`**](./ITERATION_LOG.md#v039) | 深度审计暴露菱形 `extends:` 覆写丢失、编号 `## 4. Field Notes` 标题 3 处漏匹配、Python 3.11+ 宽松日期写入污染、`sanitize` `.env`/`.toml`/非 UTF-8 盲区、`init-run` 空 `artifacts:` 违反 Schema、PyPI 相对链接 404 及 sdist 缺测试资产 | 一次性清零全部 6 项内核/安全缺陷，4 个官方示例全部通过 `validate-graph`，补齐 `templates/trails.log` 与 `MANIFEST.in`（sdist 全测通过），迁移 PEP 639 打包与 PyPI 绝对链接，新增跨文件版本号与分发强一致性自动化门禁 |
 | [**`v0.3.8`**](./ITERATION_LOG.md#v038) | 2,908 行单体 `scripts/sop_cli.py` 耦合协议内核与 MCP 传输状态，且根目录并存重复 `scripts/` 与多份散落文档 | 拆分为 `sop_md/core/`（6 个零宿主依赖内核模块）+ 扁平 `sop_md/cli.py` 与 `sop_md/mcp.py`，移除 `scripts/`，辅助文档统一收归 `docs/`，新增 AST 内核隔离与全仓 0 死链自动化守卫（**29 项单测全绿**） |
 | [**`v0.3.7`**](./ITERATION_LOG.md#v037) | 重启冷启动 MCP 实测暴露单向 `roots` 接收缺失、`SOP_WORKSPACE` 文件抢跑与跨对话串台隐患、以及 `query="*"` 初始化目录探针误报 `isError: true` | 补齐 MCP `2024-11-05` 双向 `roots/list` 握手与切换原子替换；确立 `explicit -> cwd -> mcp_roots -> env:SOP_WORKSPACE` 严格优先级与 `workspace_source` 溯源；升级 `sop_activate` 零参数/星号初始化面板（`ok: true`）；Windows URI 修复与 25 项单测全绿 |
 | [**`v0.3.6`**](./ITERATION_LOG.md#v036) | 桌面宿主 MCP 进程工作目录为 `/`、多项目 `trails.log` 撑大 `activate` 包体、`sop://` 冒号键名截断与 16 线程并发/协议混沌压测 | 支持 MCP `roots` + 单文件 `SOP.md` 零配置激活、作用域路由护栏（包体缩减 58%）、词元+中文二元分词与 `[MISS]` 目录自愈、新增 `sop_backprop`、双帧协议容错及 22 项混沌单测 |

@@ -1,4 +1,4 @@
-# Episodic State Bus — Example Blocked Run (Auto-Resumed by `sop_cli.py activate`)
+# Episodic State Bus — Example Blocked Run (Auto-Resumed by `sop-md activate`)
 sop_id: network-software-release
 run_id: 2026-12-05_release-v1-4
 stage: 02_privacy_sanitize

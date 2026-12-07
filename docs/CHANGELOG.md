@@ -5,6 +5,19 @@ All notable changes to the `SOP.md` specification and reference tooling will be 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Detailed sanitized field-testing & fuzz-verification reports for each release are tracked in [`ITERATION_LOG.md`](./ITERATION_LOG.md).
 
+## [0.3.9] - 2026-12-08
+
+### Fixed
+- **Diamond Workspace Inheritance (`sop_md/core/workspace.py`)**: Shared `seen` across `extends:` branches (keeping `stack` copied solely for cycle detection) so diamond graphs (`A -> [B, C] -> D`) no longer reload `D` and overwrite `B`'s overrides; aggregated explicit `runs_dirs` across the inheritance chain so `activate` never probes parent directories outside declared workspaces.
+- **Numbered `Field Notes` Headings (`parser.py`, `engine.py`, `validator.py`)**: Unified heading detection on `FIELD_NOTES_HEADING_RE` (`^##\s+(?:\d+\.\s+)?Field Notes\b`) across extraction, backpropagation insertion, and `[ENV-SSOT]` exemption.
+- **Strict ISO Date Validation (`constants.py`)**: Enforced `^\d{4}-\d{2}-\d{2}$` in `parse_iso_date_safe()` so Python 3.11+ `date.fromisoformat()` no longer accepts compact `YYYYMMDD` or week dates into `trails.log`, `smell --today`, or `activate --today`.
+- **Sanitizer Coverage & Path Accuracy (`validator.py`)**: Extended `sop-md sanitize` to scan `.toml`, `.ini`, `.cfg`, `.env`, `.env.*`, `.gitignore`, `.npmrc`, `.pypirc`, and `.netrc`; replaced filename-based skips with exact self-file path matching (`core/constants.py`); evaluated `SKIP_WALK_DIRS` / `templates` against relative paths; surfaced explicit `skipped_non_utf8` warnings; added `.expanduser()` to `cmd_validate`.
+- **Run Initialization & Level-0 Support (`engine.py`, `integrations/claude-code/`)**: Emitted valid `artifacts: {}` / `units: {}` and deduplicated repeated unit keys in `cmd_init_run`; enabled `backprop` and Claude Code `PreToolUse` hook on Level-0 standalone `SOP.md` projects (`+ SOP_WORKSPACE` fallback); fixed Windows `python3`/`python` fallback in `action.yml`.
+- **Examples, Templates & Legacy Naming Cleanup**: Aligned `examples/release-governance/SOP.md` and `examples/information-syndication/SOP.md` contracts to pass `validate-graph`; added `templates/trails.log`; replaced all remaining `sop_cli.py` references in `skills/sop-runner/SKILL.md`, `sop_md/cli.py`, `sop_md/core/trails.py`, and examples with `sop-md`.
+
+### Changed
+- **Packaging, PyPI Presentation & Distribution Consistency**: Added `MANIFEST.in` so PyPI `sdist` archives pass the entire test suite; migrated `pyproject.toml` to PEP 639 (`license = "MIT"`, `license-files = ["LICENSE"]`, `setuptools>=77.0.0`, `requires-python = ">=3.9"`); converted `README.md` relative links to absolute GitHub URLs and replaced raw LaTeX with PyPI-safe Unicode; added release-tag/version consistency & isolated sdist/wheel smoke checks to `publish-pypi.yml` and `tests/test_architecture.py`.
+
 ## [0.3.8] - 2026-12-08
 
 ### Changed

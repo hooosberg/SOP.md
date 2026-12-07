@@ -134,20 +134,22 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Opt
     if ws_resolved.is_file() and (ws_resolved.name == "SOP.md" or ws_resolved.name.endswith(".sop.md")):
         l0_dir = ws_resolved.parent
         l0_trails = (l0_dir / "trails.log").resolve()
+        l0_runs = (l0_dir / "runs").resolve()
         return {
             "ws_dir": l0_dir,
             "env": {},
             "mounts": {},
             "registry": {},
             "masters": [ws_resolved],
-            "runs_dir": (l0_dir / "runs").resolve(),
+            "runs_dir": l0_runs,
+            "runs_dirs": [l0_runs],
             "trails_file": l0_trails,
             "write_trails_file": l0_trails,
             "trails_files": [l0_trails],
             "extends_cycles": [],
             "load_errors": [],
         }
-    seen = set(_seen) if _seen is not None else set()
+    seen = _seen if _seen is not None else set()
     stack = set(_stack) if _stack is not None else set()
     empty_ctx: Dict[str, object] = {
         "ws_dir": ws_resolved.parent,
@@ -156,6 +158,7 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Opt
         "registry": {},
         "masters": [],
         "runs_dir": ws_resolved.parent / "runs",
+        "runs_dirs": [],
         "trails_file": ws_resolved.parent / "trails.log",
         "write_trails_file": ws_resolved.parent / "trails.log",
         "trails_files": [],
@@ -183,6 +186,7 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Opt
     mounts: Dict[str, Path] = {}
     registry: Dict[str, Path] = {}
     masters: List[Path] = []
+    runs_dirs: List[Path] = []
     trails_files: List[Path] = []
     extends_cycles: List[str] = []
     load_errors: List[str] = []
@@ -212,6 +216,9 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Opt
             for tf in pctx["trails_files"]:  # type: ignore[union-attr]
                 if tf not in trails_files:
                     trails_files.append(tf)
+            for rd in pctx.get("runs_dirs", []):  # type: ignore[union-attr]
+                if rd not in runs_dirs:
+                    runs_dirs.append(rd)
         else:
             load_errors.append(f"Workspace `{ws_resolved.name}` extends missing target: {cand_parent}")
 
@@ -232,6 +239,8 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Opt
             masters.append(mp)
 
     runs_dir = (ws_dir / str(ws.get("runs_dir", "runs"))).resolve()
+    if runs_dir not in runs_dirs:
+        runs_dirs.append(runs_dir)
     declared_local_trails = "trails_file" in ws
     local_trails = (ws_dir / str(ws.get("trails_file", "trails.log"))).resolve()
     inherited_existing_trails = [tf for tf in trails_files if tf.is_file()]
@@ -251,6 +260,7 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Opt
         "registry": registry,
         "masters": masters,
         "runs_dir": runs_dir,
+        "runs_dirs": runs_dirs,
         "trails_file": local_trails,
         "write_trails_file": write_trails_file,
         "trails_files": trails_files,

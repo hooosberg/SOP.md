@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import os
 import re
 import subprocess
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import List
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -91,11 +93,14 @@ class TestMicrokernelArchitectureBoundaries(unittest.TestCase):
         self.assertEqual(p_mod.stdout.strip(), f"sop-md {sop_md.__version__}")
 
     def test_markdown_relative_links_have_zero_broken_targets(self) -> None:
-        md_files = [REPO_ROOT / "README.md", REPO_ROOT / "SPEC.md", REPO_ROOT / "llms.txt"] + sorted(
-            (REPO_ROOT / "docs").glob("*.md")
+        md_files = (
+            [REPO_ROOT / "README.md", REPO_ROOT / "SPEC.md", REPO_ROOT / "llms.txt"]
+            + sorted((REPO_ROOT / "docs").glob("*.md"))
+            + sorted((REPO_ROOT / "skills").rglob("*.md"))
+            + sorted((REPO_ROOT / "integrations").rglob("*.md"))
         )
         link_re = re.compile(r"\]\((\.\.?/[^)#\s]+)")
-        broken: list[str] = []
+        broken: List[str] = []
         for md in md_files:
             text = md.read_text(encoding="utf-8")
             for match in link_re.finditer(text):
@@ -104,6 +109,67 @@ class TestMicrokernelArchitectureBoundaries(unittest.TestCase):
                 if not resolved.exists():
                     broken.append(f"{md.relative_to(REPO_ROOT)} -> {rel_target}")
         self.assertEqual(broken, [], f"Broken relative Markdown links detected: {broken}")
+
+        # PyPI renders README.md verbatim: disallow relative ./ links and raw $...$ LaTeX math
+        readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIsNone(
+            re.search(r"\]\(\./", readme_text),
+            "README.md must use absolute GitHub URLs instead of `./` relative links so PyPI links never 404",
+        )
+        self.assertIsNone(
+            re.search(r"\$[^$\n]+\\cdot[^$\n]+\$", readme_text),
+            "README.md must avoid raw LaTeX math expressions that render literally on PyPI",
+        )
+
+    def test_cross_file_version_and_manifest_consistency(self) -> None:
+        ver = sop_md.__version__
+        pyproj = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        m_py = re.search(r'^version\s*=\s*"([^"]+)"', pyproj, re.MULTILINE)
+        self.assertIsNotNone(m_py)
+        self.assertEqual(m_py.group(1), ver)  # type: ignore[union-attr]
+
+        srv = json.loads((REPO_ROOT / "server.json").read_text(encoding="utf-8"))
+        self.assertEqual(srv["version"], ver)
+        self.assertEqual(srv["packages"][0]["version"], ver)
+
+        cff = (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        self.assertRegex(
+            cff,
+            re.compile(rf"^version:\s*{re.escape(ver)}\s*$", re.MULTILINE),
+            "CITATION.cff version drift",
+        )
+
+        llms = (REPO_ROOT / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn(f"(v{ver})", llms)
+        self.assertIn(f"hooosberg/SOP.md@v{ver}", llms)
+
+        spec = (REPO_ROOT / "SPEC.md").read_text(encoding="utf-8")
+        self.assertIn(f"**Version**: `{ver}`", spec)
+
+        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"hooosberg/SOP.md@v{ver}", readme)
+
+        zh = (REPO_ROOT / "docs" / "README.zh-CN.md").read_text(encoding="utf-8")
+        self.assertIn(f"hooosberg/SOP.md@v{ver}", zh)
+
+        self.assertTrue((REPO_ROOT / "templates" / "trails.log").is_file())
+        self.assertTrue((REPO_ROOT / "MANIFEST.in").is_file())
+
+    def test_no_legacy_sop_cli_command_references(self) -> None:
+        check_files = (
+            [REPO_ROOT / "README.md", REPO_ROOT / "SPEC.md", REPO_ROOT / "llms.txt"]
+            + sorted((REPO_ROOT / "sop_md").rglob("*.py"))
+            + sorted((REPO_ROOT / "skills").rglob("*.md"))
+            + sorted((REPO_ROOT / "integrations").rglob("*"))
+        )
+        hits: List[str] = []
+        for fp in check_files:
+            if not fp.is_file():
+                continue
+            txt = fp.read_text(encoding="utf-8", errors="ignore")
+            if "sop_cli.py" in txt:
+                hits.append(str(fp.relative_to(REPO_ROOT)))
+        self.assertEqual(hits, [], f"Legacy `sop_cli.py` references still present in: {hits}")
 
 
 if __name__ == "__main__":

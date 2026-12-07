@@ -8,6 +8,7 @@ inputs:
   - rollback_sql_verified
 outputs:
   - preflight_dossier_md
+  - production_release_record
 gate: human_signoff
 status: active
 last_verified: "2026-12-05"
@@ -18,7 +19,7 @@ last_verified: "2026-12-05"
 ## 1. Data Contract
 
 - **Inputs**: `verified_artifact_digest` and `rollback_sql_verified: true`.
-- **Output (`preflight_dossier_md`)**: Structured comparison of canary vs. baseline error rate, p99 latency, and resource saturation for human release sign-off.
+- **Outputs**: Structured comparison dossier (`preflight_dossier_md`) for human sign-off, followed by the signed-off promotion/rollback receipt (`production_release_record`) after `human_signoff`.
 
 ## 2. Invariants & Constraints
 

@@ -1,8 +1,27 @@
 # `SOP.md` Iterative Engineering & Field-Testing Log
 
-This log records sanitized engineering findings, empirical usage observations, defect root causes, and verification / fuzz-testing results across tagged releases of `SOP.md` and `scripts/sop_cli.py`.
+This log records sanitized engineering findings, empirical usage observations, defect root causes, and verification / fuzz-testing results across tagged releases of `SOP.md` and the `sop_md` reference package.
 
 > **Sanitization Policy**: All entries are strictly domain-neutral and scrubbed of personal identifiers, local paths, private project names, and third-party account states (`sop-md sanitize` verified `CLEAN` in CI).
+
+---
+
+<a id="v039"></a>
+## `v0.3.9` (2026-12-08) — Deep Protocol Audit, Packaging Self-Consistency & Cross-Channel Release Guards
+
+### 1. Deep Audit Findings
+A full post-`v0.3.8` repository, sdist/wheel, runtime, and distribution audit identified six kernel/tooling defects and multi-channel alignment gaps:
+1. **Diamond `extends:` Overwrite**: `load_workspace()` copied `seen` per recursive branch, causing diamond graphs (`A -> [B, C] -> D`) to reload `D` and clobber `B`'s overrides; `activate` also guessed `mp.parent.parent / "runs"` instead of reading declared `runs_dirs`.
+2. **Numbered `Field Notes` Regex Miss**: `^##\s+Field Notes` in `parser.py`, `engine.py`, and `validator.py` missed numbered headings like `## 4. Field Notes (...)` in official examples.
+3. **Python 3.11+ Loose ISO Dates**: `date.fromisoformat()` accepted `YYYYMMDD` inputs into `trails.log` that failed downstream strict `YYYY-MM-DD` linting and decay evaluation.
+4. **Sanitizer & Schema Edge Cases**: `sanitize` missed `.env`/`.toml`/dotfile secrets and silently skipped non-UTF-8 files; `init-run` emitted empty `artifacts:` (`null`) violating `sop-run.schema.json`; two standalone examples failed `validate-graph`.
+5. **PyPI sdist & Rendering Gaps**: Without `MANIFEST.in`, unpacked `sdist` tarballs failed 8/32 tests; `pyproject.toml` triggered `setuptools` PEP 639 deprecation warnings (deadline 2027-02-18); 27 relative `./` links and raw LaTeX rendered broken on PyPI.
+6. **Residual Legacy Names & Multi-Channel Drift**: `skills/sop-runner/SKILL.md` and CLI help still referenced deleted `sop_cli.py`, and distribution manifests risked drifting out of sync without automated version-lock checks.
+
+### 2. Fixes & Automated Consistency Guards
+- Fixed all six kernel/sanitizer/example defects, added `templates/trails.log`, updated `action.yml` for cross-platform `python3`/`python` detection, and enabled Level-0 `SOP.md` support in `backprop` and the Claude Code `PreToolUse` hook.
+- Migrated `pyproject.toml` to PEP 639 (`setuptools>=77.0.0`, `requires-python = ">=3.9"`), added `MANIFEST.in` so unpacked `sdist` archives pass the full test suite, and converted `README.md` links to PyPI-safe absolute GitHub URLs.
+- Added automated cross-file version-lock & legacy-name guards in `tests/test_architecture.py`, expanded CI across Python `3.9`–`3.13` plus all four official examples, and added tag-version + isolated sdist/wheel smoke gates to `publish-pypi.yml`.
 
 ---
 

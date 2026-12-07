@@ -1,6 +1,6 @@
 # `SOP.md` Specification (v0.3)
 
-- **Version**: `0.3.4`
+- **Version**: `0.3.9`
 - **Status**: Draft / Living Standard
 - **Originated by**: Hooosberg ([@hooosberg](https://hooosberg.com))
 - **DOI**: `10.5281/zenodo.24857581` (CERN Zenodo Concept DOI — resolves to latest release)
@@ -99,11 +99,11 @@ All `SOP.md` and `*.sop.md` files MUST use UTF-8 encoding and begin with a YAML 
 
 ### 4.1 Master SOP (`kind: master`)
 Required fields: `sop_version` (`"0.3"`), `id` (kebab-case), `kind: master`, `title`, `gate`, `units`.
-Optional fields: `state_file` (defaults conceptually to `"runs/<run_id>/run.yaml"`, only needed when persisting multi-session runs), `triggers` (keyword list for intent-driven activation), `inputs`, `outputs`, `summary`, `last_verified`.
+Optional fields: `state_file` (defaults conceptually to `"runs/<run_id>/run.yaml"`, only needed when persisting multi-session runs), `triggers` (keyword list for intent-driven activation), `targets` (explicit routing target slug/prefix list for scoped `trails.log` filtering), `inputs`, `outputs`, `summary`, `last_verified`.
 
 ### 4.2 Sub-SOP (`kind: sub`)
 Required fields: `sop_version`, `id`, `kind: sub`, `title`, `gate`.
-Optional fields: `inputs` (list — required for data-step units, optional for cross-cutting policy/guardrail units), `outputs` (list), `status` (`active` | `experimental` | `deprecated`), `resources` (`isolation`, `mutex`), `summary`, `last_verified`.
+Optional fields: `inputs` (list — required for data-step units, optional for cross-cutting policy/guardrail units), `outputs` (list), `targets` (explicit routing target slug/prefix list), `status` (`active` | `experimental` | `deprecated`), `resources` (`isolation`, `mutex`), `summary`, `last_verified`.
 
 ---
 
@@ -170,6 +170,6 @@ Compliant tooling (such as [`sop_md/`](./sop_md/)) statically validates:
 ## 8. Machine-Readable Interfaces (`--json`, Hooks & MCP)
 
 To ensure deterministic host integration alongside `MCP` and `SKILL.md` without brittle prose scraping:
-1. **Structured CLI JSON Output (`--json`)**: Core inspection and validation commands (`validate`, `validate-graph`, `activate`, `smell`, `trail`, `impact`, `sanitize`) MUST support a `--json` flag emitting valid UTF-8 JSON to `stdout` while preserving standard non-zero exit codes on validation failures or errors.
-2. **Stdio MCP Bridge (`sop-md mcp`)**: Reference tooling MAY expose a zero-dependency JSON-RPC 2.0 stdio Model Context Protocol (MCP) server providing structured tools (`sop_activate`, `sop_smell`, `sop_trail`, `sop_validate_graph`) so any MCP-capable host can query workflow contracts and routing gates natively.
-3. **Deterministic Host Hooks**: Lifecycle hooks (such as Claude Code `PreToolUse` / `SessionStart` hooks in `integrations/claude-code/`) SHOULD invoke `sop-md smell --json` or `sop-md validate-graph --json` to block calls to hard-inhibited (`x`) targets or surface unfinished `human_signoff` runs before execution proceeds.
+1. **Structured CLI JSON Output (`--json`)**: Core inspection, write, and validation commands (`validate`, `validate-graph`, `activate`, `smell`, `trail`, `backprop`, `impact`, `sanitize`) MUST support a `--json` flag emitting valid UTF-8 JSON to `stdout` while preserving standard non-zero exit codes on validation failures or errors.
+2. **Stdio MCP Bridge (`sop-md mcp`)**: Reference tooling MAY expose a zero-dependency JSON-RPC 2.0 stdio Model Context Protocol (MCP) server providing structured tools (`sop_activate`, `sop_smell`, `sop_trail`, `sop_backprop`, `sop_validate_graph`) so any MCP-capable host can query workflow contracts, append trails, backpropagate Field Notes, and verify graphs natively.
+3. **Deterministic Host Hooks**: Lifecycle hooks (such as the Claude Code `PreToolUse` hook in `integrations/claude-code/`) SHOULD invoke `sop-md smell --json` or `sop-md validate-graph --json` to block calls to hard-inhibited (`x`) targets before execution proceeds.

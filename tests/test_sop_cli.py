@@ -989,6 +989,130 @@ class TestV036RobustnessConcurrencyAndMcpChaos(unittest.TestCase):
             self.assertEqual(data["routing_guardrails"]["inhibited_targets"], ["blocked-chan"])
             self.assertEqual(len(data["routing_guardrails"]["cooling_targets"]), 1)
 
+    def test_diamond_extends_preserves_branch_override(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "d.yaml").write_text('workspace_version: "0.3"\nname: "d"\nenv:\n  k: "from_D"\n', encoding="utf-8")
+            (root / "b.yaml").write_text(
+                'workspace_version: "0.3"\nname: "b"\nextends:\n  - d.yaml\nenv:\n  k: "from_B"\n',
+                encoding="utf-8",
+            )
+            (root / "c.yaml").write_text(
+                'workspace_version: "0.3"\nname: "c"\nextends:\n  - d.yaml\nenv:\n  other: "from_C"\n',
+                encoding="utf-8",
+            )
+            (root / "a.yaml").write_text(
+                'workspace_version: "0.3"\nname: "a"\nextends:\n  - b.yaml\n  - c.yaml\n',
+                encoding="utf-8",
+            )
+            ctx = sop_cli.load_workspace(root / "a.yaml")
+            self.assertEqual(ctx["env"]["k"], "from_B")
+            self.assertEqual(ctx["env"]["other"], "from_C")
+
+    def test_numbered_field_notes_heading_extract_insert_and_env_exempt(self) -> None:
+        body = (
+            "# Title\n\n"
+            "## 1. Rules\nClean prose.\n\n"
+            "## 4. Field Notes (Living Tacit Knowledge)\n\n"
+            "- [verified: 2026-12] **Existing**: `super_secret_env_constant_val`\n\n"
+            "## 5. Checklist\n- [ ] Done\n"
+        )
+        notes = sop_cli.extract_field_notes(body)
+        self.assertEqual(len(notes), 1)
+        self.assertFalse(sop_cli._has_non_url_hardcoded_env(body, "super_secret_env_constant_val"))
+        updated = sop_cli.insert_field_note(body, "- [verified: 2026-12] **Added**: Second note")
+        self.assertEqual(len(sop_cli.extract_field_notes(updated)), 2)
+        self.assertEqual(updated.count("## 4. Field Notes"), 1)
+        self.assertNotIn("\n## Field Notes\n", updated)
+
+    def test_strict_iso_date_rejects_compact_and_week_formats(self) -> None:
+        self.assertIsNotNone(sop_cli.parse_iso_date_safe("2026-12-08"))
+        self.assertIsNone(sop_cli.parse_iso_date_safe("20261208"))
+        self.assertIsNone(sop_cli.parse_iso_date_safe("2026-W49-6"))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "sop-workspace.yaml").write_text('workspace_version: "0.3"\nname: "dt"\n', encoding="utf-8")
+            rc_tr, out_tr = run_cli("trail", str(root), "+", "node-a", "ok", "--date", "20261208", "--json")
+            self.assertEqual(rc_tr, 1)
+            self.assertFalse(json.loads(out_tr)["ok"])
+            rc_sm, out_sm = run_cli("smell", str(root), "--today", "20261208", "--json")
+            self.assertEqual(rc_sm, 1)
+            self.assertFalse(json.loads(out_sm)["ok"])
+
+    def test_sanitize_catches_env_toml_and_warns_non_utf8(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Deliberately place workspace inside a parent named `templates` to prove relative-path checks work
+            root = Path(tmp) / "templates" / "repo"
+            root.mkdir(parents=True)
+            fake_tok = "ghp_" + "123456789012345678901234567890123456"
+            fake_home = "/Us" + "ers/alice/private"
+            (root / ".env").write_text(f"API_KEY={fake_tok}\n", encoding="utf-8")
+            (root / "config.toml").write_text(f'home = "{fake_home}"\n', encoding="utf-8")
+            (root / "weird.txt").write_bytes(b"prefix\xff\xfesuffix\n")
+            rc, out = run_cli("sanitize", str(root), "--json")
+            self.assertEqual(rc, 1)
+            data = json.loads(out)
+            self.assertFalse(data["ok"])
+            joined = "\n".join(data["findings"])
+            self.assertIn(".env:1", joined)
+            self.assertIn("config.toml:1", joined)
+            self.assertIn("weird.txt", data["skipped_non_utf8"])
+
+    def test_activate_does_not_probe_outside_declared_runs_dirs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            outer = Path(tmp)
+            (outer / "runs" / "leak").mkdir(parents=True)
+            (outer / "runs" / "leak" / "run.yaml").write_text(
+                "run_id: leak\nsop_id: inner-flow\nstatus: running\nstage: leaked\n",
+                encoding="utf-8",
+            )
+            inner = outer / "project"
+            inner.mkdir()
+            (inner / "SOP.md").write_text(
+                '---\nsop_version: "0.3"\nid: inner-flow\nkind: master\ntitle: "Inner Flow"\ngate: auto\n'
+                "triggers: [inner]\nunits: []\n---\nBody.\n",
+                encoding="utf-8",
+            )
+            rc_cat, out_cat = run_cli("activate", str(inner), "--query", "*", "--json")
+            self.assertEqual(rc_cat, 0)
+            self.assertEqual(json.loads(out_cat)["unfinished_runs"], [])
+            rc_m, out_m = run_cli("activate", str(inner), "--query", "inner", "--json")
+            self.assertEqual(rc_m, 0)
+            self.assertEqual(json.loads(out_m)["unfinished_runs"], [])
+
+    def test_backprop_supports_level0_local_sop_and_blocks_traversal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            outer = Path(tmp)
+            (outer / "outside.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: out\nkind: sub\ntitle: "Out"\ngate: auto\n---\nBody.\n',
+                encoding="utf-8",
+            )
+            ws = outer / "proj"
+            ws.mkdir()
+            (ws / "SOP.md").write_text(
+                '---\nsop_version: "0.3"\nid: l0-flow\nkind: master\ntitle: "L0"\ngate: auto\n---\n## 4. Field Notes\n',
+                encoding="utf-8",
+            )
+            rc_ok, out_ok = run_cli("backprop", str(ws), "SOP.md", "--title", "L0 Tip", "--note", "Works", "--json")
+            self.assertEqual(rc_ok, 0, out_ok)
+            self.assertEqual(json.loads(out_ok)["field_notes_count"], 1)
+            rc_bad, out_bad = run_cli(
+                "backprop", str(ws), "../outside.sop.md", "--title", "Escape", "--note", "Blocked", "--json"
+            )
+            self.assertEqual(rc_bad, 1)
+            self.assertFalse(json.loads(out_bad)["ok"])
+
+    def test_all_official_examples_pass_validate_graph(self) -> None:
+        targets = [
+            REPO_ROOT / "examples" / "multi-project-network" / "sop-workspace.yaml",
+            REPO_ROOT / "examples" / "financial-reconciliation" / "SOP.md",
+            REPO_ROOT / "examples" / "release-governance" / "SOP.md",
+            REPO_ROOT / "examples" / "information-syndication" / "SOP.md",
+        ]
+        for t in targets:
+            rc, out = run_cli("validate-graph", str(t))
+            self.assertEqual(rc, 0, f"{t} failed validate-graph:\n{out}")
+
 
 if __name__ == "__main__":
     unittest.main()
