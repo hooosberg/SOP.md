@@ -63,28 +63,53 @@ flowchart LR
 
 ---
 
-## 3. 快速上手与参考 CLI
+## 3. 快速上手与让 AI 一键安装配置
+
+### 直接复制发给你的 AI，让它替你装好（推荐）
+
+不用自己折腾配置文件。直接把下面这段话复制发给 **Antigravity、Claude Code、Cursor、Codex、Windsurf 或 Zed**，任何能读本仓库的 AI 都会自动按 3 步完成安装与校验：
+
+```text
+请帮我按 https://github.com/hooosberg/SOP.md 的说明，为当前工作区安装并配置好 SOP.md：
+1. 安装 `sop-runner` 技能（执行 `npx skills add hooosberg/SOP.md --skill sop-runner`，或把 `skills/sop-runner/SKILL.md` 复制到当前客户端的 skills 目录）。
+2. 在当前客户端的 MCP 配置中注册 `sop-md`（stdio 模式，命令 `uvx sop-md mcp`；若本机没有 `uvx`，先执行 `pip install sop-md` 再配置 `sop-md mcp`）。
+3. 参照 `templates/` 为我初始化单文件 `SOP.md`（单流程）或 `sop-workspace.yaml` + `trails.log`（多项目），最后跑 `uvx sop-md validate .`（或调用 MCP `sop_validate_graph`）确认校验通过。
+```
+
+**标准 MCP 配置清单（供 AI 自动写入或手动复制）**：
+- **Claude Code 一行命令**：`claude mcp add sop-md -- uvx sop-md mcp`
+- **Antigravity / Cursor / Windsurf / Claude Desktop / Codex 通用 JSON**：
+```json
+{
+  "mcpServers": {
+    "sop-md": {
+      "command": "uvx",
+      "args": ["sop-md", "mcp"]
+    }
+  }
+}
+```
+*(若未安装 `uvx`，可执行 `pip install sop-md`，并将上面 `"command"` 改为 `"sop-md"`、`"args"` 保持 `["mcp"]`。)*
+
+### 参考 CLI 与本地验证
 
 ```bash
-# 通过 uvx 直接运行（或 `pip install sop-md`），以及通过 skills.sh 安装客户端桥接技能：
-npx skills add hooosberg/SOP.md --skill sop-runner
-
-# 工作区命令支持传文件、传目录或直接省略路径（默认从当前目录 `.` 自动向上寻根定位 sop-workspace.yaml）：
+# 工作区命令支持传文件、传目录或直接省略路径（自动向上寻找 sop-workspace.yaml 或单文件 SOP.md）：
 uvx sop-md validate [--json]                # 校验 *.sop.md 元数据与子节点引用完整性
 uvx sop-md validate-graph [--json]          # 静态校验 DAG 环路、@mounts、extends:、run.yaml 与输入输出连线
 uvx sop-md activate --query "release" [--json]  # 按意图匹配主流程，输出关联 @mounts、Field Notes 与路由门禁
 uvx sop-md smell [--json]                   # 查看时间衰减后的端点路由状态（支持 --target / --limit 过滤）
 uvx sop-md trail + mirror-eu "Verified ok"  # 并发安全追加单行 5 符号结果（+ / - / x / ~ / !）
+uvx sop-md backprop . sop://unit --title "经验" --note "踩坑记录"  # 并发安全写入 Field Notes
 uvx sop-md sanitize [--json]                # 提交前轻量泄漏防呆检查（本机个人目录、常见密钥前缀与私人邮箱）
-uvx sop-md mcp                              # 启动零依赖 stdio MCP Server（暴露 sop_activate/smell/trail/validate_graph）
+uvx sop-md mcp                              # 启动零依赖 stdio MCP Server（暴露 sop_activate/smell/trail/backprop/validate_graph）
 
 # 本地运行零依赖一致性、MCP 与猴子模糊测试套件（Monkey / Fuzz Test Suite）：
 python3 -m unittest discover -s tests -v
 ```
 
-**确定性宿主 Hooks、MCP 与 GitHub Actions CI 硬门禁**：
+**确定性宿主 Hooks 与 GitHub Actions CI 硬门禁**：
 - **Claude Code Hooks**：开箱即用的 `PreToolUse` / `SessionStart` 确定性拦截模板见 [`integrations/claude-code/`](./integrations/claude-code/)（消费 `sop-md smell --json` 自动拦截 `x` 硬抑制目标）。
-- **MCP 客户端**（Claude Code、Cursor、Codex、Antigravity）：将 `uvx sop-md mcp` 注册为 stdio MCP Server 即可结构化调用。
 - **GitHub Actions**：
 ```yaml
 - uses: hooosberg/SOP.md@v0.3.6

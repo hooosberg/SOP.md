@@ -63,20 +63,46 @@ flowchart LR
 
 ---
 
-## 3. Quick Start & Reference CLI
+## 3. Quick Start & AI-Assisted Setup
+
+### Let Your AI Agent Install & Configure Everything (Recommended)
+
+Copy and paste this single prompt into **Claude Code, Cursor, Codex, Antigravity, Windsurf, or Zed**—any AI agent reading this repository will follow the 3-step setup below automatically:
+
+```text
+Install and configure SOP.md (https://github.com/hooosberg/SOP.md) for my workspace:
+1. Install the `sop-runner` skill (`npx skills add hooosberg/SOP.md --skill sop-runner`, or copy `skills/sop-runner/SKILL.md` into my client's skills directory).
+2. Register `sop-md` as a stdio MCP server (`uvx sop-md mcp`, or `pip install sop-md` + `sop-md mcp` if `uvx` is unavailable) in my client's MCP configuration.
+3. Initialize either a standalone `SOP.md` (single workflow) or `sop-workspace.yaml` + `trails.log` (multi-project hub) from `templates/`, then verify with `uvx sop-md validate .` (or MCP `sop_validate_graph`).
+```
+
+**Exact MCP Config (for AI Agents & Manual Setup)**:
+- **Claude Code CLI**: `claude mcp add sop-md -- uvx sop-md mcp`
+- **Cursor / Antigravity / Windsurf / Claude Desktop / Codex (`mcpServers` JSON)**:
+```json
+{
+  "mcpServers": {
+    "sop-md": {
+      "command": "uvx",
+      "args": ["sop-md", "mcp"]
+    }
+  }
+}
+```
+*(No `uvx`? Run `pip install sop-md` and change `"command"` to `"sop-md"` with `"args": ["mcp"]`.)*
+
+### Reference CLI & Verification
 
 ```bash
-# Run directly via uvx (or `pip install sop-md`), or copy skills/sop-runner/SKILL.md via skills.sh:
-npx skills add hooosberg/SOP.md --skill sop-runner
-
-# Workspace commands accept a file, a directory, or default to `.` (auto-discovering sop-workspace.yaml upward):
+# Workspace commands accept a file, a directory, or default to `.` (auto-discovering sop-workspace.yaml or standalone SOP.md upward):
 uvx sop-md validate [--json]                # Validate *.sop.md frontmatter & unit links
 uvx sop-md validate-graph [--json]          # Check DAG cycles, @mounts, extends:, run.yaml & dataflow contracts
 uvx sop-md activate --query "release" [--json]  # Match Master SOP, surface @mounts, Field Notes & routing gates
 uvx sop-md smell [--json]                   # Inspect read-time decayed routing states (--target / --limit)
 uvx sop-md trail + mirror-eu "Verified ok"  # Safely append a 1-line outcome (+ / - / x / ~ / !)
+uvx sop-md backprop . sop://unit --title "Tip" --note "Lesson"  # Atomically record a Field Note
 uvx sop-md sanitize [--json]                # Lightweight pre-commit scan for home paths, token prefixes & emails
-uvx sop-md mcp                              # Run zero-dependency stdio MCP server (sop_activate/smell/trail/validate_graph)
+uvx sop-md mcp                              # Run zero-dependency stdio MCP server (sop_activate/smell/trail/backprop/validate_graph)
 
 # Run the zero-dependency conformance, MCP & monkey-fuzz test suite locally:
 python3 -m unittest discover -s tests -v
@@ -84,7 +110,6 @@ python3 -m unittest discover -s tests -v
 
 **Deterministic Host Hooks & GitHub Action CI Gate**:
 - **Claude Code Hooks**: Ready-to-use deterministic `PreToolUse` / `SessionStart` hook template in [`integrations/claude-code/`](./integrations/claude-code/) (consumes `sop-md smell --json` to block hard-inhibited `x` targets).
-- **MCP Clients** (Claude Code, Cursor, Codex, Antigravity): Register `uvx sop-md mcp` as a stdio MCP server.
 - **GitHub Actions**:
 ```yaml
 - uses: hooosberg/SOP.md@v0.3.6
