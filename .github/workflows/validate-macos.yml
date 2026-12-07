@@ -1,0 +1,46 @@
+name: Validate SOP.md Specification (macOS)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate JSON Schema syntax
+        run: |
+          python -m json.tool schema/sop-frontmatter.schema.json > /dev/null
+          python -m json.tool schema/sop-workspace.schema.json > /dev/null
+          python -m json.tool schema/sop-run.schema.json > /dev/null
+        shell: bash
+
+      - name: Run zero-dependency conformance, chronology, MCP & monkey fuzz test suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Validate all SOP contracts and unit links
+        run: python scripts/sop_cli.py validate .
+
+      - name: Validate workspace graph (cycles, bind contracts, mounts, env-SSOT)
+        run: python scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
+
+      - name: Verify routing log evaluation, activation & JSON output
+        run: |
+          python scripts/sop_cli.py smell examples/multi-project-network/sop-workspace.yaml --today 2026-12-05 --json > /dev/null
+          python scripts/sop_cli.py activate examples/multi-project-network/sop-workspace.yaml --query "software release" --today 2026-12-05 --json > /dev/null
+        shell: bash
+
+      - name: Run privacy and leak sanitization scan
+        run: python scripts/sop_cli.py sanitize .
