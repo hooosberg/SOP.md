@@ -5,8 +5,11 @@
 > Technical Whitepaper: https://hooosberg.com/sop/
 > PyPI Package: https://pypi.org/project/sop-md/
 > GitHub Marketplace Action: https://github.com/marketplace/actions/sop-md-validator-sanitizer
+> Agent Skills Registry: https://skills.sh/hooosberg/sop.md/sop-runner
 > Archival DOI (CERN Zenodo Concept DOI): https://doi.org/10.5281/zenodo.24857581
 > Source Archive (Software Heritage / UNESCO-INRIA): https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md
+> Curated Indexing: Indexed in TeleAI-UAGI / Bloo-Mind AI Awesome-Agent-Memory (https://github.com/TeleAI-UAGI/Awesome-Agent-Memory) · Featured in Qiita Advent Calendar 2026 (https://qiita.com/advent-calendar/2026/ai-collabo-engineering)
+> Dual License: CC BY 4.0 (Specification, Schemas, Templates & Examples) · Apache-2.0 (Reference CLI, Agent Skills & GitHub Action)
 
 ## What SOP.md Is & Who It Is For
 - **Problem**: `MCP` standardizes tool connectivity; `SKILL.md` (AAIF open standard) standardizes stateless atomic capabilities; `AGENTS.md` / `CLAUDE.md` capture single-repository rules; in-session orchestrators (e.g., Antigravity `run_workflow`) handle ephemeral concurrency; CI frameworks (e.g., GitHub `gh-aw`) handle repo-bound Actions; step-gated prompts (e.g., AWS `agent-sop`) guide single procedures. None of them combine **cross-project procedural memory graphs**, statically verifiable `inputs -> gate -> outputs` DAG contracts, cross-session `run.yaml` resume with `human_signoff` locks, and read-time half-life stigmergic routing (`trails.log`) with negative memory (`x`) and bounded self-compaction. `SOP.md` runs *via* `SKILL.md` (`sop-runner`) rather than replacing it.

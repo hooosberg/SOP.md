@@ -7,9 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [0.3.2] - 2026-12-07
 
 ### Changed
-- **Always-Latest Scholarly DOI (`Concept DOI`)**: Updated all repository badges, `CITATION.cff`, `SPEC.md`, `llms.txt`, and BibTeX snippets from the version-pinned `v0.2.1` DOI (`10.5281/zenodo.24857582`) to the CERN Zenodo Concept DOI (`10.5281/zenodo.24857581`), which always resolves to the latest release.
-- **Permanent Source Archival (Software Heritage / UNESCO-INRIA)**: Registered `hooosberg/SOP.md` in Software Heritage (`swh:1:snp:fa6dd72c7f76f28a590123000c82649b8edb3e92`), added the SWH badge across `README.md` and `README.zh-CN.md`, and recorded the SWHID in `CITATION.cff`.
-- **Distribution & Ecosystem Readiness**: Added PyPI Trusted Publishing OIDC workflow (`.github/workflows/publish-pypi.yml`) for zero-dependency `sop-md` package distribution and prepared `action.yml` for GitHub Marketplace publication.
+- **Always-Latest Scholarly DOI (`Concept DOI`)**: Updated all repository badges, `CITATION.cff`, `SPEC.md`, `llms.txt`, and BibTeX snippets from the version-pinned `v0.2.1` DOI (`10.5281/zenodo.24857582`) to the CERN Zenodo Concept DOI (`10.5281/zenodo.24857581`), which always resolves to the latest release (`v0.3.2` archived at `10.5281/zenodo.24921413`).
+- **Permanent Source Archival (Software Heritage / UNESCO-INRIA)**: Registered `hooosberg/SOP.md` in Software Heritage (`v0.3.2` snapshot `swh:1:snp:c36b0d6d6e777f5fba71aa15f3fa6249809844ec`), added the SWH badge across `README.md` and `README.zh-CN.md`, and recorded the SWHID in `CITATION.cff`.
+- **Official Ecosystem Distribution (PyPI & GitHub Marketplace)**: Published the zero-dependency `sop-md` CLI package to PyPI (`https://pypi.org/project/sop-md/`, installable via `uvx sop-md` / `pip install sop-md`) via OIDC Trusted Publishing (`.github/workflows/publish-pypi.yml`), and published `SOP.md Validator & Sanitizer` (`action.yml`) to the GitHub Marketplace (`AI Assisted` & `Code quality`).
 
 ## [0.3.1] - 2026-12-05
 

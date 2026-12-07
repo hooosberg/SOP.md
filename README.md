@@ -6,6 +6,12 @@
 
 [**Technical Whitepaper**](https://hooosberg.com/sop/) · [**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**Specification (RFC 2119)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**Governance Charter**](./SAFETY_AND_COMPLIANCE.md) · [**Agent Index (`llms.txt`)**](./llms.txt) · [**Changelog**](./CHANGELOG.md)
 
+| Archival, Distribution & Indexing | Verified Anchors |
+| :--- | :--- |
+| **Permanent Archival** | [**CERN Zenodo Concept DOI**](https://doi.org/10.5281/zenodo.24857581) (`10.5281/zenodo.24857581`, always resolves to latest release · OpenAIRE indexed) · [**Software Heritage (UNESCO / INRIA)**](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) (ISO/IEC 18670 SWHID) |
+| **Official Distribution** | [**PyPI `sop-md`**](https://pypi.org/project/sop-md/) (OIDC Trusted Publishing · zero dependencies) · [**GitHub Marketplace Action**](https://github.com/marketplace/actions/sop-md-validator-sanitizer) (*AI Assisted* & *Code quality*) · [**Agent Skills Registry (`skills.sh`)**](https://skills.sh/hooosberg/sop.md/sop-runner) |
+| **Curated Indexing & Features** | Indexed in [**TeleAI-UAGI / Bloo-Mind AI `Awesome-Agent-Memory`**](https://github.com/TeleAI-UAGI/Awesome-Agent-Memory) *(Emerging projects — Institute of AI, China Telecom)* · Featured in [**Qiita Advent Calendar 2026**](https://qiita.com/advent-calendar/2026/ai-collabo-engineering) *(AI Collaborative Engineering Series 3, Day 7)* |
+
 ---
 
 ## Abstract
@@ -206,7 +212,9 @@ units:
 ---
 ```
 
-### Zero-Dependency Reference CLI (`scripts/sop_cli.py`, Python 3 Stdlib Only)
+### Zero-Dependency Reference CLI (`sop-md` on PyPI / `scripts/sop_cli.py`, Python 3 Stdlib Only)
+
+> Every command below works identically via `uvx sop-md <command>` (or `pip install sop-md` $\to$ `sop-md <command>`) or directly via `python3 scripts/sop_cli.py <command>`.
 
 ```bash
 # 1. Validate frontmatter schemas, unit links & RFC 2119 structural invariants
@@ -334,10 +342,12 @@ Long-running operational logs inevitably grow if left unchecked. Instead of addi
 | **Reference Execution Pairing — Browser MCP (`AgentLimb`)** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
 | **PyPI Zero-Dependency CLI (`sop-md`)** | https://pypi.org/project/sop-md/ |
 | **GitHub Marketplace Action** | https://github.com/marketplace/actions/sop-md-validator-sanitizer |
+| **Agent Skills Registry (`skills.sh`)** | https://skills.sh/hooosberg/sop.md/sop-runner |
+| **Curated Index (`Awesome-Agent-Memory`)** | https://github.com/TeleAI-UAGI/Awesome-Agent-Memory |
 | **Archival DOI (CERN Zenodo Concept DOI)** | https://doi.org/10.5281/zenodo.24857581 |
 | **Permanent Source Archive (Software Heritage / UNESCO-INRIA)** | https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md |
 
 ## License
 
 - **Specification, Schemas, Templates & Examples**: [CC BY 4.0](./LICENSE-SPEC) (Originated by Yuanbo Hu / [@Hooosberg](https://hooosberg.com)).
-- **Reference CLI & Agent Skills (`scripts/`, `skills/`)**: [Apache License 2.0](./LICENSE-CODE).
+- **Reference CLI, Agent Skills & GitHub Action (`scripts/`, `skills/`, `action.yml`, PyPI `sop-md`)**: [Apache License 2.0](./LICENSE-CODE).

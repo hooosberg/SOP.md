@@ -34,4 +34,4 @@ python3 scripts/sop_cli.py sanitize .
 
 By submitting a pull request to this repository, you agree that your contributions are licensed under the repository's dual-license structure:
 - Specification, schema, templates, documentation, and examples: **[CC BY 4.0](./LICENSE-SPEC)**
-- Scripts and integration tooling (`scripts/`, `skills/`): **[Apache License 2.0](./LICENSE-CODE)**
+- Scripts, agent skills, and CI integration tooling (`scripts/`, `skills/`, `action.yml`): **[Apache License 2.0](./LICENSE-CODE)**

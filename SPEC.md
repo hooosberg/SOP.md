@@ -5,7 +5,7 @@
 - **Originated by**: Yuanbo Hu ([@Hooosberg](https://hooosberg.com))
 - **DOI**: `10.5281/zenodo.24857581` (CERN Zenodo Concept DOI — resolves to latest release)
 - **Source Archive**: [Software Heritage](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) (UNESCO/INRIA)
-- **License**: CC BY 4.0
+- **License**: [CC BY 4.0](./LICENSE-SPEC) (Specification, Schemas, Templates & Examples); Reference CLI, Agent Skills & GitHub Action under [Apache-2.0](./LICENSE-CODE)
 
 ---
 

@@ -6,6 +6,12 @@
 
 [**技术白皮书官网**](https://hooosberg.com/sop/) · [**English**](./README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](./SPEC.md) · [**Frontmatter Schema**](./schema/sop-frontmatter.schema.json) · [**Workspace Schema**](./schema/sop-workspace.schema.json) · [**治理与安全宪章**](./SAFETY_AND_COMPLIANCE.md) · [**Agent 索引 (`llms.txt`)**](./llms.txt) · [**变更日志**](./CHANGELOG.md)
 
+| 权威归档、官方分发与收录 | 已核验公开锚点 |
+| :--- | :--- |
+| **永久学术与源码归档** | [**CERN Zenodo Concept DOI**](https://doi.org/10.5281/zenodo.24857581)（`10.5281/zenodo.24857581`，始终解析至最新版本 · 纳入 OpenAIRE 学术索引） · [**Software Heritage（UNESCO / INRIA）**](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md)（ISO/IEC 18670 永久源码指纹 SWHID） |
+| **官方包与生态分发** | [**PyPI `sop-md`**](https://pypi.org/project/sop-md/)（OIDC 可信发布 · 零外部依赖） · [**GitHub Marketplace 官方 Action**](https://github.com/marketplace/actions/sop-md-validator-sanitizer)（*AI Assisted* 与 *Code quality* 类目） · [**Agent Skills 注册表（`skills.sh`）**](https://skills.sh/hooosberg/sop.md/sop-runner) |
+| **权威索引收录与精选** | 收录于 [**TeleAI-UAGI / Bloo-Mind AI `Awesome-Agent-Memory`**](https://github.com/TeleAI-UAGI/Awesome-Agent-Memory)（中国电信人工智能研究院 UAGI 团队维护，*Emerging projects*） · 入选 [**Qiita Advent Calendar 2026**](https://qiita.com/advent-calendar/2026/ai-collabo-engineering)（*AI 协作工程 Series 3* 第 7 日） |
+
 ---
 
 ## 摘要（Abstract）
@@ -165,6 +171,51 @@ $$W(u, t) = \sum_{i \in E(u)} s_i \cdot 2^{-\frac{t - t_i}{H_i}}$$
 
 ## 5. 最小规范示例与零依赖 CLI 参考
 
+```yaml
+# sop-workspace.yaml
+workspace_version: "0.3"
+name: "cross-domain-memory-network-demo"
+# 可选：按需惰性继承上级中枢：
+# extends: ["../shared-hub/sop-workspace.yaml"]
+env:
+  hash_algorithm: "sha256"
+mounts:
+  finance: "../financial-reconciliation"
+  release: "../release-governance"
+registry:
+  shared/integrity-audit: "shared/integrity-audit.sop.md"
+  shared/change-digest: "shared/change-digest.sop.md"
+masters:
+  - "masters/software-release.sop.md"
+  - "masters/financial-close.sop.md"
+trails_file: "trails.log"
+```
+
+```markdown
+---
+sop_version: "0.3"
+id: network-financial-close
+kind: master
+title: Monthly Financial Close Flow
+triggers: [finance, close, ledger, reconciliation]
+gate: checkpoint
+state_file: ../runs/{run_id}/run.yaml
+inputs: [ledger_files, ledger_summary]
+outputs: [integrity_receipt, run_digest_md]
+units:
+  - use: sop://shared/integrity-audit
+    bind:
+      source_manifest: ledger_files
+  - use: sop://shared/change-digest
+    bind:
+      upstream_summary: ledger_summary
+---
+```
+
+### 零依赖参考 CLI（PyPI `sop-md` / `scripts/sop_cli.py`，仅用 Python 3 标准库）
+
+> 以下所有命令均可通过 `uvx sop-md <command>`（或 `pip install sop-md` 后执行 `sop-md <command>`）与 `python3 scripts/sop_cli.py <command>` 等价调用。
+
 ```bash
 # 1. 校验全部 SOP 契约、引用链接与 RFC 2119 结构约束
 python3 scripts/sop_cli.py validate examples/
@@ -289,10 +340,12 @@ python3 scripts/sop_cli.py sanitize .
 | **参考执行端之一 — 浏览器 MCP（`AgentLimb`）** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
 | **PyPI 零依赖 CLI（`sop-md`）** | https://pypi.org/project/sop-md/ |
 | **GitHub Marketplace 官方 Action** | https://github.com/marketplace/actions/sop-md-validator-sanitizer |
+| **Agent Skills 注册表（`skills.sh`）** | https://skills.sh/hooosberg/sop.md/sop-runner |
+| **权威索引收录（`Awesome-Agent-Memory`）** | https://github.com/TeleAI-UAGI/Awesome-Agent-Memory |
 | **学术永久归档（CERN Zenodo Concept DOI）** | https://doi.org/10.5281/zenodo.24857581 |
 | **永久源码归档（Software Heritage / UNESCO-INRIA）** | https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md |
 
 ## 开源协议
 
 - **标准规范、Schema、模板与范例**：[CC BY 4.0](./LICENSE-SPEC)（发起人：Yuanbo Hu / [@Hooosberg](https://hooosberg.com)）
-- **校验脚本与智能体技能（`scripts/`、`skills/`）**：[Apache License 2.0](./LICENSE-CODE)
+- **参考校验 CLI、智能体技能与 GitHub Action（`scripts/`、`skills/`、`action.yml` 及 PyPI `sop-md`）**：[Apache License 2.0](./LICENSE-CODE)

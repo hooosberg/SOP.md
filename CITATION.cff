@@ -10,15 +10,17 @@ authors:
 version: 0.3.2
 doi: 10.5281/zenodo.24857581
 date-released: "2026-12-07"
-license: CC-BY-4.0
+license:
+  - CC-BY-4.0
+  - Apache-2.0
 url: "https://github.com/hooosberg/SOP.md"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.24857581"
     description: "CERN Zenodo Concept DOI (always resolves to the latest release)"
   - type: swh
-    value: "swh:1:snp:fa6dd72c7f76f28a590123000c82649b8edb3e92"
-    description: "Software Heritage (UNESCO/INRIA) permanent archival snapshot"
+    value: "swh:1:snp:c36b0d6d6e777f5fba71aa15f3fa6249809844ec"
+    description: "Software Heritage (UNESCO/INRIA) permanent archival snapshot (v0.3.2)"
 keywords:
   - AI agents
   - Standard Operating Procedures
