@@ -1,6 +1,6 @@
 # SOP.md (`v0.3.2`)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
 
 **An Open, Plain-Text Specification for Stateful Information Flows, Procedural Memory Graphs, and Stigmergic Routing Across AI Agents**
 
@@ -76,8 +76,8 @@ Install directly into any supported agent (**OpenCode**, **Claude Code**, **Code
 # Option A — Universal Agent Skills CLI (auto-detects or targets -a opencode / codex / claude-code / gemini-cli / cursor / zed / codebuddy)
 npx skills add hooosberg/SOP.md --skill sop-runner
 
-# Option B — Run the zero-dependency CLI directly via uvx (no repo clone required)
-uvx --from git+https://github.com/hooosberg/SOP.md sop-md validate-graph sop-workspace.yaml
+# Option B — Run the zero-dependency CLI directly from PyPI via uvx (or `pip install sop-md`)
+uvx sop-md validate-graph sop-workspace.yaml
 ```
 
 1. **Manual zero-dependency option (do not clone the whole repo into your skills folder)**: copy [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) to `<your-agent-skills-dir>/sop-runner/SKILL.md` (e.g., `.agents/skills/sop-runner/SKILL.md`, `.opencode/skills/sop-runner/SKILL.md`, `~/.codex/skills/sop-runner/SKILL.md`, `~/.gemini/skills/sop-runner/SKILL.md`, or `~/.claude/skills/sop-runner/SKILL.md`). For **OpenCode** (`v1` & `v2`), place the skill in `.opencode/skills/sop-runner/SKILL.md` (project) or `~/.config/opencode/skills/sop-runner/SKILL.md` (global) and add the trigger rule below to `AGENTS.md` or `~/.config/opencode/AGENTS.md`.
@@ -332,6 +332,8 @@ Long-running operational logs inevitably grow if left unchecked. Instead of addi
 | **Technical Whitepaper & Spec Page** | https://hooosberg.com/sop/ |
 | **Studio Product Page & Directory** | https://hooosberg.com/en/apps/sop-md/ · https://hooosberg.com/en/apps/ |
 | **Reference Execution Pairing — Browser MCP (`AgentLimb`)** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
+| **PyPI Zero-Dependency CLI (`sop-md`)** | https://pypi.org/project/sop-md/ |
+| **GitHub Marketplace Action** | https://github.com/marketplace/actions/sop-md-validator-sanitizer |
 | **Archival DOI (CERN Zenodo Concept DOI)** | https://doi.org/10.5281/zenodo.24857581 |
 | **Permanent Source Archive (Software Heritage / UNESCO-INRIA)** | https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md |
 

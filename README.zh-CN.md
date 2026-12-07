@@ -1,6 +1,6 @@
 # SOP.md (`v0.3.2`)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
 
 **面向 AI 智能体的有状态信息流、程序性记忆图谱与痕量路由纯文本开放规范**
 
@@ -76,8 +76,8 @@
 # 方式 A — 通用 Agent Skills CLI（自动识别或通过 -a opencode / codex / claude-code / gemini-cli / cursor / zed / codebuddy 指定）
 npx skills add hooosberg/SOP.md --skill sop-runner
 
-# 方式 B — 通过 uvx 一行直跑零依赖校验 CLI（无需克隆仓库）
-uvx --from git+https://github.com/hooosberg/SOP.md sop-md validate-graph sop-workspace.yaml
+# 方式 B — 直接通过 uvx 从 PyPI 零安装直跑校验 CLI（或 `pip install sop-md`）
+uvx sop-md validate-graph sop-workspace.yaml
 ```
 
 1. **手动零依赖方式（不要把整个仓库直接塞进技能目录）**：将 [`skills/sop-runner/SKILL.md`](./skills/sop-runner/SKILL.md) 复制到客户端的技能目录 `<skills-dir>/sop-runner/SKILL.md`（例如 `.agents/skills/sop-runner/SKILL.md`、`.opencode/skills/sop-runner/SKILL.md`、`~/.codex/skills/sop-runner/SKILL.md`、`~/.gemini/skills/sop-runner/SKILL.md` 或 `~/.claude/skills/sop-runner/SKILL.md`）。针对 **OpenCode**（兼容 `v1` 与 `v2`），可放入项目 `.opencode/skills/sop-runner/SKILL.md` 或全局 `~/.config/opencode/skills/sop-runner/SKILL.md`，并将下方触发钩子写入 `AGENTS.md` 或 `~/.config/opencode/AGENTS.md`。
@@ -287,6 +287,8 @@ python3 scripts/sop_cli.py sanitize .
 | **技术白皮书独立页** | https://hooosberg.com/sop/ |
 | **工作室产品页与全系项目** | https://hooosberg.com/apps/sop-md/ · https://hooosberg.com/apps/ |
 | **参考执行端之一 — 浏览器 MCP（`AgentLimb`）** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
+| **PyPI 零依赖 CLI（`sop-md`）** | https://pypi.org/project/sop-md/ |
+| **GitHub Marketplace 官方 Action** | https://github.com/marketplace/actions/sop-md-validator-sanitizer |
 | **学术永久归档（CERN Zenodo Concept DOI）** | https://doi.org/10.5281/zenodo.24857581 |
 | **永久源码归档（Software Heritage / UNESCO-INRIA）** | https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md |
 
