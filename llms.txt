@@ -1,4 +1,4 @@
-# SOP.md (v0.3.2) — Machine-Readable Specification Index
+# SOP.md (v0.3.3) — Machine-Readable Specification Index
 
 > A plain-text workflow contract and bounded time-decaying routing specification for multi-step AI agent operations.
 > Canonical Repository: https://github.com/hooosberg/SOP.md
@@ -18,7 +18,7 @@
   2. **Layer 2 (Bounded Time-Decaying Routing Log)**: Append-only 5-symbol `trails.log` (`+`, `-`, `x`, `~`, `!` with optional `until:YYYY-MM-DD` and `req:<cond>` gates, appended atomically via `sop-md trail`) evaluated at read time via heuristic half-life decay (`30d` / `45d` / `150d`) with deterministic precedence (`x` > `~` > `req:` > friction `<= -0.15` > faded `|score| < 0.15 & >= 90d` > active/neutral).
 
 ## Integration & Enforcement
-- **Deterministic Enforcement (CI & Hooks)**: Run `uvx sop-md validate`, `validate-graph`, and `sanitize` in GitHub Actions (`uses: hooosberg/SOP.md@v0.3.2`), Git pre-commit hooks, or client lifecycle hooks (e.g., Claude Code `PreToolUse` / `Stop` hooks).
+- **Deterministic Enforcement (CI & Hooks)**: Run `uvx sop-md validate`, `validate-graph`, and `sanitize` in GitHub Actions (`uses: hooosberg/SOP.md@v0.3.3`), Git pre-commit hooks, or client lifecycle hooks (e.g., Claude Code `PreToolUse` / `Stop` hooks).
 - **Advisory Skill Trigger**: Install `skills/sop-runner/SKILL.md` (`npx skills add hooosberg/SOP.md --skill sop-runner` or manual copy) into `SKILL.md`-compatible coding agents (empirically verified in Google Antigravity and headless GitHub Actions CI; protocol-compatible with Claude Code, Codex CLI, Gemini CLI, Cursor, OpenCode, Zed, Windsurf, Cline).
 
 ## Scope, Security Model & Known Limitations
@@ -36,6 +36,8 @@
 - [schema/sop-workspace.schema.json](./schema/sop-workspace.schema.json): JSON Schema Draft 2020-12 for `sop-workspace.yaml`.
 - [skills/sop-runner/SKILL.md](./skills/sop-runner/SKILL.md): `SKILL.md`-compatible agent runner bridge.
 - [scripts/sop_cli.py](./scripts/sop_cli.py): Zero-dependency Python 3.8+ stdlib CLI (`validate`, `validate-graph`, `activate`, `trail`, `smell`, `impact`, `graph`, `backprop`, `sanitize`, `init-run`).
+- [tests/test_sop_cli.py](./tests/test_sop_cli.py): Conformance, chronology, and seeded monkey/fuzz test suite.
+- [ITERATION_LOG.md](./ITERATION_LOG.md): Sanitized per-release engineering findings and verification reports.
 - [examples/](./examples/): Reference blueprints (`multi-project-network`, `financial-reconciliation`, `release-governance`, `information-syndication`).
 - [SAFETY_AND_COMPLIANCE.md](./SAFETY_AND_COMPLIANCE.md): Governance and human-in-the-loop charter.
 - [CITATION.cff](./CITATION.cff): Citation metadata.

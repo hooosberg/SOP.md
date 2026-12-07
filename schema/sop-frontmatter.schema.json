@@ -93,7 +93,7 @@
           }
         }
       },
-      "required": ["state_file", "units"]
+      "required": ["units"]
     },
     {
       "properties": {
@@ -121,8 +121,7 @@
           },
           "additionalProperties": true
         }
-      },
-      "required": ["inputs", "outputs"]
+      }
     }
   ]
 }

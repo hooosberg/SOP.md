@@ -1,0 +1,60 @@
+# `SOP.md` Iterative Engineering & Field-Testing Log
+
+This log records sanitized engineering findings, empirical usage observations, defect root causes, and verification / fuzz-testing results across tagged releases of `SOP.md` and `scripts/sop_cli.py`.
+
+> **Sanitization Policy**: All entries are strictly domain-neutral and scrubbed of personal identifiers, local paths, private project names, and third-party account states (`sop-md sanitize` verified `CLEAN` in CI).
+
+---
+
+<a id="v033"></a>
+## `v0.3.3` (2026-12-07) — Usage-Driven Kernel Slimming, Chronology Bug Fixes & Monkey Fuzz Suite
+
+### 1. Empirical Findings from Real-World Usage & CLI Invocation Audit
+Reviewing multi-day operational usage across multi-workspace directories surfaced five mismatches between early theoretical assumptions and day-to-day agent behavior:
+1. **Incomplete Thin-Anchor Inheritance (`extends:`)**: Minimal child workspaces that only declared `extends:` ("Thin Anchors") inherited `env`, `mounts`, `registry`, and `trails.log`, but `load_workspace()` omitted parent `masters`, causing `activate` to miss inherited workflows and `trail` to create fragmented child `trails.log` files instead of appending to the inherited hub log. Meanwhile, `schema/sop-workspace.schema.json` marked `masters` as unconditionally required, rejecting Thin Anchor files, and `load_workspace()` silently ignored broken `extends:` target paths or scalar `extends:` strings.
+2. **CLI Directory Friction & Full-Tree Scan Overhead**: Workspace subcommands failed when passed a directory path (`.`) instead of an explicit `.yaml` filename. Worse, `cmd_activate` executed an unbounded `ws_dir.rglob("*")` traversal solely to compute a `% bytes filtered` display statistic—creating severe I/O stalls if a Thin Anchor sat above large source/build trees—while printing unbounded `[ACTIVE]` trail lists that inflated prompt context.
+3. **Ceremonial Frontmatter Boilerplate**: Cross-cutting guardrail/policy Sub-SOPs (which enforce invariants rather than transforming named data artifacts) were forced to declare mandatory `inputs` and `outputs` arrays, and single-session Master SOPs were forced to declare `state_file`. Authors worked around this by inventing placeholder slot names that no runtime consumed.
+4. **`backprop` Section-Placement Bug & `[ENV-SSOT]` URL False Positives**: `cmd_backprop` appended bullets blindly to EOF rather than inside `## Field Notes` (causing `extract_field_notes()` to miss notes whenever another heading followed `## Field Notes`). `[ENV-SSOT]` flagged short domain/handle constants whenever they appeared inside normal `https://` URLs.
+5. **Routing State-Machine & Parser Edge Defects (Caught via Monkey / Property Testing)**:
+   - **Post-Veto Score Deadlock (`x -> +`)**: When a hard-inhibited target (`x`, weight `-2.5`, half-life `150d`) was later explicitly recovered with a verified `+` entry (`+1.0`), `x` cleared its boolean veto check, **but its `-2.5` residual score remained in the cumulative sum (`-2.5 + 1.0 = -1.5 <= -0.15`)**, trapping the recovered target inside `[INHIBITED]` ("recent negative friction") for up to 108 days unless multiple artificial `+` entries were logged.
+   - **Same-Day Transition Ambiguity**: Date-only comparisons (`YYYY-MM-DD`) could not distinguish chronological order among multiple transitions (`x -> +`, `+ -> x`, `~ -> +`) logged on the same calendar day, nor did an early `+` recovery clear an unexpired `~ until:` / `req:` cooldown gate.
+   - **Calendar & Encoding Fragility**: Impossible calendar dates in `until:` tokens (e.g., `until:2026-02-30`) or CLI `--today`/`--until` flags raised unhandled `ValueError` tracebacks; UTF-8 BOM headers, tab indentation, `#` characters inside quoted strings or `|` literal blocks, and non-UTF-8 files lacked defensive handling.
+
+### 2. Code & Schema Adjustments
+- **`scripts/sop_cli.py`**:
+  - Propagated inherited `masters` across `extends:` (supporting both string and list syntax), surfaced missing `extends:` targets as validation errors, and routed `trail` writes from Thin Anchor workspaces to the inherited hub `trails.log` by default (`--local` opts into a child-local log).
+  - Enabled automatic upward `sop-workspace.yaml` discovery from directories or `.` across workspace commands (and both 3-arg and 4-arg `trail` invocations).
+  - Removed `ws_dir.rglob("*")` from `cmd_activate`; surfaced referenced `@mount` paths directly and capped routine `[ACTIVE]` display in `activate` to top 10 (`--all-trails` for full output) while keeping all `[INHIBITED]`, `[COOLDOWN]`, `[PRECONDITION GATE]`, and latest `!` incident warnings visible. Added `--target` and `--limit` filters to `smell`, and fixed `--unit` filtering across arbitrary `sop://<namespace>/...` URIs.
+  - Made `inputs`/`outputs` optional on guardrail `kind: sub` files and `state_file` optional on single-session `kind: master` files; exempted `https://` URLs and short strings (`< 16` chars) from `[ENV-SSOT]` warnings; fixed `cmd_backprop` to insert bullets directly inside `## Field Notes`.
+  - Tracked `(date, sequence_index)` chronology in `evaluate_trails()`, cleared pre-recovery negative veto debt and superseded cooldown/precondition gates upon a newer verified `+`, surfaced latest `!` incidents explicitly, and hardened YAML/file/date parsing against malformed inputs.
+- **`schema/sop-workspace.schema.json`, `schema/sop-frontmatter.schema.json` & `SPEC.md`**: Aligned JSON Schemas and RFC 2119 field requirements with Thin Anchor workspaces (`anyOf: [masters, extends]`) and optional guardrail/single-session fields.
+
+### 3. Verification & Monkey Testing (`tests/test_sop_cli.py`)
+Added a zero-dependency `unittest` suite (`python3 -m unittest discover -s tests -v`, wired into GitHub Actions CI & PyPI publish workflow):
+- **500-round seeded YAML & Frontmatter fuzzing** (random mixes of tabs, CRLF, UTF-8 BOM, nested quotes, `#`, colons, brackets, CJK, and control characters): `0` unhandled exceptions.
+- **500-line malformed `trails.log` + raw invalid UTF-8 byte injection (`0xff 0xfe 0x80`) + filesystem traps** (`*.sop.md` directories, 0-byte files, missing trailing newlines on `O_APPEND` writes): `0` crashes, `0` schema lint drift after atomic writes.
+- **300-history randomized state-machine property test**: Verified strict single-bucket partitioning, final-`x` inhibition invariant, and immediate same-day `x -> +` recovery invariant across random multi-month event streams.
+
+---
+
+<a id="v032"></a>
+## `v0.3.2` (2026-12-07) — Ecosystem Packaging, Archival Anchors & Documentation Rigor Audit
+
+- **Context & Audit**: Conducted a full technical claim audit comparing documentation against `scripts/sop_cli.py` line by line. Removed non-reproducible preliminary local sandbox percentage claims and academic jargon inflation so public documentation states only verifiable mechanics, threat boundaries (`trails.log` prompt-injection surface, regex scope of `sanitize`, strict YAML subset limits), and ongoing benchmark work.
+- **Distribution & Archival**: Published zero-dependency `sop-md` package to PyPI via OIDC Trusted Publishing, published `action.yml` to GitHub Marketplace, archived source snapshot on Software Heritage, and switched badges/metadata to the CERN Zenodo Concept DOI (`10.5281/zenodo.24857581`).
+
+---
+
+<a id="v031"></a>
+## `v0.3.1` (2026-12-05) — Atomic `trails.log` Appends, `req:` Precondition Gates & Format Linting
+
+- **Empirical Finding**: Manual string edits to `trails.log` across concurrent agent sessions introduced blank lines, ISO timestamp variants, redundant `target:` prefixes, and extra `|` delimiters; date-only cooldowns (`until:YYYY-MM-DD`) could not express non-time readiness gates (such as repository age or review prerequisites).
+- **Adjustments**: Upgraded `sop_cli.py trail` to single-syscall `O_APPEND` writes with automatic newline/pipe sanitization, `--until`, and repeatable `--req <cond>` flags; added `[PRECONDITION GATE]` routing output and non-blocking `[TRAIL-LINT]` checks in `smell` and `validate-graph`.
+
+---
+
+<a id="v030"></a>
+## `v0.3.0` (2026-12-05) — Workspace Inheritance (`extends:`) & 5-Symbol Time-Decaying `trails.log`
+
+- **Empirical Finding**: Duplicating shared `registry` paths across sibling sub-projects created maintenance drift, while storing mutable endpoint health weights inside static `.sop.md` YAML files polluted Git history.
+- **Adjustments**: Added `extends:` workspace hub inheritance with cycle detection, decoupled dynamic endpoint outcomes into append-only `trails.log` (`+`, `-`, `x`, `~`, `!`) evaluated with read-time exponential half-life decay, and added `trail` / `smell` commands.

@@ -3,6 +3,19 @@
 All notable changes to the `SOP.md` specification and reference tooling will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Detailed sanitized field-testing & fuzz-verification reports for each release are tracked in [`ITERATION_LOG.md`](./ITERATION_LOG.md).
+
+## [0.3.3] - 2026-12-07
+
+### Added
+- **Zero-Dependency Conformance & Monkey Fuzz Suite (`tests/test_sop_cli.py`)**: Added 11 stdlib `unittest` suites covering 500-round YAML/frontmatter fuzzing, 500-line malformed/binary `trails.log` fuzzing, 300-sequence randomized routing state-machine invariants, and filesystem traps, wired into GitHub Actions CI and PyPI pre-publish gates.
+- **Sanitized Iterative Engineering Log (`ITERATION_LOG.md`)**: Decoupled per-release empirical testing reports from the core `README.md` / `README.zh-CN.md` conceptual overview.
+- **Upward Workspace Auto-Discovery & Filtering**: Workspace commands now accept directory paths or default to `.` (walking upward to locate `sop-workspace.yaml`), `trail` accepts both 3-arg and 4-arg forms (plus `--local`), and `smell` adds `--target` and `--limit` filters.
+
+### Fixed & Changed
+- **Thin Anchor Inheritance (`extends:`)**: `load_workspace()` now propagates inherited parent `masters`, accepts scalar or list `extends:` values, flags missing `extends:` targets in `validate-graph`, and defaults Thin Anchor `trail` writes to the inherited hub `trails.log`; updated `schema/sop-workspace.schema.json` to allow `anyOf: [masters, extends]`.
+- **Routing Chronology & Post-Veto Recovery (`evaluate_trails`)**: Tracked `(date, sequence)` ordering so same-day transitions (`x -> +`, `+ -> x`, `~ -> +`) evaluate deterministically, cleared residual `-2.5` negative score debt and superseded cooldown/precondition gates when a newer verified `+` supersedes `x`/`~`, surfaced latest `!` incidents explicitly, and guarded calendar parsing against invalid dates.
+- **Ceremony Pruning & Performance**: Removed the full-directory `ws_dir.rglob("*")` scan from `activate`, capped default `activate` active-trail display to top 10 (`--all-trails` for full list), made `inputs`/`outputs` optional on guardrail `kind: sub` contracts and `state_file` optional on single-session `kind: master` contracts, fixed `backprop` to insert inside `## Field Notes`, and exempted URLs from `[ENV-SSOT]` warnings.
 
 ## [0.3.2] - 2026-12-07
 

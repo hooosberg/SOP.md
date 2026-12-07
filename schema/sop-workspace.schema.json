@@ -6,8 +6,11 @@
   "type": "object",
   "required": [
     "workspace_version",
-    "name",
-    "masters"
+    "name"
+  ],
+  "anyOf": [
+    { "required": ["masters"] },
+    { "required": ["extends"] }
   ],
   "properties": {
     "workspace_version": {
@@ -20,9 +23,15 @@
       "maxLength": 80
     },
     "extends": {
-      "type": "array",
-      "description": "Optional relative paths to parent sop-workspace.yaml hubs whose env, mounts, registry, and trails.log are inherited lazily.",
-      "items": { "type": "string" }
+      "description": "Optional relative path(s) to parent sop-workspace.yaml hubs whose env, mounts, registry, masters, and trails.log are inherited lazily (supports 5-line Thin Anchor workspaces).",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      ]
     },
     "env": {
       "type": "object",

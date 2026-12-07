@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-title: "SOP.md: A Domain-Agnostic Specification for Stateful Information Flows and Procedural Memory Graphs in AI Agents"
+title: "SOP.md: A Plain-Text Workflow Contract and Bounded Routing Specification for Multi-Step AI Agent Operations"
 message: "If you reference or build upon the SOP.md specification in research or software, please cite it as below."
 type: software
 authors:
   - name: "Hooosberg"
     alias: "hooosberg"
     website: "https://hooosberg.com"
-version: 0.3.2
+version: 0.3.3
 doi: 10.5281/zenodo.24857581
 date-released: "2026-12-07"
 license:

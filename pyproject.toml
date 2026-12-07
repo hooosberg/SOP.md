@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sop-md"
-version = "0.3.2"
-description = "Zero-dependency validator, Procedural Memory Graph checker, and stigmergic trail router for the SOP.md v0.3 specification."
+version = "0.3.3"
+description = "Zero-dependency plain-text workflow contract validator and time-decaying routing log CLI for SOP.md (v0.3)."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.8"
 authors = [
   { name = "hooosberg" }
 ]
-keywords = ["ai-agents", "sop", "procedural-memory", "agent-skills", "workflow", "stigmergy"]
+keywords = ["ai-agents", "sop", "workflow-contracts", "agent-skills", "routing", "human-in-the-loop"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",

@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-sop_cli.py — Domain-agnostic validator, sanitizer, Procedural Memory Graph & Stigmergy Trail CLI for SOP.md (v0.3.2).
+sop_cli.py — Domain-agnostic workflow contract validator, routing log evaluator & hygiene scanner for SOP.md (v0.3.3).
 
 Requires ONLY Python 3.8+ standard library (zero external dependencies).
 
-Commands:
-  python3 scripts/sop_cli.py validate <path>
-  python3 scripts/sop_cli.py validate-graph <sop-workspace.yaml>
-  python3 scripts/sop_cli.py activate <sop-workspace.yaml> --query "<intent>" [--unit <filter>] [--today YYYY-MM-DD]
-  python3 scripts/sop_cli.py trail <sop-workspace.yaml> <+|-|x|~|!> <target> "<note>" [--date YYYY-MM-DD] [--until YYYY-MM-DD] [--req "<cond>"]
-  python3 scripts/sop_cli.py smell <sop-workspace.yaml> [--today YYYY-MM-DD]
-  python3 scripts/sop_cli.py impact <sop-workspace.yaml> <unit_ref>
-  python3 scripts/sop_cli.py graph <sop-workspace.yaml>
-  python3 scripts/sop_cli.py backprop <sop-workspace.yaml> <unit_ref> --title "<t>" --note "<n>"
-  python3 scripts/sop_cli.py sanitize <path> [--allow-domain <domain>]
+Commands (workspace/path defaults to `.` with automatic upward `sop-workspace.yaml` discovery):
+  python3 scripts/sop_cli.py validate [path]
+  python3 scripts/sop_cli.py validate-graph [workspace_or_dir]
+  python3 scripts/sop_cli.py activate [workspace_or_dir] --query "<intent>" [--unit <filter>] [--today YYYY-MM-DD] [--all-trails]
+  python3 scripts/sop_cli.py trail [workspace_or_dir] <+|-|x|~|!> <target> "<note>" [--date YYYY-MM-DD] [--until YYYY-MM-DD] [--req "<cond>"] [--local]
+  python3 scripts/sop_cli.py smell [workspace_or_dir] [--today YYYY-MM-DD] [--target <substr>] [--limit <N>]
+  python3 scripts/sop_cli.py impact <workspace_or_dir> <unit_ref>
+  python3 scripts/sop_cli.py graph [workspace_or_dir]
+  python3 scripts/sop_cli.py backprop <workspace_or_dir> <unit_ref> --title "<t>" --note "<n>"
+  python3 scripts/sop_cli.py sanitize [path] [--allow-domain <domain>]
   python3 scripts/sop_cli.py init-run <SOP.md> --name <slug>
 
 Licensed under the Apache License 2.0.
@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 
-CLI_VERSION = "0.3.2"
+CLI_VERSION = "0.3.3"
 RFC2119_PATTERN = re.compile(r"\b(MUST|MUST NOT|REQUIRED|SHALL|SHALL NOT|SHOULD|SHOULD NOT|MAY|NEVER)\b")
 ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VALID_GATES = {"auto", "checkpoint", "human_signoff"}
@@ -73,120 +73,225 @@ SECRET_PATTERNS = [
 
 EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
 SAFE_EMAIL_DOMAINS = {"example.com", "example.org"}
+ACTIVATE_DEFAULT_ACTIVE_TRAIL_LIMIT = 10
+
+
+def safe_read_text(path: Path) -> Tuple[Optional[str], Optional[str]]:
+    """Read UTF-8 (including UTF-8 BOM) text safely without unhandled UnicodeDecodeError or OSError."""
+    try:
+        return path.read_text(encoding="utf-8-sig"), None
+    except UnicodeDecodeError as exc:
+        return None, f"Invalid UTF-8 encoding in `{path}` ({exc.reason})"
+    except OSError as exc:
+        return None, f"Cannot read `{path}` ({exc.strerror or exc})"
+
+
+def parse_iso_date_safe(raw: str) -> Optional[dt.date]:
+    try:
+        return dt.date.fromisoformat(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def strip_yaml_inline_comment(val: str) -> str:
+    """Strip unquoted `# ...` inline comments while preserving `#` inside single or double quotes."""
+    in_quote: Optional[str] = None
+    escaped = False
+    for idx, ch in enumerate(val):
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and in_quote == '"':
+            escaped = True
+            continue
+        if ch in ('"', "'"):
+            if in_quote is None:
+                in_quote = ch
+            elif in_quote == ch:
+                in_quote = None
+            continue
+        if ch == "#" and in_quote is None and (idx == 0 or val[idx - 1].isspace()):
+            return val[:idx].rstrip()
+    return val.rstrip()
+
+
+def unquote_yaml_scalar(val: str) -> str:
+    cleaned = strip_yaml_inline_comment(val).strip()
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in ('"', "'"):
+        inner = cleaned[1:-1]
+        if cleaned[0] == '"':
+            inner = inner.replace('\\"', '"').replace("\\\\", "\\")
+        else:
+            inner = inner.replace("''", "'")
+        return inner
+    return cleaned
+
+
+def split_flow_items(inner: str, sep: str = ",") -> List[str]:
+    """Split flow sequence/map items on unquoted separators."""
+    items: List[str] = []
+    buf: List[str] = []
+    in_quote: Optional[str] = None
+    escaped = False
+    for ch in inner:
+        if escaped:
+            buf.append(ch)
+            escaped = False
+            continue
+        if ch == "\\" and in_quote == '"':
+            buf.append(ch)
+            escaped = True
+            continue
+        if ch in ('"', "'"):
+            if in_quote is None:
+                in_quote = ch
+            elif in_quote == ch:
+                in_quote = None
+            buf.append(ch)
+            continue
+        if ch == sep and in_quote is None:
+            piece = "".join(buf).strip()
+            if piece:
+                items.append(piece)
+            buf = []
+            continue
+        buf.append(ch)
+    tail = "".join(buf).strip()
+    if tail:
+        items.append(tail)
+    return items
 
 
 def parse_yaml_block(text: str) -> Dict[str, object]:
-    """Pure-stdlib YAML subset parser supporting flat maps/lists and `units` with optional `use:`/`bind:`."""
+    """Pure-stdlib YAML subset parser supporting flat maps/lists, flow collections, and `units` with optional `use:`/`bind:`."""
     data: Dict[str, object] = {}
     section: Optional[str] = None
     in_bind = False
     current_unit: Optional[Dict[str, object]] = None
     multiline_key: Optional[str] = None
+    multiline_style: str = ">"
     multiline_buf: List[str] = []
 
     def flush_multiline() -> None:
         nonlocal multiline_key, multiline_buf
         if multiline_key is not None:
-            data[multiline_key] = " ".join(s.strip() for s in multiline_buf if s.strip())
+            if multiline_style.startswith("|"):
+                data[multiline_key] = "\n".join(multiline_buf).strip("\n")
+            else:
+                data[multiline_key] = " ".join(s.strip() for s in multiline_buf if s.strip())
             multiline_key = None
             multiline_buf = []
 
-    for raw in text.splitlines():
-        stripped = raw.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        indent = len(raw) - len(raw.lstrip(" "))
+    cleaned_text = text.lstrip("\ufeff")
+    for raw in cleaned_text.splitlines():
+        expanded = raw.expandtabs(2)
+        stripped = expanded.strip()
+        indent = len(expanded) - len(expanded.lstrip(" "))
 
         if multiline_key is not None:
+            if not stripped:
+                multiline_buf.append("")
+                continue
             if indent >= 2:
-                multiline_buf.append(stripped)
+                multiline_buf.append(expanded[2:] if multiline_style.startswith("|") else stripped)
                 continue
             flush_multiline()
 
-        if indent == 0 and ":" in stripped:
+        if not stripped or stripped.startswith("#"):
+            continue
+
+        if indent == 0 and ":" in stripped and not stripped.startswith("- "):
             section = None
             in_bind = False
             current_unit = None
-            key, rest = stripped.split(":", 1)
-            key, rest = key.strip().strip("\"'"), rest.strip()
+            key_raw, rest_raw = stripped.split(":", 1)
+            key = unquote_yaml_scalar(key_raw)
+            rest = strip_yaml_inline_comment(rest_raw).strip()
             if rest in (">", ">-", "|", "|-"):
                 multiline_key = key
+                multiline_style = rest
                 multiline_buf = []
             elif rest == "":
                 section = key
                 data[key] = [] if key in ("masters", "units", "blockers", "triggers", "inputs", "outputs", "extends") else {}
             elif rest.startswith("[") and rest.endswith("]"):
                 inner = rest[1:-1].strip()
-                data[key] = [x.strip().strip("\"'") for x in inner.split(",") if x.strip()] if inner else []
+                data[key] = [unquote_yaml_scalar(x) for x in split_flow_items(inner)] if inner else []
+            elif rest == "{}":
+                data[key] = {}
             else:
-                if not (rest.startswith('"') or rest.startswith("'")):
-                    rest = rest.split(" #", 1)[0].strip()
-                data[key] = rest.strip("\"'")
+                data[key] = unquote_yaml_scalar(rest_raw)
             continue
 
         if section == "units":
             units_list = data.setdefault("units", [])
             if isinstance(units_list, list):
-                if indent == 2 and stripped.startswith("- "):
+                if indent >= 2 and (stripped == "-" or stripped.startswith("- ")):
                     in_bind = False
-                    item_body = stripped[2:].strip()
+                    item_body = stripped[1:].strip()
+                    if not item_body:
+                        continue
                     if item_body.startswith("use:"):
-                        ref = item_body.split(":", 1)[1].strip().split(" #", 1)[0].strip().strip("\"'")
+                        ref = unquote_yaml_scalar(item_body.split(":", 1)[1])
                         current_unit = {"use": ref, "bind": {}}
                         units_list.append(current_unit)
                     else:
-                        ref = item_body.split(" #", 1)[0].strip().strip("\"'")
+                        ref = unquote_yaml_scalar(item_body)
                         current_unit = {"use": ref, "bind": {}}
                         units_list.append(current_unit)
                     continue
-                if indent == 4 and stripped.startswith("bind:") and current_unit is not None:
-                    rest = stripped.split(":", 1)[1].strip()
+                if indent >= 4 and stripped.startswith("bind:") and current_unit is not None:
+                    rest = strip_yaml_inline_comment(stripped.split(":", 1)[1]).strip()
                     if rest.startswith("{") and rest.endswith("}"):
-                        for pair in rest[1:-1].split(","):
+                        for pair in split_flow_items(rest[1:-1]):
                             if ":" in pair:
                                 bk, bv = pair.split(":", 1)
-                                current_unit["bind"][bk.strip()] = bv.strip().strip("\"'")  # type: ignore[index]
+                                current_unit["bind"][unquote_yaml_scalar(bk)] = unquote_yaml_scalar(bv)  # type: ignore[index]
                         in_bind = False
                     else:
                         in_bind = True
                     continue
-                if indent >= 6 and in_bind and ": " in stripped and current_unit is not None:
-                    bk, bv = stripped.split(": ", 1)
-                    current_unit["bind"][bk.strip()] = bv.strip().split(" #", 1)[0].strip().strip("\"'")  # type: ignore[index]
+                if indent >= 6 and in_bind and ":" in stripped and current_unit is not None:
+                    bk, bv = stripped.split(":", 1)
+                    current_unit["bind"][unquote_yaml_scalar(bk)] = unquote_yaml_scalar(bv)  # type: ignore[index]
                     continue
 
         if section and indent >= 2:
-            if stripped.startswith("- "):
+            if stripped == "-" or stripped.startswith("- "):
+                item_val = unquote_yaml_scalar(stripped[1:])
                 lst = data.get(section)
                 if not isinstance(lst, list):
                     lst = []
                     data[section] = lst
-                lst.append(stripped[2:].strip().split(" #", 1)[0].strip().strip("\"'"))
-            elif ": " in stripped:
+                if item_val:
+                    lst.append(item_val)
+            elif ":" in stripped:
                 mp = data.get(section)
                 if not isinstance(mp, dict):
                     mp = {}
                     data[section] = mp
-                mk, mv = stripped.split(": ", 1)
-                mk = mk.strip().strip("\"'")
-                mv = mv.strip().split(" #", 1)[0].strip().strip("\"'")
-                mp[mk] = mv
+                mk, mv = stripped.split(":", 1)
+                mk_clean = unquote_yaml_scalar(mk)
+                mv_clean = unquote_yaml_scalar(mv)
+                if mk_clean:
+                    mp[mk_clean] = mv_clean
 
     flush_multiline()
     return data
 
 
 def parse_frontmatter(text: str) -> Tuple[Optional[Dict[str, object]], str]:
-    lines = text.splitlines()
+    cleaned = text.lstrip("\ufeff")
+    lines = cleaned.splitlines()
     if not lines or lines[0].strip() != "---":
-        return None, text
+        return None, cleaned
     end_idx = None
     for idx in range(1, len(lines)):
-        if lines[idx].strip() == "---":
+        if lines[idx].strip() in ("---", "..."):
             end_idx = idx
             break
     if end_idx is None:
-        return None, text
+        return None, cleaned
     return parse_yaml_block("\n".join(lines[1:end_idx])), "\n".join(lines[end_idx + 1 :])
 
 
@@ -211,10 +316,12 @@ def normalize_unit_entry(item: object) -> Tuple[str, Dict[str, str]]:
 
 
 def find_nearest_workspace(start_path: Path) -> Optional[Path]:
-    cur = start_path if start_path.is_dir() else start_path.parent
-    for _ in range(5):
+    cur = start_path.resolve() if start_path.exists() else start_path
+    if cur.is_file():
+        cur = cur.parent
+    while True:
         cand = cur / "sop-workspace.yaml"
-        if cand.exists():
+        if cand.is_file():
             return cand
         if cur.parent == cur:
             break
@@ -222,58 +329,91 @@ def find_nearest_workspace(start_path: Path) -> Optional[Path]:
     return None
 
 
+def resolve_workspace_arg(ws_arg: Optional[str]) -> Tuple[Optional[Path], Optional[str]]:
+    """Accept an explicit sop-workspace.yaml file, a directory, or None/'.' (upward auto-discovery)."""
+    raw = ws_arg or "."
+    p = Path(raw).resolve()
+    if not p.exists():
+        return None, f"Workspace path not found: {p}"
+    if p.is_file():
+        return p, None
+    if p.is_dir():
+        found = find_nearest_workspace(p)
+        if found:
+            return found, None
+        return None, f"No `sop-workspace.yaml` found in `{p}` or any parent directory."
+    return None, f"Invalid workspace path: {p}"
+
+
 def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Optional[Set[Path]] = None) -> Dict[str, object]:
     ws_resolved = ws_file.resolve()
     seen = set(_seen) if _seen is not None else set()
     stack = set(_stack) if _stack is not None else set()
+    empty_ctx: Dict[str, object] = {
+        "ws_dir": ws_resolved.parent,
+        "env": {},
+        "mounts": {},
+        "registry": {},
+        "masters": [],
+        "runs_dir": ws_resolved.parent / "runs",
+        "trails_file": ws_resolved.parent / "trails.log",
+        "write_trails_file": ws_resolved.parent / "trails.log",
+        "trails_files": [],
+        "extends_cycles": [],
+        "load_errors": [],
+    }
     if ws_resolved in stack:
-        return {
-            "ws_dir": ws_resolved.parent,
-            "env": {},
-            "mounts": {},
-            "registry": {},
-            "masters": [],
-            "runs_dir": ws_resolved.parent / "runs",
-            "trails_file": ws_resolved.parent / "trails.log",
-            "trails_files": [],
-            "extends_cycles": [f"Circular workspace extends detected at `{ws_resolved.name}`"],
-        }
+        cyc = dict(empty_ctx)
+        cyc["extends_cycles"] = [f"Circular workspace extends detected at `{ws_resolved.name}`"]
+        return cyc
     if ws_resolved in seen:
-        return {
-            "ws_dir": ws_resolved.parent,
-            "env": {},
-            "mounts": {},
-            "registry": {},
-            "masters": [],
-            "runs_dir": ws_resolved.parent / "runs",
-            "trails_file": ws_resolved.parent / "trails.log",
-            "trails_files": [],
-            "extends_cycles": [],
-        }
+        return dict(empty_ctx)
     seen.add(ws_resolved)
     stack.add(ws_resolved)
 
     ws_dir = ws_resolved.parent
-    ws = parse_yaml_block(ws_resolved.read_text(encoding="utf-8"))
+    raw_txt, read_err = safe_read_text(ws_resolved)
+    if raw_txt is None:
+        err_ctx = dict(empty_ctx)
+        err_ctx["load_errors"] = [read_err or f"Unreadable workspace file: {ws_resolved}"]
+        return err_ctx
+    ws = parse_yaml_block(raw_txt)
 
     env: Dict[str, str] = {}
     mounts: Dict[str, Path] = {}
     registry: Dict[str, Path] = {}
+    masters: List[Path] = []
     trails_files: List[Path] = []
     extends_cycles: List[str] = []
+    load_errors: List[str] = []
 
-    raw_extends = ws.get("extends") if isinstance(ws.get("extends"), list) else []
+    ext_val = ws.get("extends")
+    if isinstance(ext_val, list):
+        raw_extends = [str(x) for x in ext_val if str(x).strip()]
+    elif isinstance(ext_val, str) and ext_val.strip():
+        raw_extends = [ext_val.strip()]
+    else:
+        raw_extends = []
+
     for ext in raw_extends:
-        parent_ws = (ws_dir / str(ext)).resolve()
-        if parent_ws.exists():
-            pctx = load_workspace(parent_ws, seen, stack)
+        cand_parent = (ws_dir / ext).resolve()
+        if cand_parent.is_dir():
+            cand_parent = (cand_parent / "sop-workspace.yaml").resolve()
+        if cand_parent.is_file():
+            pctx = load_workspace(cand_parent, seen, stack)
             env.update(pctx["env"])  # type: ignore[arg-type]
             mounts.update(pctx["mounts"])  # type: ignore[arg-type]
             registry.update(pctx["registry"])  # type: ignore[arg-type]
+            for pm in pctx["masters"]:  # type: ignore[union-attr]
+                if pm not in masters:
+                    masters.append(pm)
             extends_cycles.extend(pctx.get("extends_cycles", []))  # type: ignore[arg-type]
+            load_errors.extend(pctx.get("load_errors", []))  # type: ignore[arg-type]
             for tf in pctx["trails_files"]:  # type: ignore[union-attr]
                 if tf not in trails_files:
                     trails_files.append(tf)
+        else:
+            load_errors.append(f"Workspace `{ws_resolved.name}` extends missing target: {cand_parent}")
 
     raw_mounts = ws.get("mounts") if isinstance(ws.get("mounts"), dict) else {}
     raw_reg = ws.get("registry") if isinstance(ws.get("registry"), dict) else {}
@@ -286,11 +426,23 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Opt
         (str(k) if str(k).startswith("sop://") else f"sop://{k}"): (ws_dir / str(v)).resolve()
         for k, v in raw_reg.items()
     })
-    masters = [(ws_dir / str(m)).resolve() for m in raw_masters]
+    for m in raw_masters:
+        mp = (ws_dir / str(m)).resolve()
+        if mp not in masters:
+            masters.append(mp)
+
     runs_dir = (ws_dir / str(ws.get("runs_dir", "runs"))).resolve()
+    declared_local_trails = "trails_file" in ws
     local_trails = (ws_dir / str(ws.get("trails_file", "trails.log"))).resolve()
+    inherited_existing_trails = [tf for tf in trails_files if tf.is_file()]
     if local_trails not in trails_files:
         trails_files.append(local_trails)
+
+    # Thin Anchor workspaces without an explicit trails_file or local trails.log write back to the inherited hub log
+    if declared_local_trails or local_trails.is_file() or not inherited_existing_trails:
+        write_trails_file = local_trails
+    else:
+        write_trails_file = inherited_existing_trails[-1]
 
     return {
         "ws_dir": ws_dir,
@@ -300,17 +452,22 @@ def load_workspace(ws_file: Path, _seen: Optional[Set[Path]] = None, _stack: Opt
         "masters": masters,
         "runs_dir": runs_dir,
         "trails_file": local_trails,
+        "write_trails_file": write_trails_file,
         "trails_files": trails_files,
         "extends_cycles": extends_cycles,
+        "load_errors": load_errors,
     }
 
 
 def lint_trails_file(tf: Path) -> List[str]:
-    """Check a trails.log file for schema drift (blank lines, non-YYYY-MM-DD dates, redundant prefixes, extra pipes)."""
+    """Check a trails.log file for schema drift (blank lines, invalid dates, redundant prefixes, extra pipes)."""
     issues: List[str] = []
-    if not tf.exists():
+    if not tf.is_file():
         return issues
-    for idx, raw in enumerate(tf.read_text(encoding="utf-8").splitlines(), start=1):
+    raw_txt, read_err = safe_read_text(tf)
+    if raw_txt is None:
+        return [f"{tf.name}:1: {read_err}"]
+    for idx, raw in enumerate(raw_txt.splitlines(), start=1):
         line = raw.strip()
         if not line:
             issues.append(f"{tf.name}:{idx}: blank line detected (prefer atomic `sop_cli.py trail` writes)")
@@ -323,23 +480,37 @@ def lint_trails_file(tf: Path) -> List[str]:
             continue
         if len(parts) > 4:
             issues.append(f"{tf.name}:{idx}: extra `|` delimiter(s) in note column ({len(parts)} columns; expected 4)")
-        d_raw, sym, target = parts[0], parts[1], parts[2]
-        if not re.match(r"^\d{4}-\d{2}-\d{2}$", d_raw):
-            issues.append(f"{tf.name}:{idx}: non-canonical date `{d_raw}` (expected `YYYY-MM-DD`)")
+        d_raw, sym, target, note = parts[0], parts[1], parts[2], "|".join(parts[3:])
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", d_raw) or parse_iso_date_safe(d_raw) is None:
+            issues.append(f"{tf.name}:{idx}: invalid calendar date `{d_raw}` (expected valid `YYYY-MM-DD`)")
         if sym not in VALID_TRAIL_SYMBOLS:
             issues.append(f"{tf.name}:{idx}: invalid symbol `{sym}`")
-        if target.startswith("target:") or " " in target:
+        if not target or target.startswith("target:") or any(ch.isspace() for ch in target):
             issues.append(f"{tf.name}:{idx}: non-canonical target `{target}` (omit `target:` prefix and spaces)")
+        for um in re.finditer(r"\buntil:([^\s;,|]+)", note):
+            u_tok = um.group(1)
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", u_tok) or parse_iso_date_safe(u_tok) is None:
+                issues.append(f"{tf.name}:{idx}: invalid `until:{u_tok}` date (expected valid `YYYY-MM-DD`)")
     return issues
 
 
-def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[Tuple[str, float, str, str]]]:
-    """Compute read-time half-life evaporated stigmergic trail strength across workspace + inherited trails.log."""
+def evaluate_trails(
+    trails_files: List[Path],
+    today: dt.date,
+    target_filter: Optional[str] = None,
+) -> Dict[str, List[Tuple[str, float, str, str]]]:
+    """Compute read-time half-life decayed routing state across workspace + inherited trails.log."""
     state: Dict[str, Dict[str, object]] = {}
+    filt = target_filter.lower() if target_filter else None
+    seq = 0
+
     for tf in trails_files:
-        if not tf.exists():
+        if not tf.is_file():
             continue
-        for raw in tf.read_text(encoding="utf-8").splitlines():
+        raw_txt, _ = safe_read_text(tf)
+        if raw_txt is None:
+            continue
+        for raw in raw_txt.splitlines():
             line = raw.strip()
             if not line or line.startswith("#"):
                 continue
@@ -353,49 +524,76 @@ def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[
             if not m_date:
                 continue
             d_str = m_date.group(1)
-            try:
-                ev_date = dt.date.fromisoformat(d_str)
-            except ValueError:
+            ev_date = parse_iso_date_safe(d_str)
+            if ev_date is None:
                 continue
             target = target_raw[7:].strip() if target_raw.startswith("target:") else target_raw
-            if not target:
+            if not target or any(ch.isspace() for ch in target):
                 continue
+            if filt and filt not in target.lower():
+                continue
+
+            seq += 1
+            order_key = (ev_date, seq)
             age = max(0, (today - ev_date).days)
             info = state.setdefault(
                 target,
                 {
                     "score": 0.0,
                     "last_pos": None,
+                    "last_pos_key": None,
                     "last_neg": None,
+                    "last_neg_key": None,
                     "hard_inhibit_date": None,
+                    "hard_inhibit_key": None,
                     "cooldown_until": None,
                     "cooldown_date": None,
+                    "cooldown_key": None,
                     "cooldown_reqs": [],
+                    "last_incident_date": None,
+                    "last_incident_key": None,
                     "notes": [],
                 },
             )
-            info["notes"].append(f"[{d_str} {sym}] {note}")  # type: ignore[union-attr]
+            info["notes"].append((order_key, f"[{d_str} {sym}] {note}"))  # type: ignore[union-attr]
             if sym == "+":
+                # When a verified `+` supersedes a prior `x` hard inhibit, clear pre-recovery veto debt
+                if info["hard_inhibit_key"] is not None and order_key > info["hard_inhibit_key"]:  # type: ignore[operator]
+                    if float(info["score"]) < 0.0:  # type: ignore[arg-type]
+                        info["score"] = 0.0
                 info["score"] = float(info["score"]) + 1.0 * math.pow(2.0, -age / 30.0)  # type: ignore[arg-type]
-                if info["last_pos"] is None or ev_date > info["last_pos"]:  # type: ignore[operator]
+                if info["last_pos_key"] is None or order_key > info["last_pos_key"]:  # type: ignore[operator]
                     info["last_pos"] = ev_date
+                    info["last_pos_key"] = order_key
+                # If this positive verification occurred chronologically after a cooldown/precondition, clear stale cooldown gates
+                if info["cooldown_key"] is not None and order_key > info["cooldown_key"]:  # type: ignore[operator]
+                    info["cooldown_until"] = None
+                    info["cooldown_reqs"] = []
             elif sym == "-":
                 info["score"] = float(info["score"]) - 0.6 * math.pow(2.0, -age / 45.0)  # type: ignore[arg-type]
-                if info["last_neg"] is None or ev_date > info["last_neg"]:  # type: ignore[operator]
+                if info["last_neg_key"] is None or order_key > info["last_neg_key"]:  # type: ignore[operator]
                     info["last_neg"] = ev_date
+                    info["last_neg_key"] = order_key
             elif sym == "x":
                 info["score"] = float(info["score"]) - 2.5 * math.pow(2.0, -age / 150.0)  # type: ignore[arg-type]
-                if info["hard_inhibit_date"] is None or ev_date > info["hard_inhibit_date"]:  # type: ignore[operator]
+                if info["hard_inhibit_key"] is None or order_key > info["hard_inhibit_key"]:  # type: ignore[operator]
                     info["hard_inhibit_date"] = ev_date
+                    info["hard_inhibit_key"] = order_key
             elif sym == "~":
-                if info["cooldown_date"] is None or ev_date > info["cooldown_date"]:  # type: ignore[operator]
+                is_newer_cd = info["cooldown_key"] is None or order_key > info["cooldown_key"]  # type: ignore[operator]
+                if is_newer_cd:
                     info["cooldown_date"] = ev_date
-                m = re.search(r"until:(\d{4}-\d{2}-\d{2})", note)
+                    info["cooldown_key"] = order_key
+                # Ignore stale historical cooldowns that were already superseded by a newer `+`
+                if info["last_pos_key"] is not None and order_key < info["last_pos_key"]:  # type: ignore[operator]
+                    continue
+                m = re.search(r"\buntil:(\d{4}-\d{2}-\d{2})\b", note)
                 if m:
-                    cd = dt.date.fromisoformat(m.group(1))
-                    cur_cd = info["cooldown_until"]
-                    if cur_cd is None or cd > cur_cd:  # type: ignore[operator]
-                        info["cooldown_until"] = cd
+                    cd = parse_iso_date_safe(m.group(1))
+                    if cd is not None:
+                        cur_cd = info["cooldown_until"]
+                        if cur_cd is None or cd > cur_cd:  # type: ignore[operator]
+                            info["cooldown_until"] = cd
                 reqs = TRAIL_REQ_PATTERN.findall(note)
                 if reqs:
                     cur_reqs: List[str] = info["cooldown_reqs"]  # type: ignore[assignment]
@@ -403,7 +601,9 @@ def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[
                         if r not in cur_reqs:
                             cur_reqs.append(r)
             elif sym == "!":
-                pass  # Transient incident: zero weight penalty
+                if info["last_incident_key"] is None or order_key > info["last_incident_key"]:  # type: ignore[operator]
+                    info["last_incident_date"] = ev_date
+                    info["last_incident_key"] = order_key
 
     active: List[Tuple[str, float, str, str]] = []
     cooling: List[Tuple[str, float, str, str]] = []
@@ -414,45 +614,57 @@ def evaluate_trails(trails_files: List[Path], today: dt.date) -> Dict[str, List[
     for target, info in state.items():
         score = round(float(info["score"]), 3)  # type: ignore[arg-type]
         cd: Optional[dt.date] = info["cooldown_until"]  # type: ignore[assignment]
-        cd_date: Optional[dt.date] = info["cooldown_date"]  # type: ignore[assignment]
+        cd_key = info["cooldown_key"]
         cd_reqs: List[str] = info["cooldown_reqs"]  # type: ignore[assignment]
         inh_d: Optional[dt.date] = info["hard_inhibit_date"]  # type: ignore[assignment]
+        inh_key = info["hard_inhibit_key"]
         last_pos: Optional[dt.date] = info["last_pos"]  # type: ignore[assignment]
+        last_pos_key = info["last_pos_key"]
         last_neg: Optional[dt.date] = info["last_neg"]  # type: ignore[assignment]
-        notes: List[str] = info["notes"]  # type: ignore[assignment]
-        latest = notes[-1] if notes else ""
+        inc_key = info["last_incident_key"]
+        notes: List[Tuple[Tuple[dt.date, int], str]] = info["notes"]  # type: ignore[assignment]
+        latest = max(notes, key=lambda x: x[0])[1] if notes else ""
 
         activity_dates = [d for d in (last_pos, last_neg) if d is not None]
         last_activity = max(activity_dates) if activity_dates else None
         req_suffix = f" (req: {', '.join(cd_reqs)})" if cd_reqs else ""
+        cd_active = cd is not None and today <= cd and (last_pos_key is None or (cd_key is not None and cd_key > last_pos_key))  # type: ignore[operator]
+        req_active = bool(cd_reqs) and (last_pos_key is None or (cd_key is not None and cd_key > last_pos_key))  # type: ignore[operator]
 
-        # Precedence: Hard inhibit (x) > Active cooldown (~) > Unverified precondition gate (req:) > Active friction (-) > Regrown grass > Active/Neutral
-        if inh_d is not None and (last_pos is None or inh_d >= last_pos):
-            age = (today - inh_d).days
+        # Precedence: Hard inhibit (x) > Active cooldown (~) > Unverified precondition gate (req:) > Active friction (-) > Regrown/Faded > Active/Neutral
+        if inh_d is not None and (last_pos_key is None or (inh_key is not None and inh_key > last_pos_key)):  # type: ignore[operator]
+            age = max(0, (today - inh_d).days)
             tag = f"OLD INHIBIT ({age}d ago) — still pruned, ask human if re-check needed" if age >= 150 else f"HARD INHIBITED ({age}d ago)"
             inhibited.append((target, score, tag, latest))
-        elif cd and today <= cd:
+        elif cd_active:
             cooling.append((target, score, f"cooldown until {cd}{req_suffix}", latest))
-        elif cd_reqs and (last_pos is None or (cd_date is not None and cd_date >= last_pos)):
+        elif req_active:
             check_req.append((target, score, f"verify precondition: {', '.join(cd_reqs)}", latest))
         elif score <= -0.15:
             inhibited.append((target, score, "recent negative friction", latest))
         elif last_activity is not None and abs(score) < 0.15 and (today - last_activity).days >= 90:
             age = (today - last_activity).days
-            regrown.append((target, score, f"grass regrown (unwalked {age}d)", latest))
+            regrown.append((target, score, f"faded trail (inactive {age}d)", latest))
         elif last_activity is None:
-            active.append((target, score, "neutral (incident log only)", latest))
+            active.append((target, score, "neutral (! incident log — check note)", latest))
+        elif inc_key is not None and (last_pos_key is None or inc_key > last_pos_key):  # type: ignore[operator]
+            active.append((target, score, "active (latest: ! incident — check note)", latest))
         else:
             active.append((target, score, "active trail", latest))
 
-    active.sort(key=lambda x: x[1], reverse=True)
+    # Sort incident-flagged items and higher strengths clearly
+    active.sort(key=lambda x: (1 if "! incident" in x[2] else 0, x[1]), reverse=True)
     return {"active": active, "cooling": cooling, "check_req": check_req, "inhibited": inhibited, "regrown": regrown}
 
 
-def print_trails_summary(summary: Dict[str, List[Tuple[str, float, str, str]]], indent: str = "   ") -> None:
-    if summary["active"]:
-        print(f"{indent}[ACTIVE]")
-        for t, sc, tag, note in summary["active"]:
+def print_trails_summary(
+    summary: Dict[str, List[Tuple[str, float, str, str]]],
+    indent: str = "   ",
+    active_limit: Optional[int] = None,
+) -> None:
+    if summary["inhibited"]:
+        print(f"{indent}[INHIBITED — DO NOT ROUTE]")
+        for t, sc, tag, note in summary["inhibited"]:
             print(f"{indent}  - {t:20s} | strength={sc:+.3f} | {tag} | {note}")
     if summary["cooling"]:
         print(f"{indent}[COOLDOWN]")
@@ -462,34 +674,45 @@ def print_trails_summary(summary: Dict[str, List[Tuple[str, float, str, str]]], 
         print(f"{indent}[PRECONDITION GATE — VERIFY BEFORE ROUTING]")
         for t, sc, tag, note in summary["check_req"]:
             print(f"{indent}  - {t:20s} | base={sc:+.3f}     | {tag} | {note}")
-    if summary["inhibited"]:
-        print(f"{indent}[INHIBITED — DO NOT ROUTE]")
-        for t, sc, tag, note in summary["inhibited"]:
+    if summary["active"]:
+        act_items = summary["active"]
+        shown = act_items[:active_limit] if (active_limit and active_limit > 0) else act_items
+        omitted = len(act_items) - len(shown)
+        print(f"{indent}[ACTIVE]")
+        for t, sc, tag, note in shown:
             print(f"{indent}  - {t:20s} | strength={sc:+.3f} | {tag} | {note}")
+        if omitted > 0:
+            print(f"{indent}  ... (+{omitted} more active target(s); run `sop_cli.py smell` or pass `--all-trails` for full list)")
     if summary["regrown"]:
-        print(f"{indent}[REGROWN GRASS — FADED]")
+        print(f"{indent}[FADED — INACTIVE >= 90D]")
         for t, sc, tag, note in summary["regrown"]:
             print(f"{indent}  - {t:20s} | strength={sc:+.3f} | {tag} | {note}")
 
 
 def check_compaction_hints(tfiles: List[Path], runs_dir: Optional[Path] = None) -> List[str]:
-    """Lightweight read-only sentinel hints for hot/cold memory consolidation (zero automatic file mutation)."""
+    """Lightweight read-only sentinel hints for hot/cold archival compaction (zero automatic file mutation)."""
     hints: List[str] = []
     for tf in tfiles:
-        if not tf.exists():
+        if not tf.is_file():
             continue
-        entries = sum(1 for raw in tf.read_text(encoding="utf-8").splitlines() if raw.strip() and not raw.strip().startswith("#"))
+        raw_txt, _ = safe_read_text(tf)
+        if raw_txt is None:
+            continue
+        entries = sum(1 for raw in raw_txt.splitlines() if raw.strip() and not raw.strip().startswith("#"))
         if entries > TRAILS_SOFT_CAP_LINES:
             hints.append(
                 f"`{tf.name}` has {entries} entries (soft cap: {TRAILS_SOFT_CAP_LINES}); "
                 "fold stale lines into `archive/trails-YYYY.log` per header Compaction Policy (ALWAYS preserve active `x` vetoes)."
             )
-    if runs_dir and runs_dir.exists():
+    if runs_dir and runs_dir.is_dir():
         stale_runs = 0
         for rf in runs_dir.rglob("run.yaml"):
             if RUNS_ARCHIVE_DIRNAME in rf.relative_to(runs_dir).parts:
                 continue
-            rdata = parse_yaml_block(rf.read_text(encoding="utf-8"))
+            raw_txt, _ = safe_read_text(rf)
+            if raw_txt is None:
+                continue
+            rdata = parse_yaml_block(raw_txt)
             if str(rdata.get("status", "")) in ("completed", "abandoned"):
                 stale_runs += 1
         if stale_runs >= RUNS_STALE_HINT_THRESHOLD:
@@ -508,6 +731,7 @@ def cmd_trail(
     date_str: Optional[str],
     until_str: Optional[str] = None,
     reqs: Optional[List[str]] = None,
+    force_local: bool = False,
 ) -> int:
     if symbol not in VALID_TRAIL_SYMBOLS:
         print(f"[ERROR] Invalid trail symbol `{symbol}`. Use one of: + (positive), - (friction), x (hard inhibit), ~ (cooldown), ! (transient blip).")
@@ -518,18 +742,22 @@ def cmd_trail(
     if not clean_target or "|" in clean_target or any(ch.isspace() for ch in clean_target):
         print(f"[ERROR] Invalid trail target `{target}`. Use a single slug without spaces or `|` (e.g. `ci-runner-eu`).")
         return 1
-    ws_path = Path(ws_file_str).resolve()
-    if not ws_path.exists():
-        print(f"[ERROR] Workspace index not found: {ws_path}")
+    ws_path, ws_err = resolve_workspace_arg(ws_file_str)
+    if ws_path is None:
+        print(f"[ERROR] {ws_err}")
         return 1
     ctx = load_workspace(ws_path)
-    tf: Path = ctx["trails_file"]  # type: ignore[assignment]
+    tf: Path = ctx["trails_file"] if force_local else ctx["write_trails_file"]  # type: ignore[assignment]
     day = date_str or dt.date.today().isoformat()
-    dt.date.fromisoformat(day)  # validate ISO date
+    if parse_iso_date_safe(day) is None:
+        print(f"[ERROR] Invalid `--date` `{day}` (expected valid ISO date `YYYY-MM-DD`).")
+        return 1
     clean_note = " ".join(note.splitlines()).replace("|", "/").strip()
     tags: List[str] = []
     if until_str:
-        dt.date.fromisoformat(until_str)  # validate ISO date
+        if parse_iso_date_safe(until_str) is None:
+            print(f"[ERROR] Invalid `--until` `{until_str}` (expected valid ISO date `YYYY-MM-DD`).")
+            return 1
         if f"until:{until_str}" not in clean_note:
             tags.append(f"until:{until_str}")
     for r in reqs or []:
@@ -543,6 +771,7 @@ def cmd_trail(
     if tags:
         clean_note = f"{clean_note} {' '.join(tags)}".strip()
     line = f"{day} | {symbol} | {clean_target} | {clean_note}\n"
+    tf.parent.mkdir(parents=True, exist_ok=True)
     if not tf.exists():
         tf.write_text(TRAILS_HEADER, encoding="utf-8")
     else:
@@ -554,28 +783,45 @@ def cmd_trail(
         os.write(fd, line.encode("utf-8"))
     finally:
         os.close(fd)
-    print(f"Dropped trail footprint in `{tf.name}`:\n  {line.strip()}")
+    print(f"Recorded trail outcome in `{tf}`:\n  {line.strip()}")
     for hint in check_compaction_hints([tf]):
         print(f"[Compaction Hint] {hint}")
     return 0
 
 
-def cmd_smell(ws_file_str: str, today_str: Optional[str]) -> int:
-    ws_path = Path(ws_file_str).resolve()
-    if not ws_path.exists():
-        print(f"[ERROR] Workspace index not found: {ws_path}")
+def cmd_smell(
+    ws_file_str: str,
+    today_str: Optional[str],
+    target_filter: Optional[str] = None,
+    active_limit: Optional[int] = None,
+) -> int:
+    ws_path, ws_err = resolve_workspace_arg(ws_file_str)
+    if ws_path is None:
+        print(f"[ERROR] {ws_err}")
         return 1
+    if today_str:
+        parsed_today = parse_iso_date_safe(today_str)
+        if parsed_today is None:
+            print(f"[ERROR] Invalid `--today` `{today_str}` (expected valid ISO date `YYYY-MM-DD`).")
+            return 1
+        today = parsed_today
+    else:
+        today = dt.date.today()
+
     ctx = load_workspace(ws_path)
-    today = dt.date.fromisoformat(today_str) if today_str else dt.date.today()
     tfiles: List[Path] = ctx["trails_files"]  # type: ignore[assignment]
     runs_dir: Path = ctx["runs_dir"]  # type: ignore[assignment]
-    summary = evaluate_trails(tfiles, today)
-    existing = [p.name for p in tfiles if p.exists()]
-    print(f"=== SOP.md STIGMERGY SMELL REPORT (today={today}, sources={len(existing)}) ===")
+    summary = evaluate_trails(tfiles, today, target_filter=target_filter)
+    existing = [p.name for p in tfiles if p.is_file()]
+    filt_str = f", filter='{target_filter}'" if target_filter else ""
+    print(f"=== SOP.md ROUTING LOG REPORT (today={today}, sources={len(existing)}{filt_str}) ===")
+    for lerr in ctx.get("load_errors", []):  # type: ignore[union-attr]
+        print(f"   [WARN] {lerr}")
     if not any(summary.values()):
-        print("   (Untouched grass — no trail footprints recorded yet.)")
+        msg = f"No routing entries matching `{target_filter}`." if target_filter else "No routing entries recorded yet."
+        print(f"   ({msg})")
     else:
-        print_trails_summary(summary, indent="   ")
+        print_trails_summary(summary, indent="   ", active_limit=active_limit)
     lint_issues: List[str] = []
     for tf in tfiles:
         lint_issues.extend(lint_trails_file(tf))
@@ -604,6 +850,8 @@ def collect_sop_files(target: Path) -> List[Path]:
         return [target]
     candidates: List[Path] = []
     for fp in sorted(target.rglob("*.md")):
+        if not fp.is_file():
+            continue
         if "templates" in fp.parts or ".git" in fp.parts:
             continue
         if fp.name == "SOP.md" or fp.name.endswith(".sop.md"):
@@ -628,7 +876,11 @@ def cmd_validate(target_str: str) -> int:
 
     for sop_path in sop_files:
         rel = sop_path.relative_to(target if target.is_dir() else target.parent)
-        fm, body = parse_frontmatter(sop_path.read_text(encoding="utf-8"))
+        raw_txt, read_err = safe_read_text(sop_path)
+        if raw_txt is None:
+            errors.append(f"{rel}: {read_err}")
+            continue
+        fm, body = parse_frontmatter(raw_txt)
 
         if fm is None:
             errors.append(f"{rel}: Missing YAML frontmatter (`--- ... ---`).")
@@ -656,9 +908,10 @@ def cmd_validate(target_str: str) -> int:
             continue
 
         if kind == "master":
-            for m_req in ("state_file", "units"):
-                if m_req not in fm:
-                    errors.append(f"{rel}: Master SOP missing required field `{m_req}`.")
+            if "state_file" in fm and not str(fm.get("state_file", "")).strip():
+                errors.append(f"{rel}: Master SOP `state_file` cannot be empty when declared.")
+            if "units" not in fm:
+                errors.append(f"{rel}: Master SOP missing required field `units`.")
             units = fm.get("units")
             if isinstance(units, list) and units:
                 ws_file = find_nearest_workspace(sop_path)
@@ -670,19 +923,19 @@ def cmd_validate(target_str: str) -> int:
                 for uitem in units:
                     uref, _ = normalize_unit_entry(uitem)
                     resolved = resolve_unit_ref(uref, sop_path, registry)
-                    if not resolved or not resolved.exists():
+                    if not resolved or not resolved.is_file():
                         errors.append(f"{rel}: Broken Sub-SOP reference -> `{uref}`")
             else:
                 errors.append(f"{rel}: `units` must be a non-empty YAML list.")
 
         elif kind == "sub":
-            for s_req in ("inputs", "outputs"):
-                if s_req not in fm or not isinstance(fm.get(s_req), list):
-                    errors.append(f"{rel}: Sub-SOP must declare `{s_req}` as a list contract.")
+            for s_opt in ("inputs", "outputs"):
+                if s_opt in fm and not isinstance(fm.get(s_opt), list):
+                    errors.append(f"{rel}: Sub-SOP `{s_opt}` must be a YAML list when declared.")
             if not RFC2119_PATTERN.search(body):
                 warnings.append(f"{rel}: Sub-SOP body contains no RFC 2119 invariants (MUST / MUST NOT / SHOULD).")
             if "field notes" not in body.lower() and "备忘" not in body:
-                warnings.append(f"{rel}: Sub-SOP should include a `Field Notes` living tacit knowledge section.")
+                warnings.append(f"{rel}: Sub-SOP should include a `Field Notes` operational lessons section.")
             notes = extract_field_notes(body)
             if len(notes) > 12:
                 warnings.append(f"{rel}: `Field Notes` has {len(notes)} entries (>12 soft cap; consolidate recommended).")
@@ -700,10 +953,19 @@ def cmd_validate(target_str: str) -> int:
     return 0
 
 
+def _has_non_url_hardcoded_env(body: str, ev: str) -> bool:
+    """Return True if `ev` (>= 16 chars) appears in prose outside URLs and Field Notes historical links."""
+    if len(ev) < 16 or ev not in body:
+        return False
+    main_body = re.split(r"^##\s+Field Notes", body, maxsplit=1, flags=re.IGNORECASE | re.MULTILINE)[0]
+    stripped_urls = re.sub(r"https?://[^\s)`\"'>]+", "", main_body)
+    return ev in stripped_urls
+
+
 def cmd_validate_graph(ws_file_str: str) -> int:
-    ws_path = Path(ws_file_str).resolve()
-    if not ws_path.exists():
-        print(f"[ERROR] Workspace index not found: {ws_path}")
+    ws_path, ws_err = resolve_workspace_arg(ws_file_str)
+    if ws_path is None:
+        print(f"[ERROR] {ws_err}")
         return 1
 
     ctx = load_workspace(ws_path)
@@ -718,34 +980,43 @@ def cmd_validate_graph(ws_file_str: str) -> int:
 
     for cyc_msg in ctx.get("extends_cycles", []):  # type: ignore[union-attr]
         errors.append(f"[CYCLE] {cyc_msg}")
+    for lerr in ctx.get("load_errors", []):  # type: ignore[union-attr]
+        errors.append(lerr)
 
     for alias, mp in mounts.items():
         if not mp.exists():
             errors.append(f"Mount `@{alias}` points to missing directory: {mp}")
 
     for uri, up in registry.items():
-        if not up.exists():
+        if not up.is_file():
             errors.append(f"Registry `{uri}` points to missing file: {up}")
             continue
-        ufm, ubody = parse_frontmatter(up.read_text(encoding="utf-8"))
+        raw_txt, read_err = safe_read_text(up)
+        if raw_txt is None:
+            errors.append(f"{up.name}: {read_err}")
+            continue
+        ufm, ubody = parse_frontmatter(raw_txt)
         if not ufm:
             errors.append(f"{up.name}: Missing frontmatter.")
             continue
         notes = extract_field_notes(ubody)
         if len(notes) > 12:
             warnings.append(f"{uri}: Field Notes has {len(notes)} entries (>12 soft cap; consolidate recommended).")
-        # Anti-drift check: warn if long non-trivial env constants are hardcoded inside unit bodies
         for ek, ev in env.items():
-            if len(ev) >= 8 and ev in ubody:
+            if _has_non_url_hardcoded_env(ubody, ev):
                 warnings.append(
                     f"[ENV-SSOT] {uri} hardcodes env value `{ev}`; reference `env.{ek}` symbolically instead."
                 )
 
     for mpath in masters:
-        if not mpath.exists():
+        if not mpath.is_file():
             errors.append(f"Master SOP not found: {mpath}")
             continue
-        fm, _ = parse_frontmatter(mpath.read_text(encoding="utf-8"))
+        m_txt, m_err = safe_read_text(mpath)
+        if m_txt is None:
+            errors.append(f"{mpath.name}: {m_err}")
+            continue
+        fm, _ = parse_frontmatter(m_txt)
         if not fm:
             errors.append(f"{mpath.name}: Missing frontmatter.")
             continue
@@ -757,11 +1028,15 @@ def cmd_validate_graph(ws_file_str: str) -> int:
         for uitem in units:
             uref, binds = normalize_unit_entry(uitem)
             upath = resolve_unit_ref(uref, mpath, registry)
-            if not upath or not upath.exists():
+            if not upath or not upath.is_file():
                 errors.append(f"{mpath.name}: Unresolved unit reference `{uref}`")
                 continue
             adj[mpath].append(upath)
-            ufm, _ = parse_frontmatter(upath.read_text(encoding="utf-8"))
+            u_txt, u_err = safe_read_text(upath)
+            if u_txt is None:
+                errors.append(f"{upath.name}: {u_err}")
+                continue
+            ufm, _ = parse_frontmatter(u_txt)
             if not ufm:
                 errors.append(f"{upath.name}: Missing frontmatter.")
                 continue
@@ -781,22 +1056,24 @@ def cmd_validate_graph(ws_file_str: str) -> int:
             available.update(str(o) for o in u_out)
 
             if ufm.get("kind") == "master":
-                # Recursively collect nested Master -> Master/Sub edges for arbitrary-depth cycle detection
                 expand_stack: List[Path] = [upath]
                 expanded: Set[Path] = set()
                 while expand_stack:
                     cur_m = expand_stack.pop()
-                    if cur_m in expanded or not cur_m.exists():
+                    if cur_m in expanded or not cur_m.is_file():
                         continue
                     expanded.add(cur_m)
-                    cm_fm, _ = parse_frontmatter(cur_m.read_text(encoding="utf-8"))
+                    cm_txt, _ = safe_read_text(cur_m)
+                    if cm_txt is None:
+                        continue
+                    cm_fm, _ = parse_frontmatter(cm_txt)
                     if not cm_fm or cm_fm.get("kind") != "master":
                         continue
                     adj.setdefault(cur_m, [])
                     for su in (cm_fm.get("units", []) if isinstance(cm_fm.get("units"), list) else []):
                         sref, _ = normalize_unit_entry(su)
                         spath = resolve_unit_ref(sref, cur_m, registry)
-                        if spath and spath.exists():
+                        if spath and spath.is_file():
                             if spath not in adj[cur_m]:
                                 adj[cur_m].append(spath)
                             if spath not in expanded:
@@ -842,119 +1119,158 @@ def cmd_validate_graph(ws_file_str: str) -> int:
     return 0
 
 
-def cmd_activate(ws_file_str: str, query: str, unit_filter: Optional[str], today_str: Optional[str] = None) -> int:
-    ws_path = Path(ws_file_str).resolve()
-    if not ws_path.exists():
-        print(f"[ERROR] Workspace index not found: {ws_path}")
+def cmd_activate(
+    ws_file_str: str,
+    query: str,
+    unit_filter: Optional[str],
+    today_str: Optional[str] = None,
+    all_trails: bool = False,
+) -> int:
+    ws_path, ws_err = resolve_workspace_arg(ws_file_str)
+    if ws_path is None:
+        print(f"[ERROR] {ws_err}")
         return 1
+    if today_str:
+        parsed_today = parse_iso_date_safe(today_str)
+        if parsed_today is None:
+            print(f"[ERROR] Invalid `--today` `{today_str}` (expected valid ISO date `YYYY-MM-DD`).")
+            return 1
+        today = parsed_today
+    else:
+        today = dt.date.today()
 
     ctx = load_workspace(ws_path)
-    ws_dir: Path = ctx["ws_dir"]  # type: ignore[assignment]
     env: Dict[str, str] = ctx["env"]  # type: ignore[assignment]
+    mounts: Dict[str, Path] = ctx["mounts"]  # type: ignore[assignment]
     registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
     masters: List[Path] = ctx["masters"]  # type: ignore[assignment]
     runs_dir: Path = ctx["runs_dir"]  # type: ignore[assignment]
     tfiles: List[Path] = ctx["trails_files"]  # type: ignore[assignment]
-    today = dt.date.fromisoformat(today_str) if today_str else dt.date.today()
 
     q = query.lower()
-    best_score, best_master, best_fm = 0, None, None
+    best_score, best_master, best_fm, best_body = 0, None, None, ""
     for mp in masters:
-        if not mp.exists():
+        if not mp.is_file():
             continue
-        fm, _ = parse_frontmatter(mp.read_text(encoding="utf-8"))
+        m_txt, _ = safe_read_text(mp)
+        if m_txt is None:
+            continue
+        fm, mbody = parse_frontmatter(m_txt)
         if not fm:
             continue
         score = 0
         for t in (fm.get("triggers", []) if isinstance(fm.get("triggers"), list) else []):
-            if str(t).lower() in q:
+            t_low = str(t).lower()
+            if t_low and (t_low in q or q in t_low):
                 score += 3
         for tok in re.split(r"[\s_-]+", f"{fm.get('id', '')} {fm.get('title', '')}".lower()):
-            if len(tok) >= 3 and tok in q:
+            if len(tok) >= 2 and tok in q:
                 score += 1
         if score > best_score:
-            best_score, best_master, best_fm = score, mp, fm
+            best_score, best_master, best_fm, best_body = score, mp, fm, mbody
 
     if not best_master or not best_fm:
-        print(f"[MISS] No Master SOP matched intent query: `{query}`")
+        print(f"[MISS] No Master SOP matched intent query: `{query}` (checked {len(masters)} Master SOP(s) via `{ws_path.name}`)")
         return 1
 
     mid = str(best_fm.get("id"))
     units = best_fm.get("units", []) if isinstance(best_fm.get("units"), list) else []
     selected: List[Tuple[str, Path, Dict[str, str]]] = []
     notes_pack: List[Tuple[str, List[str]]] = []
+    combined_bodies = [best_body]
 
     for uitem in units:
         uref, binds = normalize_unit_entry(uitem)
         upath = resolve_unit_ref(uref, best_master, registry)
-        if not upath or not upath.exists():
+        if not upath or not upath.is_file():
             continue
-        if unit_filter and not uref.startswith("sop://shared/"):
+        if unit_filter and not uref.startswith("sop://"):
             if unit_filter.lower() not in uref.lower():
                 continue
         selected.append((uref, upath, binds))
-        _, ubody = parse_frontmatter(upath.read_text(encoding="utf-8"))
-        fn = extract_field_notes(ubody)
-        if fn:
-            notes_pack.append((uref, fn))
+        u_txt, _ = safe_read_text(upath)
+        if u_txt is not None:
+            _, ubody = parse_frontmatter(u_txt)
+            combined_bodies.append(ubody)
+            fn = extract_field_notes(ubody)
+            if fn:
+                notes_pack.append((uref, fn))
 
+    # Also check inherited parent runs_dirs or local runs_dir without full-disk rglob("*")
     active_runs: List[Tuple[Path, Dict[str, object]]] = []
-    if runs_dir.exists():
-        for rf in sorted(runs_dir.rglob("run.yaml")):
-            if RUNS_ARCHIVE_DIRNAME in rf.relative_to(runs_dir).parts:
+    candidate_runs_dirs = [runs_dir]
+    master_runs = (best_master.parent.parent / "runs").resolve()
+    if master_runs not in candidate_runs_dirs:
+        candidate_runs_dirs.append(master_runs)
+    for rdir in candidate_runs_dirs:
+        if not rdir.is_dir():
+            continue
+        for rf in sorted(rdir.rglob("run.yaml")):
+            if RUNS_ARCHIVE_DIRNAME in rf.relative_to(rdir).parts:
                 continue
-            rdata = parse_yaml_block(rf.read_text(encoding="utf-8"))
+            r_txt, _ = safe_read_text(rf)
+            if r_txt is None:
+                continue
+            rdata = parse_yaml_block(r_txt)
             st = str(rdata.get("status", ""))
             touches = rdata.get("also_touches", []) if isinstance(rdata.get("also_touches"), list) else []
             if st in ("running", "blocked", "awaiting_signoff") and (rdata.get("sop_id") == mid or mid in touches):
                 active_runs.append((rf, rdata))
 
     act_paths = list(dict.fromkeys([ws_path, best_master] + [p for _, p, _ in selected] + [r for r, _ in active_runs]))
-    act_bytes = sum(p.stat().st_size for p in act_paths if p.exists())
-    all_files = [p for p in ws_dir.rglob("*") if p.is_file() and ".git" not in p.parts and "__pycache__" not in p.parts]
-    total_bytes = sum(p.stat().st_size for p in all_files)
+    act_bytes = sum(p.stat().st_size for p in act_paths if p.is_file())
+    joined_text = "\n".join(combined_bodies)
+    used_mounts = [(alias, mp) for alias, mp in mounts.items() if f"@{alias}" in joined_text]
 
-    print(f'=== SOP.md SPARSE ACTIVATION PACK (Query: "{query}") ===')
+    print(f'=== SOP.md ACTIVATION PACK (Query: "{query}") ===')
     print(f"Master   : `{mid}` — {best_fm.get('title')} (gate={best_fm.get('gate')})")
+    print(f"Source   : {best_master}")
     if env:
         env_preview = " | ".join(f"{k}={v}" for k, v in env.items())
-        print(f"Env SSOT : {env_preview}")
-    print(f"\n1. Activated Procedural Nodes ({len(selected)}):")
-    for idx, (uref, _, binds) in enumerate(selected, start=1):
-        b_str = f"  bind={binds}" if binds else ""
-        print(f"   {idx}. {uref}{b_str}")
+        print(f"Env      : {env_preview}")
+    if used_mounts:
+        print("Mounts   : " + " | ".join(f"@{a}={p}" for a, p in used_mounts))
 
-    print(f"\n2. Auto-Resumed Episodic Runs ({len(active_runs)}):")
+    print(f"\n1. Activated Units ({len(selected)}):")
+    for idx, (uref, upath, binds) in enumerate(selected, start=1):
+        b_str = f"  bind={binds}" if binds else ""
+        print(f"   {idx}. {uref} -> {upath}{b_str}")
+
+    print(f"\n2. Unfinished Runs ({len(active_runs)}):")
     if not active_runs:
-        print("   (None — ready to initialize a fresh run.yaml)")
-    for _, rdata in active_runs:
-        print(f"   - `{rdata.get('run_id')}` [status={rdata.get('status')}, stage={rdata.get('stage')}]")
+        print("   (None)")
+    for rf, rdata in active_runs:
+        print(f"   - `{rdata.get('run_id')}` [status={rdata.get('status')}, stage={rdata.get('stage')}] ({rf})")
         for b in (rdata.get("blockers", []) if isinstance(rdata.get("blockers"), list) else []):
             print(f"     * blocker: {b}")
 
-    print("\n3. Inherited Living Memory (`Field Notes`):")
+    print("\n3. Field Notes:")
+    if not notes_pack:
+        print("   (None)")
     for uref, notes in notes_pack:
         for n in notes:
             print(f"   [{uref}] {n}")
 
     trails_summary = evaluate_trails(tfiles, today)
     if any(trails_summary.values()):
-        print(f"\n4. Stigmergic Trail Routing (today={today}):")
-        print_trails_summary(trails_summary, indent="   ")
+        limit = None if all_trails else ACTIVATE_DEFAULT_ACTIVE_TRAIL_LIMIT
+        print(f"\n4. Routing State (today={today}):")
+        print_trails_summary(trails_summary, indent="   ", active_limit=limit)
 
-    reduction = (1.0 - act_bytes / total_bytes) * 100.0 if total_bytes else 0.0
-    print("\n5. Sparse Activation Footprint:")
-    print(f"   - Activated: {len(act_paths)}/{len(all_files)} files ({act_bytes:,}/{total_bytes:,} bytes, {reduction:.1f}% filtered)")
+    print(f"\n5. Activated Context Size: {len(act_paths)} file(s) ({act_bytes:,} bytes)")
     hints = check_compaction_hints(tfiles, runs_dir)
     if hints:
-        print("\n6. Compaction Hints (Hot/Cold Consolidation):")
+        print("\n6. Compaction Hints:")
         for h in hints:
             print(f"   - {h}")
     return 0
 
 
 def cmd_impact(ws_file_str: str, target_ref: str) -> int:
-    ws_path = Path(ws_file_str).resolve()
+    ws_path, ws_err = resolve_workspace_arg(ws_file_str)
+    if ws_path is None:
+        print(f"[ERROR] {ws_err}")
+        return 1
     ctx = load_workspace(ws_path)
     registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
     masters: List[Path] = ctx["masters"]  # type: ignore[assignment]
@@ -963,9 +1279,12 @@ def cmd_impact(ws_file_str: str, target_ref: str) -> int:
 
     hits: List[Tuple[str, str]] = []
     for mp in masters:
-        if not mp.exists():
+        if not mp.is_file():
             continue
-        fm, _ = parse_frontmatter(mp.read_text(encoding="utf-8"))
+        m_txt, _ = safe_read_text(mp)
+        if m_txt is None:
+            continue
+        fm, _ = parse_frontmatter(m_txt)
         if not fm:
             continue
         for uitem in (fm.get("units", []) if isinstance(fm.get("units"), list) else []):
@@ -974,14 +1293,17 @@ def cmd_impact(ws_file_str: str, target_ref: str) -> int:
                 hits.append((str(fm.get("id")), str(fm.get("title"))))
                 break
 
-    print(f"Impact & Memory Propagation Radius for `{norm_ref}`: {len(hits)} Master thread(s)")
+    print(f"Impact Radius for `{norm_ref}`: {len(hits)} Master SOP(s)")
     for hid, title in hits:
         print(f"  - `{hid}` ({title})")
     return 0
 
 
 def cmd_graph(ws_file_str: str) -> int:
-    ws_path = Path(ws_file_str).resolve()
+    ws_path, ws_err = resolve_workspace_arg(ws_file_str)
+    if ws_path is None:
+        print(f"[ERROR] {ws_err}")
+        return 1
     ctx = load_workspace(ws_path)
     registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
     masters: List[Path] = ctx["masters"]  # type: ignore[assignment]
@@ -992,9 +1314,12 @@ def cmd_graph(ws_file_str: str) -> int:
     u_labels: Dict[str, str] = {}
 
     for mp in masters:
-        if not mp.exists():
+        if not mp.is_file():
             continue
-        fm, _ = parse_frontmatter(mp.read_text(encoding="utf-8"))
+        m_txt, _ = safe_read_text(mp)
+        if m_txt is None:
+            continue
+        fm, _ = parse_frontmatter(m_txt)
         if not fm:
             continue
         mid = str(fm.get("id"))
@@ -1003,8 +1328,9 @@ def cmd_graph(ws_file_str: str) -> int:
             uref, _ = normalize_unit_entry(uitem)
             uid = re.sub(r"[^a-zA-Z0-9_]", "_", uref)
             upath = resolve_unit_ref(uref, mp, registry)
-            if upath and upath.exists():
-                ufm, _ = parse_frontmatter(upath.read_text(encoding="utf-8"))
+            if upath and upath.is_file():
+                u_txt, _ = safe_read_text(upath)
+                ufm, _ = parse_frontmatter(u_txt or "")
                 lbl = str(ufm.get("id")) if ufm else upath.stem
             else:
                 lbl = uref
@@ -1017,9 +1343,11 @@ def cmd_graph(ws_file_str: str) -> int:
     print("flowchart LR")
     for mid, title in m_labels.items():
         sm = re.sub(r"[^a-zA-Z0-9_]", "_", mid)
-        print(f'    {sm}["Master: {mid}<br/>{title}"]')
+        safe_title = title.replace('"', "'")
+        print(f'    {sm}["Master: {mid}<br/>{safe_title}"]')
     for uid, label in u_labels.items():
-        print(f'    {uid}(["{label}<br/>mounted by {usage.get(uid, 1)} thread(s)"])')
+        safe_lbl = label.replace('"', "'")
+        print(f'    {uid}(["{safe_lbl}<br/>mounted by {usage.get(uid, 1)} master(s)"])')
     for mid, uid in edges:
         sm = re.sub(r"[^a-zA-Z0-9_]", "_", mid)
         print(f"    {sm} --> {uid}")
@@ -1027,28 +1355,62 @@ def cmd_graph(ws_file_str: str) -> int:
     return 0
 
 
+def insert_field_note(text: str, entry: str) -> str:
+    """Insert a bullet inside `## Field Notes` (or create `## Field Notes` if absent) so extract_field_notes always reads it."""
+    lines = text.splitlines()
+    sec_start: Optional[int] = None
+    sec_end = len(lines)
+    for idx, ln in enumerate(lines):
+        if sec_start is None:
+            if re.match(r"^##\s+Field Notes", ln, re.IGNORECASE):
+                sec_start = idx
+        elif ln.startswith("## "):
+            sec_end = idx
+            break
+
+    if sec_start is None:
+        base = text.rstrip("\n")
+        return f"{base}\n\n## Field Notes\n\n{entry}\n"
+
+    insert_at = sec_end
+    while insert_at > sec_start + 1 and not lines[insert_at - 1].strip():
+        insert_at -= 1
+    updated = lines[:insert_at] + [entry] + lines[insert_at:]
+    return "\n".join(updated) + "\n"
+
+
 def cmd_backprop(ws_file_str: str, unit_ref: str, title: str, note: str) -> int:
-    ws_path = Path(ws_file_str).resolve()
+    ws_path, ws_err = resolve_workspace_arg(ws_file_str)
+    if ws_path is None:
+        print(f"[ERROR] {ws_err}")
+        return 1
     ctx = load_workspace(ws_path)
     registry: Dict[str, Path] = ctx["registry"]  # type: ignore[assignment]
     norm_ref = unit_ref if unit_ref.startswith("sop://") else f"sop://{unit_ref}"
     upath = registry.get(norm_ref)
-    if not upath or not upath.exists():
+    if not upath or not upath.is_file():
         print(f"[ERROR] Registered unit not found: `{norm_ref}`")
         return 1
 
+    clean_title = " ".join(title.splitlines()).strip()
+    clean_note = " ".join(note.splitlines()).strip()
+    if not clean_title or not clean_note:
+        print("[ERROR] Both `--title` and `--note` must be non-empty.")
+        return 1
+
     ym = dt.date.today().strftime("%Y-%m")
-    entry = f"- [verified: {ym}] **{title}**: {note}"
-    text = upath.read_text(encoding="utf-8")
-    if title in text and note in text:
+    entry = f"- [verified: {ym}] **{clean_title}**: {clean_note}"
+    text, read_err = safe_read_text(upath)
+    if text is None:
+        print(f"[ERROR] {read_err}")
+        return 1
+    if clean_title in text and clean_note in text:
         print(f"[SKIP] Field Note already exists in `{norm_ref}`.")
         return 0
-    if not text.endswith("\n"):
-        text += "\n"
-    text += entry + "\n"
-    upath.write_text(text, encoding="utf-8")
-    print(f"Backpropagated Field Note into `{norm_ref}` ({upath.name}):\n  + {entry}\n")
-    return cmd_impact(ws_file_str, norm_ref)
+    new_text = insert_field_note(text, entry)
+    upath.write_text(new_text, encoding="utf-8")
+    print(f"Recorded Field Note in `{norm_ref}` ({upath.name}):\n  + {entry}\n")
+    return cmd_impact(str(ws_path), norm_ref)
 
 
 def cmd_sanitize(target_str: str, allow_domains: List[str]) -> int:
@@ -1104,11 +1466,15 @@ def cmd_sanitize(target_str: str, allow_domains: List[str]) -> int:
 
 def cmd_init_run(master_sop_str: str, run_name: str) -> int:
     master_path = Path(master_sop_str).resolve()
-    if not master_path.exists():
+    if not master_path.is_file():
         print(f"[ERROR] File not found: {master_path}")
         return 1
 
-    fm, _ = parse_frontmatter(master_path.read_text(encoding="utf-8"))
+    m_txt, read_err = safe_read_text(master_path)
+    if m_txt is None:
+        print(f"[ERROR] {read_err}")
+        return 1
+    fm, _ = parse_frontmatter(m_txt)
     if not fm or fm.get("kind") != "master":
         print(f"[ERROR] `{master_path.name}` is not a valid `kind: master` SOP.")
         return 1
@@ -1160,8 +1526,9 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
         upath = resolve_unit_ref(uref, master_path, registry)
         uid = Path(uref).stem.replace(".sop", "")
         ugate = "auto"
-        if upath and upath.exists():
-            ufm, _ = parse_frontmatter(upath.read_text(encoding="utf-8"))
+        if upath and upath.is_file():
+            u_txt, _ = safe_read_text(upath)
+            ufm, _ = parse_frontmatter(u_txt or "")
             if ufm:
                 uid = str(ufm.get("id", uid))
                 ugate = str(ufm.get("gate", ugate))
@@ -1179,71 +1546,80 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
     return 0
 
 
-def main() -> int:
+def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="sop_cli.py",
-        description=f"Domain-agnostic validator, sanitizer, Procedural Memory Graph & Stigmergy CLI for SOP.md (v{CLI_VERSION}).",
+        description=f"Domain-agnostic workflow contract validator, routing log evaluator & hygiene scanner for SOP.md (v{CLI_VERSION}).",
     )
     parser.add_argument("--version", action="version", version=f"sop-md {CLI_VERSION}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_val = sub.add_parser("validate", help="Validate SOP.md / *.sop.md contracts and unit links.")
-    p_val.add_argument("path")
+    p_val.add_argument("path", nargs="?", default=".")
 
-    p_vg = sub.add_parser("validate-graph", help="Validate a sop-workspace.yaml procedural memory graph.")
-    p_vg.add_argument("workspace")
+    p_vg = sub.add_parser("validate-graph", help="Validate a sop-workspace.yaml workflow graph (accepts file or directory).")
+    p_vg.add_argument("workspace", nargs="?", default=".")
 
-    p_act = sub.add_parser("activate", help="Intent-driven sparse activation, run.yaml resume & live stigmergy smell.")
-    p_act.add_argument("workspace")
+    p_act = sub.add_parser("activate", help="Intent-driven SOP activation, run.yaml resume & routing log summary.")
+    p_act.add_argument("workspace", nargs="?", default=".")
     p_act.add_argument("--query", required=True)
-    p_act.add_argument("--unit", default=None, help="Optional filter to narrow non-shared platform/unit nodes.")
+    p_act.add_argument("--unit", default=None, help="Optional filter to narrow non-shared local unit nodes.")
     p_act.add_argument("--today", default=None, help="Optional YYYY-MM-DD reference date for trail decay.")
+    p_act.add_argument("--all-trails", action="store_true", help="Print all active trail targets without top-10 cap.")
 
-    p_tr = sub.add_parser("trail", help="Atomically append a canonical 1-line stigmergic footprint (+/-/x/~/!) to trails.log.")
-    p_tr.add_argument("workspace")
-    p_tr.add_argument("symbol", choices=["+", "-", "x", "~", "!"])
-    p_tr.add_argument("target")
-    p_tr.add_argument("note")
+    p_tr = sub.add_parser("trail", help="Atomically append a canonical 1-line outcome (+/-/x/~/!) to trails.log.")
+    p_tr.add_argument("trail_args", nargs="+", metavar="[workspace] <+|-|x|~|!> <target> <note>")
     p_tr.add_argument("--date", default=None, help="Optional YYYY-MM-DD date (default: today).")
-    p_tr.add_argument("--until", default=None, help="Optional YYYY-MM-DD cooldown expiry for `~` footprints.")
+    p_tr.add_argument("--until", default=None, help="Optional YYYY-MM-DD cooldown expiry for `~` entries.")
     p_tr.add_argument("--req", action="append", default=[], help="Optional precondition gate token (e.g. `stars>=25`, repeatable).")
+    p_tr.add_argument("--local", action="store_true", help="Write to child directory trails.log instead of inherited hub trails.log.")
 
-    p_sm = sub.add_parser("smell", help="Evaluate live half-life decayed stigmergic trails across workspace + extends.")
-    p_sm.add_argument("workspace")
+    p_sm = sub.add_parser("smell", help="Evaluate read-time half-life decayed routing logs across workspace + extends.")
+    p_sm.add_argument("workspace", nargs="?", default=".")
     p_sm.add_argument("--today", default=None, help="Optional YYYY-MM-DD date (default: today).")
+    p_sm.add_argument("--target", default=None, help="Optional case-insensitive target substring filter.")
+    p_sm.add_argument("--limit", type=int, default=None, help="Optional cap on `[ACTIVE]` targets displayed.")
 
-    p_imp = sub.add_parser("impact", help="Show all Master SOPs mounting a shared unit (blast/propagation radius).")
+    p_imp = sub.add_parser("impact", help="Show all Master SOPs mounting a shared unit.")
     p_imp.add_argument("workspace")
     p_imp.add_argument("unit_ref")
 
-    p_g = sub.add_parser("graph", help="Render the workspace Procedural Memory Graph as a Mermaid flowchart.")
-    p_g.add_argument("workspace")
+    p_g = sub.add_parser("graph", help="Render the workspace Master -> Unit graph as a Mermaid flowchart.")
+    p_g.add_argument("workspace", nargs="?", default=".")
 
-    p_bp = sub.add_parser("backprop", help="Append a verified pattern-level Field Note to a shared unit.")
+    p_bp = sub.add_parser("backprop", help="Insert a verified Field Note bullet into a registered unit's `## Field Notes` section.")
     p_bp.add_argument("workspace")
     p_bp.add_argument("unit_ref")
     p_bp.add_argument("--title", required=True)
     p_bp.add_argument("--note", required=True)
 
-    p_san = sub.add_parser("sanitize", help="Scan files for leaked local paths, secrets, profile IDs, or private emails.")
-    p_san.add_argument("path")
+    p_san = sub.add_parser("sanitize", help="Lightweight pre-commit scan for local paths, common token prefixes, or private emails.")
+    p_san.add_argument("path", nargs="?", default=".")
     p_san.add_argument("--allow-domain", action="append", default=[])
 
     p_init = sub.add_parser("init-run", help="Initialize a new run.yaml instance from a Master SOP.")
     p_init.add_argument("master_sop")
     p_init.add_argument("--name", required=True)
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.command == "validate":
         return cmd_validate(args.path)
     if args.command == "validate-graph":
         return cmd_validate_graph(args.workspace)
     if args.command == "activate":
-        return cmd_activate(args.workspace, args.query, args.unit, args.today)
+        return cmd_activate(args.workspace, args.query, args.unit, args.today, args.all_trails)
     if args.command == "trail":
-        return cmd_trail(args.workspace, args.symbol, args.target, args.note, args.date, args.until, args.req)
+        targs = args.trail_args
+        if len(targs) == 3 and targs[0] in VALID_TRAIL_SYMBOLS:
+            ws_arg, sym, tgt, note = ".", targs[0], targs[1], targs[2]
+        elif len(targs) == 4:
+            ws_arg, sym, tgt, note = targs[0], targs[1], targs[2], targs[3]
+        else:
+            print("[ERROR] Usage: sop_cli.py trail [workspace_or_dir] <+|-|x|~|!> <target> \"<note>\"")
+            return 1
+        return cmd_trail(ws_arg, sym, tgt, note, args.date, args.until, args.req, args.local)
     if args.command == "smell":
-        return cmd_smell(args.workspace, args.today)
+        return cmd_smell(args.workspace, args.today, args.target, args.limit)
     if args.command == "impact":
         return cmd_impact(args.workspace, args.unit_ref)
     if args.command == "graph":

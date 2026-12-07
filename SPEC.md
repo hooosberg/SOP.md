@@ -1,6 +1,6 @@
 # `SOP.md` Specification (v0.3)
 
-- **Version**: `0.3.2`
+- **Version**: `0.3.3`
 - **Status**: Draft / Living Standard
 - **Originated by**: Hooosberg ([@hooosberg](https://hooosberg.com))
 - **DOI**: `10.5281/zenodo.24857581` (CERN Zenodo Concept DOI — resolves to latest release)
@@ -86,9 +86,10 @@ For multi-project workspaces where multiple Master SOPs share common guardrails,
 - `registry:` maps clean namespace keys (e.g., `shared/privacy-sanitize: "shared/privacy-sanitize.sop.md"`) to reusable Sub-SOP files.
 - Master SOPs reference registered units via `sop://<namespace-key>` (e.g., `sop://shared/privacy-sanitize`). Using colon-free keys in `registry:` ensures zero ambiguity across lightweight YAML parsers.
 
-### 3.4 Lazy Workspace Inheritance (`extends`) & Stigmergic Trails (`trails_file`)
-- `extends:` accepts an optional list of relative paths to parent `sop-workspace.yaml` hubs (e.g., `extends: ["../../shared-hub/sop-workspace.yaml"]`). Child workspaces lazily inherit parent `env`, `mounts`, `registry`, and `trails.log` without duplicating paths, while local declarations cleanly override inherited keys.
-- `trails_file:` (default `"trails.log"`) points to an append-only stigmergic pheromone log evaluated at read time.
+### 3.4 Workspace Inheritance (`extends`), Thin Anchors & Routing Logs (`trails_file`)
+- `extends:` accepts a relative path or list of relative paths to parent `sop-workspace.yaml` hubs (e.g., `extends: ["../shared-hub/sop-workspace.yaml"]`). Child workspaces inherit parent `env`, `mounts`, `registry`, `masters`, and `trails.log` without duplicating paths, while local declarations override inherited keys.
+- **Thin Anchor Pattern**: Sub-repositories or sibling project roots MAY place a minimal 4–5 line `sop-workspace.yaml` declaring only `workspace_version`, `name`, and `extends` (omitting `masters` and `trails_file`). Tooling automatically inherits parent `masters` for activation/validation and appends `trail` outcomes back to the inherited hub's `trails.log` unless `--local` or a local `trails_file` is explicitly specified.
+- `trails_file:` (default `"trails.log"`) points to an append-only time-decaying routing log evaluated at read time.
 
 ---
 
@@ -97,12 +98,12 @@ For multi-project workspaces where multiple Master SOPs share common guardrails,
 All `SOP.md` and `*.sop.md` files MUST use UTF-8 encoding and begin with a YAML frontmatter block validated against [`schema/sop-frontmatter.schema.json`](./schema/sop-frontmatter.schema.json).
 
 ### 4.1 Master SOP (`kind: master`)
-Required fields: `sop_version` (`"0.3"`), `id` (kebab-case), `kind: master`, `title`, `gate`, `state_file`, `units`.
-Optional recommended fields: `triggers` (keyword list for intent-driven sparse activation), `inputs`, `outputs`, `summary`, `last_verified`.
+Required fields: `sop_version` (`"0.3"`), `id` (kebab-case), `kind: master`, `title`, `gate`, `units`.
+Optional fields: `state_file` (defaults conceptually to `"runs/<run_id>/run.yaml"`, only needed when persisting multi-session runs), `triggers` (keyword list for intent-driven activation), `inputs`, `outputs`, `summary`, `last_verified`.
 
 ### 4.2 Sub-SOP (`kind: sub`)
-Required fields: `sop_version`, `id`, `kind: sub`, `title`, `inputs` (list), `outputs` (list), `gate`.
-Optional fields: `status` (`active` | `experimental` | `deprecated`), `resources` (`isolation`, `mutex`), `summary`, `last_verified`.
+Required fields: `sop_version`, `id`, `kind: sub`, `title`, `gate`.
+Optional fields: `inputs` (list — required for data-step units, optional for cross-cutting policy/guardrail units), `outputs` (list), `status` (`active` | `experimental` | `deprecated`), `resources` (`isolation`, `mutex`), `summary`, `last_verified`.
 
 ---
 
