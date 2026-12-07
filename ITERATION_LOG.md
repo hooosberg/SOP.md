@@ -6,6 +6,23 @@ This log records sanitized engineering findings, empirical usage observations, d
 
 ---
 
+<a id="v036"></a>
+## `v0.3.6` (2026-12-07) — Real-Session Telemetry Audit, Scoped Activation, Dual-Frame MCP Hardening & 16-Thread Barrier Monkey Tests
+
+### 1. Empirical Findings from Live MCP Agent Sessions & Adversarial Monkey Testing
+1. **GUI MCP Host `/` Working Directory Trap**: Desktop IDE/GUI hosts spawn stdio MCP subprocesses with `cwd = "/"`, causing omitted `workspace` arguments (`default: "."`) to fail upward discovery.
+2. **Unscoped `trails.log` Context Expansion in `activate`**: Multi-project hubs with 30+ cross-channel routing entries appended all verbose `latest` notes to unrelated single-domain SOP activations, inflating MCP payloads past host inline-display thresholds.
+3. **Phrase-Containment Blind Spot & Blind `[MISS]` Errors**: Strict `trigger in query` substring checks missed multi-word rephrasings sharing core tokens (e.g., `"store review"` vs. `"check store comments"`) and CJK natural-language queries, while `[MISS]` responses omitted the workspace's `available_masters` catalog.
+4. **Parser, Concurrency & Transport Chaos Traps**: Adversarial monkey testing surfaced `split(":", 1)` truncation on unquoted `sop://` map keys, malformed MCP argument types (`limit: "all"`) terminating the daemon, `contextlib.redirect_stdout` thread races under `threading.Barrier(16)`, and prefix-substring false deduplication (`Pattern-1` vs. `Pattern-10`) in `backprop`.
+
+### 2. Kernel Upgrades & Verification
+- **Workspace Recovery & Level-0 Standalone Support**: Added MCP `initialize` `roots` (`file://`) extraction, session workspace memory, `SOP_WORKSPACE` env fallback, `expanduser()`, and zero-config synthesis for standalone Level-0 `SOP.md` repositories.
+- **Scoped Routing + Compact MCP Serialization**: Added optional `targets:` frontmatter, `O(N)` token-boundary target matching (preventing short slugs like `hn` from false-matching inside `"technology"`), compact `routing_guardrails`, and single-pass compact JSON in MCP responses (cutting multi-project hub activation payloads by **58%** and **216 -> 1 line** at **~3.4 ms** average latency).
+- **Hybrid Intent Scorer + `available_masters` + `sop_backprop`**: Added word-token + CJK 2-gram scoring, self-healing `[MISS]` catalogs, `initialize.instructions`, updated `SKILL.md` to MCP-first routing, and exposed locked atomic `sop_backprop` as the 5th MCP tool.
+- **Transport & Concurrency Torture Suite (`tests/test_sop_cli.py`)**: Added dual `NDJSON` + `Content-Length` binary stdio framing, JSON-RPC 2.0 batch support, cycle-safe filesystem traversal with a 10 MB cap, and 6 new conformance/chaos tests (22 unit tests total, all passing).
+
+---
+
 <a id="v035"></a>
 ## `v0.3.5` (2026-12-07) — Official MCP Registry Packaging (`server.json` & PyPI Ownership Marker)
 

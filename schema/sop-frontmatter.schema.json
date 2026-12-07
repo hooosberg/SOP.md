@@ -41,6 +41,13 @@
         "type": "string"
       }
     },
+    "targets": {
+      "type": "array",
+      "description": "Optional target slugs or prefix patterns (`slug*`) scoping `trails.log` entries returned during `activate`.",
+      "items": {
+        "type": "string"
+      }
+    },
     "gate": {
       "type": "string",
       "enum": ["auto", "checkpoint", "human_signoff"]

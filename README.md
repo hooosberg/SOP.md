@@ -87,7 +87,7 @@ python3 -m unittest discover -s tests -v
 - **MCP Clients** (Claude Code, Cursor, Codex, Antigravity): Register `uvx sop-md mcp` as a stdio MCP server.
 - **GitHub Actions**:
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.5
+- uses: hooosberg/SOP.md@v0.3.6
   with:
     path: "."
     workspace: "sop-workspace.yaml" # optional
@@ -112,6 +112,7 @@ Rather than rewriting this core overview on every code iteration—or claiming g
 
 | Release Tag | Primary Empirical / Testing Finding | Kernel Adjustment & Verification |
 | :--- | :--- | :--- |
+| [**`v0.3.6`**](./ITERATION_LOG.md#v036) | GUI MCP hosts spawn in `/` cwd; multi-project `trails.log` inflated `activate` payloads; `sop://` map-key colon split & 16-thread concurrency/protocol fuzzing | Added MCP `roots` + Level-0 `SOP.md` auto-discovery, scoped `routing_guardrails` (-58% MCP payload), hybrid token + CJK 2-gram matcher with `[MISS]` catalog, `sop_backprop`, dual `NDJSON`/`Content-Length` framing & 22-test chaos suite |
 | [**`v0.3.5`**](./ITERATION_LOG.md#v035) | Official MCP Registry requires a root `server.json` manifest and PyPI README ownership marker (`mcp-name:`) | Added live-validated `server.json` (`io.github.hooosberg/sop-md`, `uvx sop-md mcp`) and PyPI ownership marker for Official MCP Registry publishing |
 | [**`v0.3.4`**](./ITERATION_LOG.md#v034) | Cold-start standards audit flagged `action.yml` CWE-78 interpolation, `NOASSERTION` license metadata, cross-file `trails.log` ordering bug, `run.yaml` parser mismatch, and missing machine interfaces | Unified root **MIT `LICENSE`**; `env:`-safe `action.yml`; sorted chronological trail replay & locked appends; `schema/sop-run.schema.json`; **`--json` CLI, zero-dep `sop-md mcp` stdio server & Claude Code Hook**; Draft 2020-12 CI conformance |
 | [**`v0.3.3`**](./ITERATION_LOG.md#v033) | Thin-anchor `extends:` missed parent `masters`; `x -> +` recovery left `-2.5` residual score deadlock; ceremonial I/O fields & full-tree scan friction | Full Thin-Anchor inheritance & upward `.` discovery; chronological `(date, seq)` state resets; optional guardrail I/O; **11-suite stdlib conformance & 1,300+ round monkey/fuzz tests** |

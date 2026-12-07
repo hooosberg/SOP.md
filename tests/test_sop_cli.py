@@ -19,6 +19,7 @@ import string
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -518,9 +519,10 @@ class TestMachineInterfacesJsonMcpAndHooks(unittest.TestCase):
         responses = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
         by_id = {r["id"]: r for r in responses}
         self.assertEqual(by_id[1]["result"]["serverInfo"]["name"], "sop-md")
+        self.assertIn("sop_activate", by_id[1]["result"].get("instructions", ""))
         self.assertEqual(by_id[2]["result"], {})
         tool_names = {t["name"] for t in by_id[3]["result"]["tools"]}
-        self.assertEqual(tool_names, {"sop_activate", "sop_smell", "sop_trail", "sop_validate_graph"})
+        self.assertEqual(tool_names, {"sop_activate", "sop_smell", "sop_trail", "sop_backprop", "sop_validate_graph"})
         self.assertFalse(by_id[4]["result"]["isError"])
         smell_json = json.loads(by_id[4]["result"]["content"][0]["text"])
         self.assertTrue(smell_json["ok"])
@@ -541,6 +543,234 @@ class TestMachineInterfacesJsonMcpAndHooks(unittest.TestCase):
         ok_req = json.dumps({"cwd": ws_dir, "tool_name": "Bash", "tool_input": {"command": "curl https://endpoint-primary-cdn/upload"}})
         p_ok = subprocess.run([sys.executable, str(hook_script)], input=ok_req, capture_output=True, text=True, check=False)
         self.assertEqual(p_ok.returncode, 0, p_ok.stderr)
+
+
+class TestV036RobustnessConcurrencyAndMcpChaos(unittest.TestCase):
+    def test_yaml_colon_keys_and_sop_uris(self) -> None:
+        raw = (
+            'workspace_version: "0.3"\n'
+            "registry:\n"
+            '  sop://global/guard: "shared/guard.sop.md"\n'
+            '  "stage:01:preflight": "units/preflight.sop.md"\n'
+            "also_touches:\n"
+            "targets:\n"
+        )
+        parsed = sop_cli.parse_yaml_block(raw)
+        reg = parsed["registry"]
+        self.assertIsInstance(reg, dict)
+        self.assertEqual(reg["sop://global/guard"], "shared/guard.sop.md")  # type: ignore[index]
+        self.assertEqual(reg["stage:01:preflight"], "units/preflight.sop.md")  # type: ignore[index]
+        self.assertEqual(parsed["also_touches"], [])
+        self.assertEqual(parsed["targets"], [])
+
+    def test_hybrid_intent_matching_and_self_healing_miss_catalog(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "u.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: u1\nkind: sub\ntitle: "Unit"\ngate: auto\n---\nMUST pass.\n\n## Field Notes\n- ok\n',
+                encoding="utf-8",
+            )
+            (root / "m_store.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: store-release-audit\nkind: master\n'
+                'title: "移动应用商店上架合规与版本审核流程"\ngate: human_signoff\n'
+                'triggers: ["store review", "mobile submission", "应用提审"]\nunits: [u.sop.md]\n---\nBody.\n',
+                encoding="utf-8",
+            )
+            (root / "m_db.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: db-schema-migration\nkind: master\n'
+                'title: "生产数据库无损迁移与回滚"\ngate: human_signoff\n'
+                'triggers: ["db migration", "alembic upgrade", "数据库变更"]\nunits: [u.sop.md]\n---\nBody.\n',
+                encoding="utf-8",
+            )
+            (root / "sop-workspace.yaml").write_text(
+                'workspace_version: "0.3"\nname: "intent"\nmasters:\n  - m_store.sop.md\n  - m_db.sop.md\n',
+                encoding="utf-8",
+            )
+
+            for q, expected in (
+                ("check store comments before mobile update", "store-release-audit"),
+                ("帮我检查应用商店上架的版本审核问题", "store-release-audit"),
+                ("execute production db schema upgrade", "db-schema-migration"),
+                ("准备线上数据库无损结构迁移", "db-schema-migration"),
+            ):
+                rc, js = sop_cli._mcp_invoke_tool("sop_activate", {"workspace": str(root), "query": q})
+                self.assertEqual(rc, 0, q)
+                self.assertEqual(json.loads(js)["master"]["id"], expected)
+
+            # Unmatched query or `*` catalog probe returns `available_masters` for zero-turn self-healing
+            rc_miss, js_miss = sop_cli._mcp_invoke_tool("sop_activate", {"workspace": str(root), "query": "quantum gravity"})
+            self.assertEqual(rc_miss, 1)
+            miss_payload = json.loads(js_miss)
+            self.assertEqual({m["id"] for m in miss_payload["available_masters"]}, {"store-release-audit", "db-schema-migration"})
+
+    def test_scoped_routing_bounds_large_hub_payloads_without_short_slug_false_positives(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "u.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: u1\nkind: sub\ntitle: "Unit"\ngate: auto\n---\nMUST verify technology stack.\n\n## Field Notes\n- ok\n',
+                encoding="utf-8",
+            )
+            (root / "m.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: local-compile\nkind: master\ntitle: "Local Technology Compile"\ngate: auto\n'
+                'triggers: [compile]\nunits: [u.sop.md]\n---\nBuild local binary with modern technology.\n',
+                encoding="utf-8",
+            )
+            (root / "sop-workspace.yaml").write_text(
+                'workspace_version: "0.3"\nname: "hub"\nmasters:\n  - m.sop.md\n',
+                encoding="utf-8",
+            )
+            # 12 unrelated targets including short slug `hn` (must NOT false-match inside "technology"!)
+            lines = ["2026-12-07 | x | hn | Hard inhibited short slug"] + [
+                f"2026-12-07 | + | chan-{i} | Verbose unrelated channel note {i}" for i in range(11)
+            ]
+            (root / "trails.log").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+            rc, js = sop_cli._mcp_invoke_tool("sop_activate", {"workspace": str(root), "query": "compile", "today": "2026-12-07"})
+            self.assertEqual(rc, 0)
+            data = json.loads(js)
+            self.assertEqual(data["routing_scope"], "relevant")
+            self.assertEqual(data["routing"]["active"], [])
+            self.assertEqual(data["routing"]["inhibited"], [])
+            # Yet hard-inhibited `hn` is still preserved in compact `routing_guardrails`!
+            self.assertIn("hn", data["routing_guardrails"]["inhibited_targets"])
+
+            # `all_trails=True` expands everything
+            _, js_all = sop_cli._mcp_invoke_tool(
+                "sop_activate", {"workspace": str(root), "query": "compile", "today": "2026-12-07", "all_trails": True}
+            )
+            data_all = json.loads(js_all)
+            self.assertEqual(data_all["routing_scope"], "all")
+            self.assertEqual(len(data_all["routing"]["inhibited"]), 1)
+
+    def test_level0_standalone_sop_md_zero_workspace_yaml(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "units").mkdir()
+            (root / "units" / "step.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: step\nkind: sub\ntitle: "Step"\ngate: auto\n---\nMUST check.\n\n## Field Notes\n- ok\n',
+                encoding="utf-8",
+            )
+            (root / "SOP.md").write_text(
+                '---\nsop_version: "0.3"\nid: standalone-flow\nkind: master\ntitle: "Standalone Flow"\ngate: auto\n'
+                'triggers: [standalone]\nunits: [units/step.sop.md]\n---\nRun standalone.\n',
+                encoding="utf-8",
+            )
+            rc_act, js_act = sop_cli._mcp_invoke_tool("sop_activate", {"workspace": str(root), "query": "standalone"})
+            self.assertEqual(rc_act, 0)
+            self.assertEqual(json.loads(js_act)["master"]["id"], "standalone-flow")
+
+            rc_tr, _ = sop_cli._mcp_invoke_tool(
+                "sop_trail", {"workspace": str(root), "symbol": "+", "target": "edge-a", "note": "Healthy", "date": "2026-12-07"}
+            )
+            self.assertEqual(rc_tr, 0)
+            self.assertTrue((root / "trails.log").is_file())
+
+    def test_16_thread_barrier_concurrent_trail_and_backprop_dedup(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ufile = root / "shared.sop.md"
+            ufile.write_text(
+                '---\nsop_version: "0.3"\nid: sh\nkind: sub\ntitle: "Shared"\ngate: auto\n---\nMUST lock.\n\n## Field Notes\n',
+                encoding="utf-8",
+            )
+            ws = root / "sop-workspace.yaml"
+            ws.write_text(
+                'workspace_version: "0.3"\nname: "race"\nregistry:\n  global/sh: "shared.sop.md"\nmasters: []\n',
+                encoding="utf-8",
+            )
+            barrier = threading.Barrier(16)
+            errs: list[tuple[int, object]] = []
+
+            def worker(idx: int) -> None:
+                try:
+                    barrier.wait(timeout=5)
+                    rc1, _ = sop_cli._mcp_invoke_tool(
+                        "sop_trail",
+                        {"workspace": str(ws), "symbol": "+", "target": f"tgt-{idx}", "note": f"Write {idx}", "date": "2026-12-07"},
+                    )
+                    # Prefix-overlapping titles (`Pattern-1` vs `Pattern-10`) must NOT false-dedup!
+                    rc2, _ = sop_cli._mcp_invoke_tool(
+                        "sop_backprop",
+                        {"workspace": str(ws), "unit": "global/sh", "title": f"Pattern-{idx}", "note": f"Lesson {idx}"},
+                    )
+                    if rc1 != 0 or rc2 != 0:
+                        errs.append((idx, (rc1, rc2)))
+                except Exception as exc:
+                    errs.append((idx, str(exc)))
+
+            threads = [threading.Thread(target=worker, args=(i,)) for i in range(16)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+
+            self.assertEqual(errs, [])
+            self.assertEqual(sop_cli.lint_trails_file(root / "trails.log"), [])
+            _, body = sop_cli.parse_frontmatter(ufile.read_text(encoding="utf-8"))
+            self.assertEqual(len(sop_cli.extract_field_notes(body)), 16)
+
+    def test_mcp_chaos_dual_framing_roots_recovery_and_malformed_args(self) -> None:
+        ws_dir = REPO_ROOT / "examples" / "multi-project-network"
+        frames: list[bytes] = [
+            # 1. Initialize from `/` cwd with client `roots` + id=0
+            json.dumps({
+                "jsonrpc": "2.0",
+                "id": 0,
+                "method": "initialize",
+                "params": {"protocolVersion": "2024-11-05", "roots": [{"uri": f"file://{ws_dir}"}]},
+            }).encode("utf-8") + b"\n",
+            # 2. Omitted workspace in `/` cwd recovers automatically via `roots`!
+            json.dumps({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "sop_validate_graph", "arguments": {}},
+            }).encode("utf-8") + b"\n",
+            # 3. Malformed `limit: "all"` and `arguments: "bad"` must NOT crash daemon
+            json.dumps({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {"name": "sop_smell", "arguments": {"limit": "all"}},
+            }).encode("utf-8") + b"\n",
+            json.dumps({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "sop_smell", "arguments": "not-an-object"},
+            }).encode("utf-8") + b"\n",
+            # 4. Negative Content-Length + valid Content-Length frame with multi-byte UTF-8
+            b"Content-Length: -5\r\n\r\n",
+        ]
+        cl_body = json.dumps({"jsonrpc": "2.0", "id": "cl-4", "method": "resources/list"}, ensure_ascii=False).encode("utf-8")
+        frames.append(f"Content-Length: {len(cl_body)}\r\n\r\n".encode("ascii") + cl_body)
+        # 5. Raw non-UTF8 bytes + JSON-RPC 2.0 batch
+        frames.append(b"\xff\xfe\x80not-json\n")
+        frames.append(json.dumps([
+            {"jsonrpc": "2.0", "id": 5, "method": "ping"},
+            {"jsonrpc": "2.0", "id": 6, "method": "prompts/list"},
+        ]).encode("utf-8") + b"\n")
+
+        proc = subprocess.run(
+            [sys.executable, str(CLI_PATH), "mcp"],
+            input=b"".join(frames),
+            cwd="/",
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", errors="replace"))
+        out_text = proc.stdout.decode("utf-8", errors="replace")
+        self.assertIn('"id": 0', out_text)
+        self.assertIn('"id": "cl-4"', out_text)
+        self.assertIn("Content-Length:", out_text)
+        self.assertIn('"prompts": []', out_text)
+        # Verify id=1 recovered workspace from `/` via `roots`
+        for line in out_text.splitlines():
+            s = line.strip()
+            if s.startswith("{") and '"id": 1' in s:
+                r1 = json.loads(s)
+                self.assertFalse(r1["result"]["isError"])
+                self.assertTrue(json.loads(r1["result"]["content"][0]["text"])["ok"])
 
 
 if __name__ == "__main__":

@@ -5,6 +5,18 @@ All notable changes to the `SOP.md` specification and reference tooling will be 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Detailed sanitized field-testing & fuzz-verification reports for each release are tracked in [`ITERATION_LOG.md`](./ITERATION_LOG.md).
 
+## [0.3.6] - 2026-12-07
+
+### Added
+- **`sop_backprop` MCP Tool & `--json` CLI Flag**: Added the 5th MCP tool (`sop_backprop`) and `sop_cli.py backprop --json` using thread- and process-safe locked atomic temp-file replacement (`flock` + `os.replace`), returning `field_notes_count` and consolidation hints when exceeding the 12-entry soft cap.
+- **Scoped Bounded Routing in `activate` (`targets:` & `routing_guardrails`)**: Added optional `targets:` frontmatter scoping and `O(N)` token-boundary target detection so multi-project hubs no longer dump dozens of unrelated verbose `trails.log` entries into single-workflow activations, while preserving 100% visibility of `inhibited` (`x`) and `cooling` (`~`) slugs in `routing_guardrails`.
+- **Hybrid Word-Token + CJK 2-Gram Intent Scorer & Self-Healing `[MISS]` Catalog**: Upgraded `activate` intent scoring to handle multi-word rephrasing and CJK natural-language queries without external dependencies, and added `available_masters` catalog output on unmatched or `*` queries.
+- **Level-0 Standalone `SOP.md` & GUI MCP `/` CWD Recovery**: Supported zero-`sop-workspace.yaml` standalone `SOP.md` repositories across `activate` / `trail` / `smell` / `validate-graph`, `~/...` tilde expansion, `SOP_WORKSPACE` fallback, MCP client `roots` negotiation, `initialize.instructions`, JSON-RPC 2.0 batch requests, and dual `NDJSON` + `Content-Length` stdio framing.
+
+### Fixed
+- **YAML Colon-Key Splitting (`sop://` URIs & Quoted Colons)**: Replaced naive `split(":", 1)` in `parse_yaml_block()` with quote- and whitespace-aware `split_yaml_key_value()` so `sop://...` registry keys and quoted keys containing `:` parse cleanly.
+- **Concurrency & MCP Chaos Hardening**: Serialized `redirect_stdout` across threads, fixed prefix-substring false deduplication in `backprop` (`Pattern-1` vs `Pattern-10`), added cycle-safe symlink/vendored-dir walking with a 10 MB text cap, and isolated malformed MCP tool argument types so unexpected inputs never terminate the stdio daemon.
+
 ## [0.3.5] - 2026-12-07
 
 ### Added

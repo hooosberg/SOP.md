@@ -87,7 +87,7 @@ python3 -m unittest discover -s tests -v
 - **MCP 客户端**（Claude Code、Cursor、Codex、Antigravity）：将 `uvx sop-md mcp` 注册为 stdio MCP Server 即可结构化调用。
 - **GitHub Actions**：
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.5
+- uses: hooosberg/SOP.md@v0.3.6
   with:
     path: "."
     workspace: "sop-workspace.yaml" # 可选
@@ -112,6 +112,7 @@ python3 -m unittest discover -s tests -v
 
 | 版本标签 | 实测 / 测试暴露的核心问题 | 内核改进与验证结果 |
 | :--- | :--- | :--- |
+| [**`v0.3.6`**](./ITERATION_LOG.md#v036) | 桌面宿主 MCP 进程工作目录为 `/`、多项目 `trails.log` 撑大 `activate` 包体、`sop://` 冒号键名截断与 16 线程并发/协议混沌压测 | 支持 MCP `roots` + 单文件 `SOP.md` 零配置激活、作用域路由护栏（包体缩减 58%）、词元+中文二元分词与 `[MISS]` 目录自愈、新增 `sop_backprop`、双帧协议容错及 22 项混沌单测 |
 | [**`v0.3.5`**](./ITERATION_LOG.md#v035) | 官方 MCP Registry 要求根目录提供 `server.json` 清单并在 PyPI README 中声明所有权标记（`mcp-name:`） | 新增通过 `mcp-publisher validate` 实盘校验的 `server.json`（`io.github.hooosberg/sop-md`）与 README 归属标记，接入官方 MCP 注册表 |
 | [**`v0.3.4`**](./ITERATION_LOG.md#v034) | 模拟外部标准盲审暴露 `action.yml` 命令注入、`NOASSERTION` 许可扫描失败、跨文件 `trails.log` 乱序回放、嵌套 `run.yaml` 读不回及缺少机器接口 | 统一根 **MIT `LICENSE`**；修复 `action.yml` 环境变量隔离；排序回放与并发加锁写入；补齐 `sop-run.schema.json`；**新增全命令 `--json`、零依赖 `sop-md mcp` 与 Claude Code Hook**；CI 接入真 Draft 2020-12 Schema 校验 |
 | [**`v0.3.3`**](./ITERATION_LOG.md#v033) | 极简锚点 `extends:` 漏继承父级 `masters`；`x -> +` 解封后遗留 `-2.5` 负分死锁；护栏必填虚拟 I/O 与 `activate` 全盘扫描摩擦 | 补齐极简锚点继承与 `.` 向上自动寻根；修复同日 `(date, seq)` 状态翻转与解封清零；精简护栏必填项；**新增 11 组标准库一致性与 1,300+ 轮随机猴子模糊测试** |
