@@ -1,9 +1,10 @@
-# SOP.md (v0.3.1) — Machine-Readable Specification Index
+# SOP.md (v0.3.2) — Machine-Readable Specification Index
 
 > An open, domain-agnostic, plain-text specification for stateful information flows, Procedural Memory Graphs (DAG), and stigmergic trail routing across AI agents.
 > Canonical Repository: https://github.com/hooosberg/SOP.md
 > Technical Whitepaper: https://hooosberg.com/sop/
-> Archival DOI (CERN Zenodo): https://doi.org/10.5281/zenodo.24857582
+> Archival DOI (CERN Zenodo Concept DOI): https://doi.org/10.5281/zenodo.24857581
+> Source Archive (Software Heritage / UNESCO-INRIA): https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md
 
 ## What SOP.md Is & Who It Is For
 - **Problem**: `MCP` standardizes tool connectivity; `SKILL.md` (AAIF open standard) standardizes stateless atomic capabilities; `AGENTS.md` / `CLAUDE.md` capture single-repository rules; in-session orchestrators (e.g., Antigravity `run_workflow`) handle ephemeral concurrency; CI frameworks (e.g., GitHub `gh-aw`) handle repo-bound Actions; step-gated prompts (e.g., AWS `agent-sop`) guide single procedures. None of them combine **cross-project procedural memory graphs**, statically verifiable `inputs -> gate -> outputs` DAG contracts, cross-session `run.yaml` resume with `human_signoff` locks, and read-time half-life stigmergic routing (`trails.log`) with negative memory (`x`) and bounded self-compaction. `SOP.md` runs *via* `SKILL.md` (`sop-runner`) rather than replacing it.
@@ -21,7 +22,7 @@
 - **Reference Execution Pairing (Browser MCP)**: AgentLimb (https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb) — MIT open-source Chrome extension + local 127.0.0.1 MCP bridge; one concrete execution layer for web-facing workflows (while `SOP.md` itself remains execution-agnostic across CLI, CI/CD, APIs, desktop, and browser tools).
 
 ## Invocation & Storage Rules
-- **Quick Install (One-Line CLI, uvx, GitHub Action, or Zero-Dependency Manual Copy)**: Run `npx skills add hooosberg/SOP.md --skill sop-runner` (via skills.sh), run the zero-dependency CLI directly via `uvx --from git+https://github.com/hooosberg/SOP.md sop-md validate-graph ...`, add CI checks via `uses: hooosberg/SOP.md@v0.3.1` (`action.yml`), or copy `skills/sop-runner/SKILL.md` manually to `<agent-skills-dir>/sop-runner/SKILL.md` plus the ~5-line conditional trigger hook.
+- **Quick Install (One-Line CLI, uvx, GitHub Action, or Zero-Dependency Manual Copy)**: Run `npx skills add hooosberg/SOP.md --skill sop-runner` (via skills.sh), run the zero-dependency CLI directly via `uvx --from git+https://github.com/hooosberg/SOP.md sop-md validate-graph ...`, add CI checks via `uses: hooosberg/SOP.md@v0.3.2` (`action.yml`), or copy `skills/sop-runner/SKILL.md` manually to `<agent-skills-dir>/sop-runner/SKILL.md` plus the ~5-line conditional trigger hook.
 - **Conditional Implicit Trigger**: Pair a single Meta-Skill (`skills/sop-runner/SKILL.md`) with a ~5-line hook in `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` that activates ONLY for multi-step/recurring workflows, cross-session resumes (`run.yaml`), or constrained external targets (`trails.log`)—skipping trivial one-off Q&A.
 - **Storage & Knowledge Lifespan Partition**: Project-local SOPs stay in their project repo; shared guardrails & `trails.log` live in an optional parent hub (`extends:`); legacy folders stay unmoved via `@mounts`. Single-run state goes to `runs/<id>/run.yaml`, time-varying target health appends 1 line to `trails.log`, and durable trial-and-error lessons go to unit `## Field Notes` (`[verified: YYYY-MM]`, soft cap <= 12).
 - **Long-Term Bounded Growth & Self-Compaction**: Completed runs move to cold `runs/archive/YYYY-QN/` (skipped automatically by `sop_cli.py activate` for O(1) resume); `trails.log` carries a 3-line `# Compaction Policy` header (soft cap: 150 entries) with read-only CLI sentinel hints to fold stale lines into cold `archive/trails-YYYY.log` (dropping expired `~` and >30d `!`, folding repetitive `+`/`-` by frequency, ALWAYS preserving active `x` hard vetoes).

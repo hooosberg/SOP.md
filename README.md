@@ -1,6 +1,6 @@
-# SOP.md (`v0.3.1`)
+# SOP.md (`v0.3.2`)
 
-[![DOI](https://zenodo.org/badge/github/1484412735.svg)](https://doi.org/10.5281/zenodo.24857582) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
 
 **An Open, Plain-Text Specification for Stateful Information Flows, Procedural Memory Graphs, and Stigmergic Routing Across AI Agents**
 
@@ -12,7 +12,7 @@
 
 Contemporary AI agent ecosystems standardize **tool connectivity** (`MCP`) and **stateless atomic actions** (`SKILL.md`), while agent memory systems predominantly address **episodic memory** (conversation transcripts) or **semantic memory** (vector retrieval over static facts). Across long-running, multi-project operations—such as software release engineering, financial reconciliation, compliance auditing, and cross-system publishing—failures occur primarily in **procedural memory**: coordinating stateful dataflow contracts, enforcing irreversible human sign-off boundaries, preventing cross-file rule drift, and adapting routing when external endpoints degrade over time.
 
-`SOP.md` (`v0.3.1`) defines a domain-agnostic, Git-native, zero-dependency plain-text specification structured as two decoupled layers:
+`SOP.md` (`v0.3.2`) defines a domain-agnostic, Git-native, zero-dependency plain-text specification structured as two decoupled layers:
 1. **Static Hard Skeleton — Layered Composition DAG ($G = (V, E_{\text{comp}})$) + Pipeline Contracts**: Typed `master` workflows composing reusable `sub` nodes (with optional Master nesting and sequential `inputs -> gate -> outputs` dataflow verification), workspace-level single-source-of-truth constants (`env`), logical directory `@mounts`, lazy hub inheritance (`extends:`), and an episodic auto-resume state bus (`run.yaml`).
 2. **Dynamic Stigmergic Trail Overlay (`trails.log`)**: An append-only 5-symbol execution footprint log (`+`, `-`, `x`, `~`, `!`) evaluated lazily at read-time via exponential half-life decay, avoiding manual weight maintenance on static specification files while preserving negative procedural memory.
 
@@ -44,7 +44,7 @@ Across 2025–2026, mainstream coding agents converged around `AGENTS.md` (stati
 | **IDE Playbooks & Workflows** (Windsurf Workflows, Devin Playbooks, Cursor Rules, Claude Code Skills + Hooks) | Single-repository coding procedures & deterministic pre/post-tool guards | Mostly stateless Markdown instructions + flat `Gotchas` / `Auto Memory` text | `SOP.md` adds static dataflow DAG verification (`validate-graph`), cross-project `@mounts` + `extends:`, and time-decaying routing weights |
 | **Event-Driven CI Workflows** (GitHub Agentic Workflows `gh-aw`) | Repository-bound GitHub Actions automation with Safe Outputs | Triggered by Git/Cron events inside GitHub runners | Ideal for cloud CI/CD; `SOP.md` is local-first, domain-agnostic (finance, releases, audits, mixed CLI/GUI), and runs anywhere with plain files |
 | **Step-Gated SOP Prompts** (e.g., AWS Strands `agent-sop`) | Single-procedure RFC 2119 (`MUST`/`SHOULD`) parameterized guidance | Step-by-step prompt feeding via MCP/Skill without cross-project graph or decay | Shares RFC 2119 rigor; `SOP.md` extends into many-to-many shared Sub-SOP graphs, `bind:` slot verification, `run.yaml` resume, and `trails.log` decay |
-| **`SOP.md` (`v0.3.1`)** | **Cross-project, cross-session, domain-agnostic information flows** | **3-plane separation**: immutable DAG contracts + hot/cold `run.yaml` + read-time half-life `trails.log` (with `x` negative memory & `150`-entry self-compaction) | **Sits *above* `MCP`, `SKILL.md`, and `AGENTS.md` as the stateful procedural memory & routing layer** |
+| **`SOP.md` (`v0.3.2`)** | **Cross-project, cross-session, domain-agnostic information flows** | **3-plane separation**: immutable DAG contracts + hot/cold `run.yaml` + read-time half-life `trails.log` (with `x` negative memory & `150`-entry self-compaction) | **Sits *above* `MCP`, `SKILL.md`, and `AGENTS.md` as the stateful procedural memory & routing layer** |
 
 **Key Architectural Distinctions (What Existing Workflow Formats Do Not Combine):**
 1. **Statically Verifiable Dataflow Contracts (`inputs -> gate -> outputs` + `bind:`)**: Unlike prose-only workflow prompts, `sop_cli.py validate-graph` checks DAG acyclicity, upstream/downstream artifact wiring, and `env` drift with **zero LLM tokens**.
@@ -236,7 +236,7 @@ python3 scripts/sop_cli.py sanitize .
 Validate contracts, DAG acyclicity, and secret-leak sanitization automatically on every pull request:
 
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.1
+- uses: hooosberg/SOP.md@v0.3.2
   with:
     path: "."
     workspace: "sop-workspace.yaml" # optional
@@ -315,10 +315,10 @@ Long-running operational logs inevitably grow if left unchecked. Instead of addi
 @software{hu2026sopmd,
   author       = {Hu, Yuanbo},
   title        = {SOP.md: An Open Plain-Text Specification for Stateful Information Flows, Procedural Memory Graphs, and Stigmergic Trail Routing Across AI Agents},
-  version      = {0.3.0},
+  version      = {0.3.2},
   year         = {2026},
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24857582},
+  doi          = {10.5281/zenodo.24857581},
   url          = {https://github.com/hooosberg/SOP.md}
 }
 ```
@@ -332,7 +332,8 @@ Long-running operational logs inevitably grow if left unchecked. Instead of addi
 | **Technical Whitepaper & Spec Page** | https://hooosberg.com/sop/ |
 | **Studio Product Page & Directory** | https://hooosberg.com/en/apps/sop-md/ · https://hooosberg.com/en/apps/ |
 | **Reference Execution Pairing — Browser MCP (`AgentLimb`)** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
-| **Archival DOI (CERN Zenodo)** | https://doi.org/10.5281/zenodo.24857582 |
+| **Archival DOI (CERN Zenodo Concept DOI)** | https://doi.org/10.5281/zenodo.24857581 |
+| **Permanent Source Archive (Software Heritage / UNESCO-INRIA)** | https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md |
 
 ## License
 

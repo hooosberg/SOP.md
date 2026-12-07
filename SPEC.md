@@ -1,9 +1,10 @@
 # `SOP.md` Specification (v0.3)
 
-- **Version**: `0.3.1`
+- **Version**: `0.3.2`
 - **Status**: Draft / Living Standard
 - **Originated by**: Yuanbo Hu ([@Hooosberg](https://hooosberg.com))
-- **DOI**: `10.5281/zenodo.24857582`
+- **DOI**: `10.5281/zenodo.24857581` (CERN Zenodo Concept DOI — resolves to latest release)
+- **Source Archive**: [Software Heritage](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) (UNESCO/INRIA)
 - **License**: CC BY 4.0
 
 ---

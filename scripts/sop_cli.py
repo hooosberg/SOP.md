@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-sop_cli.py — Domain-agnostic validator, sanitizer, Procedural Memory Graph & Stigmergy Trail CLI for SOP.md (v0.3.1).
+sop_cli.py — Domain-agnostic validator, sanitizer, Procedural Memory Graph & Stigmergy Trail CLI for SOP.md (v0.3.2).
 
 Requires ONLY Python 3.8+ standard library (zero external dependencies).
 
@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 
-CLI_VERSION = "0.3.1"
+CLI_VERSION = "0.3.2"
 RFC2119_PATTERN = re.compile(r"\b(MUST|MUST NOT|REQUIRED|SHALL|SHALL NOT|SHOULD|SHOULD NOT|MAY|NEVER)\b")
 ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VALID_GATES = {"auto", "checkpoint", "human_signoff"}

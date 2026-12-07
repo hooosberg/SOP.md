@@ -1,0 +1,37 @@
+name: Publish sop-md to PyPI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/sop-md
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run pre-publish validation and sanitization
+        run: |
+          python3 scripts/sop_cli.py validate .
+          python3 scripts/sop_cli.py validate-graph examples/multi-project-network/sop-workspace.yaml
+          python3 scripts/sop_cli.py sanitize .
+
+      - name: Build sdist and wheel
+        run: |
+          python3 -m pip install --upgrade build
+          python3 -m build
+
+      - name: Publish to PyPI via Trusted Publishing (OIDC)
+        uses: pypa/gh-action-pypi-publish@release/v1

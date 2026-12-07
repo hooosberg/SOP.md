@@ -4,6 +4,19 @@ All notable changes to the `SOP.md` specification and reference tooling will be 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-07
+
+### Changed
+- **Always-Latest Scholarly DOI (`Concept DOI`)**: Updated all repository badges, `CITATION.cff`, `SPEC.md`, `llms.txt`, and BibTeX snippets from the version-pinned `v0.2.1` DOI (`10.5281/zenodo.24857582`) to the CERN Zenodo Concept DOI (`10.5281/zenodo.24857581`), which always resolves to the latest release.
+- **Permanent Source Archival (Software Heritage / UNESCO-INRIA)**: Registered `hooosberg/SOP.md` in Software Heritage (`swh:1:snp:fa6dd72c7f76f28a590123000c82649b8edb3e92`), added the SWH badge across `README.md` and `README.zh-CN.md`, and recorded the SWHID in `CITATION.cff`.
+- **Distribution & Ecosystem Readiness**: Added PyPI Trusted Publishing OIDC workflow (`.github/workflows/publish-pypi.yml`) for zero-dependency `sop-md` package distribution and prepared `action.yml` for GitHub Marketplace publication.
+
+## [0.3.1] - 2026-12-05
+
+### Added
+- **Atomic `trails.log` Writes & Precondition Gates**: Upgraded `sop_cli.py trail` to single-write `O_APPEND` with newline guard, target-slug normalization, pipe sanitization, `--until YYYY-MM-DD`, and repeatable `--req <cond>` precondition gates with `[TRAIL-LINT]` validation.
+- **Zero-Dependency Packaging & Comparison Matrix**: Added `pyproject.toml` (`uvx --from git+https://github.com/hooosberg/SOP.md sop-md ...`), GitHub Action `action.yml`, and architectural comparison tables clarifying how `SOP.md` complements `MCP`, `SKILL.md`, `AGENTS.md`, `run_workflow`, `gh-aw`, and `agent-sop`.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added

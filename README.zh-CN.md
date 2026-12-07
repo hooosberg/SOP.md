@@ -1,6 +1,6 @@
-# SOP.md (`v0.3.1`)
+# SOP.md (`v0.3.2`)
 
-[![DOI](https://zenodo.org/badge/github/1484412735.svg)](https://doi.org/10.5281/zenodo.24857582) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![Spec: CC BY 4.0](https://img.shields.io/badge/Spec-CC%20BY%204.0-555555.svg)](./LICENSE-SPEC) [![Code: Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-555555.svg)](./LICENSE-CODE)
 
 **面向 AI 智能体的有状态信息流、程序性记忆图谱与痕量路由纯文本开放规范**
 
@@ -12,7 +12,7 @@
 
 当前 AI 智能体生态已逐步标准化**外部工具连接**（`MCP`）与**无状态原子技能**（`SKILL.md`），而智能体记忆研究主要集中在**情景记忆**（会话历史）与**语义记忆**（基于向量的静态知识检索）。但在软件发版治理、财务对账、合规审计与多项目并发运营等长周期工作流中，系统失效主要发生在第三类长期记忆——**程序性记忆（Procedural Memory）**：即如何维护有状态的数据流契约、强制不可逆操作的人工终审边界、消除跨文档规则漂移，并在外部端点状态随时间变化时实现自适应路由。
 
-`SOP.md`（`v0.3.1`）提出一种跨领域、Git 原生、零外部依赖的纯文本规范，由两层解耦结构组成：
+`SOP.md`（`v0.3.2`）提出一种跨领域、Git 原生、零外部依赖的纯文本规范，由两层解耦结构组成：
 1. **静态硬骨架 — 分层组合有向无环图（$G = (V, E_{\text{comp}})$）+ 顺序流水线契约**：`master` 流程组合可复用 `sub` 节点（支持可选 Master 嵌套与主流程内 `inputs -> gate -> outputs` 顺序数据流校验）、工作区级单点真源（`env`）、物理目录逻辑挂载（`@mounts`）、按需父级继承（`extends:`）以及跨会话断点状态总线（`run.yaml`）。
 2. **动态痕量覆盖层（`trails.log`）**：受生物学痕量协同（Stigmergy）与信息素挥发机制启发，采用仅追加式 5 符号足迹日志（`+ / - / x / ~ / !`）并在读取时执行指数半衰期衰减，在不修改静态站点契约的前提下实现自适应权重演化与负向记忆保留。
 
@@ -44,7 +44,7 @@
 | **IDE 剧本与规则体系**（Claude Code Skills/Hooks、Cursor Rules、Windsurf Workflows、Devin Playbooks） | 单代码仓库内的开发流程与确定性工具拦截钩子 | 偏无状态指令 + 扁平堆叠的 `Gotchas` / `Auto Memory` 文本 | `SOP.md` 补齐了静态数据流 DAG 体检（`validate-graph`）、跨项目 `@mounts`/`extends:` 与带半衰期的动态避坑路由 |
 | **事件驱动 CI 工作流**（GitHub Agentic Workflows `gh-aw`） | 绑定 GitHub Actions 与 Safe Outputs 防火墙的仓库自动化 | 由 Issue/PR/Cron 事件在云端沙盒触发 | 极适合云端仓库 CI/CD；`SOP.md` 坚持本地优先、领域中立（覆盖财税、发版、审计、CLI/GUI 混合流）且零平台锁定 |
 | **步骤门控型 SOP 提示词**（如 AWS Strands `agent-sop`） | 单条流程的 RFC 2119（`MUST`/`SHOULD`）参数化引导 | 通过 MCP/Skill 逐步喂给模型，无跨项目图谱与时间衰减层 | 同享 RFC 2119 严谨度；`SOP.md` 进一步扩展出多对多共享子图、`bind:` 槽位验图、`run.yaml` 续跑与 `trails.log` 挥发路由 |
-| **`SOP.md`（`v0.3.1`）** | **跨项目、跨会话、领域中立的通用信息流** | **三平面解耦**：不可变 DAG 契约 + 冷热分层 `run.yaml` + 读取期半衰期 `trails.log`（含 `x` 负向记忆与 `150` 行自压缩） | **架在 `MCP`、`SKILL.md` 与 `AGENTS.md` 之上的有状态程序性记忆与动态路由层** |
+| **`SOP.md`（`v0.3.2`）** | **跨项目、跨会话、领域中立的通用信息流** | **三平面解耦**：不可变 DAG 契约 + 冷热分层 `run.yaml` + 读取期半衰期 `trails.log`（含 `x` 负向记忆与 `150` 行自压缩） | **架在 `MCP`、`SKILL.md` 与 `AGENTS.md` 之上的有状态程序性记忆与动态路由层** |
 
 **核心架构差异（主流工作流尚未融合的 5 项能力）：**
 1. **可静态编译校验的数据流电路板（`inputs -> gate -> outputs` + `bind:`）**：不同于纯散文式 Prompt 工作流，`sop_cli.py validate-graph` **零 Token、不调大模型**即可静态检查 DAG 环路、上下游产物断链与 `env` 配置漂移。
@@ -193,7 +193,7 @@ python3 scripts/sop_cli.py sanitize .
 在任意仓库的 PR 流水线中零依赖自动运行契约校验、图谱体检与隐私脱敏扫描：
 
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.1
+- uses: hooosberg/SOP.md@v0.3.2
   with:
     path: "."
     workspace: "sop-workspace.yaml" # 可选
@@ -270,10 +270,10 @@ python3 scripts/sop_cli.py sanitize .
 @software{hu2026sopmd,
   author       = {Hu, Yuanbo},
   title        = {SOP.md: An Open Plain-Text Specification for Stateful Information Flows, Procedural Memory Graphs, and Stigmergic Trail Routing Across AI Agents},
-  version      = {0.3.0},
+  version      = {0.3.2},
   year         = {2026},
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24857582},
+  doi          = {10.5281/zenodo.24857581},
   url          = {https://github.com/hooosberg/SOP.md}
 }
 ```
@@ -287,7 +287,8 @@ python3 scripts/sop_cli.py sanitize .
 | **技术白皮书独立页** | https://hooosberg.com/sop/ |
 | **工作室产品页与全系项目** | https://hooosberg.com/apps/sop-md/ · https://hooosberg.com/apps/ |
 | **参考执行端之一 — 浏览器 MCP（`AgentLimb`）** | https://agentlimb.com/ · https://github.com/hooosberg/AgentLimb |
-| **学术永久归档（CERN Zenodo DOI）** | https://doi.org/10.5281/zenodo.24857582 |
+| **学术永久归档（CERN Zenodo Concept DOI）** | https://doi.org/10.5281/zenodo.24857581 |
+| **永久源码归档（Software Heritage / UNESCO-INRIA）** | https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md |
 
 ## 开源协议
 
