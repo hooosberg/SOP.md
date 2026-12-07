@@ -6,3 +6,8 @@ dist/
 *.egg-info/
 .env
 *.secret*
+# Prevent accidental commits of private root operational logs or lockfiles (examples/* remain tracked)
+/trails.log
+/runs/
+/sop-workspace.yaml
+*.sop.lock

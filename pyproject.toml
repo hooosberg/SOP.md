@@ -29,8 +29,8 @@ Repository = "https://github.com/hooosberg/SOP.md"
 Documentation = "https://github.com/hooosberg/SOP.md/blob/main/SPEC.md"
 
 [project.scripts]
-sop-md = "sop_cli:main"
+sop-md = "sop_md.adapters.cli:main"
 
-[tool.setuptools]
-package-dir = {"" = "scripts"}
-py-modules = ["sop_cli"]
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sop_md*"]
