@@ -535,7 +535,18 @@ class TestMachineInterfacesJsonMcpAndHooks(unittest.TestCase):
         self.assertIn("sop_activate", by_id[1]["result"].get("instructions", ""))
         self.assertEqual(by_id[2]["result"], {})
         tool_names = {t["name"] for t in by_id[3]["result"]["tools"]}
-        self.assertEqual(tool_names, {"sop_activate", "sop_smell", "sop_trail", "sop_backprop", "sop_validate_graph"})
+        self.assertEqual(
+            tool_names,
+            {
+                "sop_activate",
+                "sop_smell",
+                "sop_trail",
+                "sop_backprop",
+                "sop_validate_graph",
+                "sop_init_run",
+                "sop_update_run",
+            },
+        )
         self.assertFalse(by_id[4]["result"]["isError"])
         smell_json = json.loads(by_id[4]["result"]["content"][0]["text"])
         self.assertTrue(smell_json["ok"])
@@ -1112,6 +1123,182 @@ class TestV036RobustnessConcurrencyAndMcpChaos(unittest.TestCase):
         for t in targets:
             rc, out = run_cli("validate-graph", str(t))
             self.assertEqual(rc, 0, f"{t} failed validate-graph:\n{out}")
+
+    def test_phrase_cohesion_prevents_generic_false_positives(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "u.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: u1\nkind: sub\ntitle: "Unit"\ngate: auto\n---\nMUST pass.\n\n## Field Notes\n- ok\n',
+                encoding="utf-8",
+            )
+            (root / "m_ios.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: app-store-release\nkind: master\n'
+                'title: "App Store Release & iOS 苹果应用合规提审 SOP"\ngate: human_signoff\n'
+                'triggers: ["app store release", "ios review", "苹果应用上架"]\nunits: [u.sop.md]\n---\nBody.\n',
+                encoding="utf-8",
+            )
+            (root / "m_video.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: video-production-studio\nkind: master\n'
+                'title: "AI Video Production Studio"\ngate: auto\n'
+                'triggers: ["video production", "视频剪辑", "口播短片"]\nunits: [u.sop.md]\n---\nBody.\n',
+                encoding="utf-8",
+            )
+            (root / "sop-workspace.yaml").write_text(
+                'workspace_version: "0.3"\nname: "cohesion"\nmasters:\n  - m_ios.sop.md\n  - m_video.sop.md\n',
+                encoding="utf-8",
+            )
+
+            # Generic / unrelated chat turns must NOT falsely activate either Master SOP
+            for noise_q in (
+                "开源 Markdown 番茄钟工具发布计划",
+                "帮我做一个开源番茄钟桌面应用，支持本地数据与代码配置功能",
+                "我们最近工作进度怎么样",
+                "看一下我最近开发产品的收入文档",
+                "happy mapping app note tool",
+            ):
+                rc, js = sop_cli._mcp_invoke_tool("sop_activate", {"workspace": str(root), "query": noise_q})
+                self.assertEqual(rc, 1, f"False positive activation for `{noise_q}`: {js}")
+
+            # Real domain queries still activate accurately
+            for good_q, expected_id in (
+                ("准备把 iOS 应用提交 App Store Release 审核", "app-store-release"),
+                ("帮我做一条产品宣传视频剪辑和口播短片", "video-production-studio"),
+            ):
+                rc, js = sop_cli._mcp_invoke_tool("sop_activate", {"workspace": str(root), "query": good_q})
+                self.assertEqual(rc, 0, f"Missed true intent `{good_q}`: {js}")
+                self.assertEqual(json.loads(js)["master"]["id"], expected_id)
+
+    def test_init_run_json_and_update_run_roundtrip_cli_and_mcp(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "u1.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: preflight\nkind: sub\ntitle: "Preflight"\ngate: auto\n'
+                'inputs: [spec_doc]\noutputs: [build_pkg]\n---\nMUST check.\n\n## Field Notes\n- ok\n',
+                encoding="utf-8",
+            )
+            (root / "m.sop.md").write_text(
+                '---\nsop_version: "0.3"\nid: release-flow\nkind: master\ntitle: "Release Flow"\ngate: human_signoff\n'
+                'triggers: ["release flow"]\ninputs: [spec_doc]\noutputs: [build_pkg]\nunits:\n  - u1.sop.md\n---\nBody.\n',
+                encoding="utf-8",
+            )
+            (root / "sop-workspace.yaml").write_text(
+                'workspace_version: "0.3"\nname: "run-test"\nmasters:\n  - m.sop.md\nruns_dir: "runs"\n',
+                encoding="utf-8",
+            )
+
+            # 1. CLI init-run --json using workspace + --master
+            rc_init, out_init = run_cli(
+                "init-run", str(root), "--name", "alpha-batch", "--master", "release-flow", "--json"
+            )
+            self.assertEqual(rc_init, 0, out_init)
+            init_data = json.loads(out_init)
+            self.assertTrue(init_data["ok"])
+            run_id = init_data["run_id"]
+
+            # 2. CLI update-run --json advancing stage, unit, artifact, blocker
+            rc_upd, out_upd = run_cli(
+                "update-run", str(root), run_id,
+                "--stage", "02_verify",
+                "--status", "staged_for_signoff",
+                "--unit", "preflight",
+                "--unit-status", "completed",
+                "--note", "All checks green",
+                "--artifact", "build_pkg=dist/app.dmg",
+                "--blocker", "Awaiting final human click",
+                "--json",
+            )
+            self.assertEqual(rc_upd, 0, out_upd)
+            upd_data = json.loads(out_upd)
+            self.assertEqual(upd_data["stage"], "02_verify")
+            self.assertEqual(upd_data["status"], "staged_for_signoff")
+
+            # 3. MCP sop_update_run clearing blockers & completing run
+            rc_mcp, out_mcp = sop_cli._mcp_invoke_tool(
+                "sop_update_run",
+                {
+                    "workspace": str(root),
+                    "run_id": run_id,
+                    "stage": "03_done",
+                    "status": "completed",
+                    "clear_blockers": True,
+                },
+            )
+            self.assertEqual(rc_mcp, 0, out_mcp)
+            self.assertEqual(json.loads(out_mcp)["status"], "completed")
+
+            # 4. Path traversal & invalid status rejected cleanly
+            rc_bad, out_bad = run_cli("update-run", str(root), "../escape", "--status", "running", "--json")
+            self.assertEqual(rc_bad, 1)
+            self.assertFalse(json.loads(out_bad)["ok"])
+
+            # 5. Updated run.yaml still passes strict validate-graph!
+            rc_vg, out_vg = run_cli("validate-graph", str(root), "--json")
+            self.assertEqual(rc_vg, 0, out_vg)
+            self.assertTrue(json.loads(out_vg)["ok"])
+
+            # 6. CLI `--master` + `--run-id` + `--current-stage` + `--completed-unit`, and `--run-dir` + `--archive`
+            rc_init2, out_init2 = run_cli("init-run", str(root / "m.sop.md"), "--name", "beta-batch", "--json")
+            self.assertEqual(rc_init2, 0, out_init2)
+            run_id2 = json.loads(out_init2)["run_id"]
+            rc_m_upd, out_m_upd = run_cli(
+                "update-run",
+                "--master", str(root / "m.sop.md"),
+                "--run-id", run_id2,
+                "--current-stage", "02_audit",
+                "--completed-unit", "preflight",
+                "--artifact", "spec_doc=docs/spec.md",
+                "--artifact", "build_pkg=dist/beta.dmg",
+                "--json",
+            )
+            self.assertEqual(rc_m_upd, 0, out_m_upd)
+            m_upd_data = json.loads(out_m_upd)
+            self.assertEqual(m_upd_data["stage"], "02_audit")
+
+            run_dir2 = root / "runs" / run_id2
+            rc_arch, out_arch = sop_cli._mcp_invoke_tool(
+                "sop_update_run",
+                {
+                    "run_dir": str(run_dir2),
+                    "current_stage": "03_archived",
+                    "status": "completed",
+                    "completed_units": ["preflight"],
+                    "artifacts": {"build_pkg": "dist/beta-signed.dmg"},
+                    "archive": True,
+                },
+            )
+            self.assertEqual(rc_arch, 0, out_arch)
+            arch_data = json.loads(out_arch)
+            self.assertTrue(arch_data["archived"])
+            self.assertTrue((root / "runs" / "archive" / run_id2 / "run.yaml").is_file())
+            self.assertFalse(run_dir2.exists())
+
+            # 7. init-run status alias (`in_progress` -> `running`), unprefixed `--run-id` lookup, unit-ref stem match & top-level `--note`
+            rc_init3, out_init3 = run_cli(
+                "init-run", str(root), "--name", "gamma-batch", "--master", "release-flow",
+                "--status", "in_progress", "--stage", "Phase 1: Init #1", "--json",
+            )
+            self.assertEqual(rc_init3, 0, out_init3)
+            init3_data = json.loads(out_init3)
+            self.assertEqual(init3_data["status"], "running")
+            run_id3 = init3_data["run_id"]
+            rc_note, out_note = run_cli(
+                "update-run", str(root),
+                "--master", "release-flow",
+                "--run-id", "gamma-batch",
+                "--stage", "Phase 2: Verify #2",
+                "--completed-unit", "shared/preflight",
+                "--note", "Top-level progress note preserved",
+                "--json",
+            )
+            self.assertEqual(rc_note, 0, out_note)
+            self.assertEqual(json.loads(out_note)["stage"], "Phase 2: Verify #2")
+            run3_text = (root / "runs" / run_id3 / "run.yaml").read_text(encoding="utf-8")
+            self.assertIn("Top-level progress note preserved", run3_text)
+            self.assertIn("preflight:", run3_text)
+            self.assertNotIn("shared/preflight:", run3_text)
+            rc_vg3, out_vg3 = run_cli("validate-graph", str(root), "--json")
+            self.assertEqual(rc_vg3, 0, out_vg3)
+            self.assertTrue(json.loads(out_vg3)["ok"])
 
 
 if __name__ == "__main__":

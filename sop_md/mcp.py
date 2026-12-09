@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .core.constants import CLI_VERSION, MAX_SOP_TEXT_BYTES, _emit_json, compact_json_mode
-from .core.engine import cmd_activate, cmd_backprop
+from .core.engine import cmd_activate, cmd_backprop, cmd_init_run, cmd_update_run
 from .core.trails import cmd_smell, cmd_trail
 from .core.validator import cmd_validate_graph
 from .core.workspace import _FALLBACK_ROOTS, clear_fallback_roots, get_fallback_roots, set_fallback_roots
@@ -100,6 +100,46 @@ MCP_TOOLS_SPEC: List[Dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "workspace": {"type": "string", "description": "Absolute path to the active project directory or `sop-workspace.yaml`."},
+            },
+        },
+    },
+    {
+        "name": "sop_init_run",
+        "description": "Initialize a new standard `runs/<run_id>/run.yaml` state bus from a Master SOP or workspace directory.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string", "description": "Absolute path to the workspace directory or Master SOP `.sop.md` file."},
+                "name": {"type": "string", "description": "Run name slug (e.g. `v1-release`)."},
+                "master": {"type": "string", "description": "Optional Master SOP id when `workspace` is a multi-master workspace."},
+                "stage": {"type": "string", "description": "Optional initial stage (default `01_init`)."},
+                "status": {"type": "string", "description": "Optional initial status (default `running`)."},
+            },
+            "required": ["name"],
+        },
+    },
+    {
+        "name": "sop_update_run",
+        "description": "Atomically advance stage (`stage` / `current_stage`), status, `completed_units`, unit status/notes, `artifacts`, blockers, or `archive` state inside `runs/<run_id>/run.yaml`.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string", "description": "Absolute path to the workspace directory or `sop-workspace.yaml`."},
+                "run_id": {"type": "string", "description": "Run directory id under `runs/` or direct path to `run.yaml`."},
+                "run_dir": {"type": "string", "description": "Optional direct path to `runs/<run_id>` directory (alternative to `run_id`)."},
+                "master": {"type": "string", "description": "Optional Master SOP file path or id."},
+                "stage": {"type": "string", "description": "Updated workflow stage."},
+                "current_stage": {"type": "string", "description": "Alias for `stage`."},
+                "status": {"type": "string", "enum": ["running", "blocked", "awaiting_signoff", "staged_for_signoff", "completed", "abandoned"]},
+                "completed_units": {"type": "array", "items": {"type": "string"}, "description": "Optional list of unit ids to mark `completed`."},
+                "unit": {"type": "string", "description": "Optional unit id inside `units:` to update."},
+                "unit_status": {"type": "string", "enum": ["pending", "running", "completed", "blocked", "awaiting_signoff", "staged_for_signoff", "skipped"]},
+                "note": {"type": "string", "description": "Optional progress note for `unit`."},
+                "artifact": {"type": "string", "description": "Optional `key=value` artifact binding (or plain path)."},
+                "artifacts": {"type": "object", "description": "Optional dictionary of artifact key -> path/value updates."},
+                "blocker": {"type": "string", "description": "Optional blocker description to append."},
+                "clear_blockers": {"type": "boolean", "description": "Set true to reset `blockers: []`."},
+                "archive": {"type": "boolean", "description": "Set true to move the run directory into `runs/archive/<run_id>/`."},
             },
         },
     },
@@ -212,6 +252,42 @@ def _mcp_invoke_tool(name: str, arguments: Dict[str, Any]) -> Tuple[int, str]:
                         )
                     elif name == "sop_validate_graph":
                         rc = cmd_validate_graph(ws_arg, as_json=True)
+                    elif name == "sop_init_run":
+                        rc = cmd_init_run(
+                            ws_arg,
+                            str(arguments.get("name", "")),
+                            as_json=True,
+                            master_id=str(arguments["master"]) if arguments.get("master") is not None else None,
+                            stage=str(arguments["stage"]) if arguments.get("stage") is not None else None,
+                            status=str(arguments["status"]) if arguments.get("status") is not None else None,
+                        )
+                    elif name == "sop_update_run":
+                        eff_stage = (
+                            str(arguments["stage"])
+                            if arguments.get("stage") is not None
+                            else (str(arguments["current_stage"]) if arguments.get("current_stage") is not None else None)
+                        )
+                        raw_arts = arguments.get("artifacts")
+                        arts_dict = raw_arts if isinstance(raw_arts, dict) else None
+                        comp_u = _coerce_str_list(arguments.get("completed_units"))
+                        rc = cmd_update_run(
+                            ws_arg,
+                            str(arguments.get("run_id", "")),
+                            stage=eff_stage,
+                            status=str(arguments["status"]) if arguments.get("status") is not None else None,
+                            unit=str(arguments["unit"]) if arguments.get("unit") is not None else None,
+                            unit_status=str(arguments["unit_status"]) if arguments.get("unit_status") is not None else None,
+                            unit_note=str(arguments["note"]) if arguments.get("note") is not None else None,
+                            artifact=str(arguments["artifact"]) if arguments.get("artifact") is not None else None,
+                            blocker=str(arguments["blocker"]) if arguments.get("blocker") is not None else None,
+                            clear_blockers=_coerce_bool(arguments.get("clear_blockers"), False),
+                            as_json=True,
+                            run_dir=str(arguments["run_dir"]) if arguments.get("run_dir") is not None else None,
+                            master_sop=str(arguments["master"]) if arguments.get("master") is not None else None,
+                            completed_units=comp_u,
+                            artifacts_map=arts_dict,
+                            archive=_coerce_bool(arguments.get("archive"), False),
+                        )
                     else:
                         _emit_json({"ok": False, "error": f"Unknown tool `{name}`."})
                         rc = 1

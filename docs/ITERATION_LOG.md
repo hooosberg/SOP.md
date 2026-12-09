@@ -6,6 +6,22 @@ This log records sanitized engineering findings, empirical usage observations, d
 
 ---
 
+<a id="v0310"></a>
+## `v0.3.10` (2026-12-09) — Intent Scoring Noise Reduction & Atomic `run.yaml` Write-Back (`sop_init_run` / `sop_update_run`)
+
+### 1. Empirical Findings from Multi-Round Agent & Host-Embedding Stress Tests
+Evaluating `sop_md` across both external stdio MCP hosts and native embedded agent harnesses under randomized multi-turn sandbox workloads surfaced two protocol-adjacent kernel gaps (while confirming that the `v0.3` declarative contract model in `SPEC.md` itself required zero schema changes):
+1. **High False-Positive Activation on Routine Queries**: In `v0.3.9`, `score_master_intent()` awarded points to generic software/workspace words (e.g., `project`, `file`, `check`, `项目`, `文件`, `分析`) and overlapping CJK bigrams without a minimum score floor, causing casual file lookups or single-file Q&A prompts to falsely match unrelated Master SOPs.
+2. **Missing Atomic `run.yaml` Write-Back in CLI & MCP**: Agents and embedded hosts could inspect `unfinished_runs` via `sop_activate`, but had no structured CLI/MCP write primitives to initialize or update `runs/<run_id>/run.yaml` checkpoints atomically—forcing fragile ad-hoc file edits or losing progress across session handoffs.
+
+### 2. Kernel Upgrades & Verification
+- **Noise-Resistant Bilingual Intent Scoring (`constants.py`, `engine.py`)**: Added symmetric English/CJK generic stopword sets, ASCII word boundaries, phrase cohesion bonuses, and `MIN_ACTIVATE_SCORE = 3`, eliminating false Master activations on unrelated queries while retaining accurate multi-word workflow matching.
+- **Atomic `run.yaml` CLI & MCP Lifecycle (`engine.py`, `cli.py`, `mcp.py`)**: Implemented `cmd_init_run` / `cmd_update_run` (`init-run --json`, `update-run --json`) and exposed `sop_init_run` / `sop_update_run` (bringing the stdio MCP server to 7 structured tools), with date-prefix run lookup, `sop://`/path unit stem resolution, status alias normalization (`in_progress` -> `running`, `cancelled` -> `abandoned`), and safe YAML serialization passing `validate-graph`.
+- **Clean Boundary with Host Spatial Caches (`.gitignore`)**: Ignored host-managed `/hot-context.yaml` and `*.hot-context.lock` files so ephemeral spatial focus remains strictly outside Git-tracked `SOP.md` procedural contracts.
+- **Verification (`tests/test_sop_cli.py`, `tests/test_architecture.py`)**: Added regression coverage for intent noise rejection and `init-run` -> `update-run` -> `validate-graph` roundtrips (**40 unit tests passing**, `sop-md sanitize` CLEAN).
+
+---
+
 <a id="v039"></a>
 ## `v0.3.9` (2026-12-08) — Deep Protocol Audit, Packaging Self-Consistency & Cross-Channel Release Guards
 

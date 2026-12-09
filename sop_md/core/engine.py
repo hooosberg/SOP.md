@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import os
 import re
+import shutil
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -13,7 +14,12 @@ from .constants import (
     ACTIVE_RUN_STATUSES,
     CLI_VERSION,
     FIELD_NOTES_HEADING_RE,
+    MIN_ACTIVATE_SCORE,
     RUNS_ARCHIVE_DIRNAME,
+    VALID_RUN_STATUSES,
+    VALID_RUN_UNIT_STATUSES,
+    _CJK_GENERIC_BIGRAMS,
+    _GENERIC_INTENT_WORDS,
     _INTENT_STOPWORDS,
     _atomic_modify_file,
     _emit_json,
@@ -44,12 +50,29 @@ def _extract_intent_features(text: str) -> Tuple[Set[str], Set[str]]:
     return words, cjk_bigrams
 
 
+_ASCII_ONLY_RE = re.compile(r"^[a-z0-9][a-z0-9\s._/-]*$")
+
+
+def _contains_with_boundary(haystack: str, needle: str) -> bool:
+    """Substring match that enforces ASCII word boundaries for pure-ASCII phrases."""
+    if not needle or needle not in haystack:
+        return False
+    if _ASCII_ONLY_RE.match(needle):
+        return re.search(rf"(?<![a-z0-9]){re.escape(needle)}(?![a-z0-9])", haystack) is not None
+    return True
+
+
 def score_master_intent(
     query: str,
     fm: Dict[str, object],
     precomputed_q: Optional[Tuple[str, Set[str], Set[str]]] = None,
 ) -> int:
-    """Hybrid phrase + word-token + CJK 2-gram intent scorer resilient to multi-word rephrasing."""
+    """Phrase-cohesion-first intent scorer with ASCII word boundaries & generic-term filtering.
+
+    Prevents single generic words stripped from multi-word triggers (e.g. `app` or `release`
+    from `app store release`, or generic CJK bigrams like `工作`/`项目`/`产品`) from
+    falsely activating unrelated Master SOPs while keeping multi-word rephrasing resilient.
+    """
     if precomputed_q is not None:
         q, q_words, q_cjk = precomputed_q
     else:
@@ -59,29 +82,65 @@ def score_master_intent(
         q_words, q_cjk = _extract_intent_features(q)
     if not q:
         return 0
+
+    q_specific_words = q_words - _GENERIC_INTENT_WORDS
+    q_specific_cjk = q_cjk - _CJK_GENERIC_BIGRAMS
+
     score = 0
     raw_triggers = fm.get("triggers", []) if isinstance(fm.get("triggers"), list) else []
     triggers = [str(t).strip().lower() for t in raw_triggers if str(t).strip()]
+
+    matched_specific_trigger_words: Set[str] = set()
+    matched_specific_trigger_cjk: Set[str] = set()
+
     for t_low in triggers:
+        tw, tc = _extract_intent_features(t_low)
+        is_multi_word = len(tw) >= 2
         if t_low == q:
-            score += 8
-        elif len(t_low) >= 2 and t_low in q:
-            score += 5
-        elif len(q) >= 3 and q in t_low:
-            score += 3
+            score += 12
+            continue
+        if len(t_low) >= 2 and _contains_with_boundary(q, t_low):
+            # Full phrase match: high weight for cohesive multi-word/CJK phrases or specific single words
+            if is_multi_word or len(tc) >= 2:
+                score += 10
+            elif t_low not in _GENERIC_INTENT_WORDS and t_low not in _CJK_GENERIC_BIGRAMS:
+                score += 6
+            else:
+                score += 2
+            continue
+        if len(q) >= 3 and _contains_with_boundary(t_low, q):
+            if q not in _GENERIC_INTENT_WORDS and q not in _CJK_GENERIC_BIGRAMS:
+                score += 4
+            continue
 
+        # Cohesive multi-word ASCII trigger partial scoring (never award points for 1 lone generic word!)
+        if is_multi_word:
+            overlap_all = q_words & tw
+            overlap_spec = q_specific_words & tw
+            if len(overlap_all) == len(tw):
+                score += 8
+            elif len(overlap_all) >= 2 and len(overlap_spec) >= 1:
+                score += 4
+            elif len(overlap_spec) >= 1:
+                matched_specific_trigger_words.update(overlap_spec)
+        elif tw:
+            matched_specific_trigger_words.update(q_specific_words & tw)
+
+        if tc:
+            matched_specific_trigger_cjk.update(q_specific_cjk & tc)
+
+    # Deduplicated specific trigger token bonus (capped to avoid runaway overlap)
+    score += 2 * min(6, len(matched_specific_trigger_words))
+    score += 2 * min(6, len(matched_specific_trigger_cjk))
+
+    # Specific metadata tokens (id / title / summary), strictly excluding generic terms & already-scored trigger tokens
     meta_text = f"{fm.get('id', '')} {fm.get('title', '')} {fm.get('summary', '')}".lower()
-    for tok in re.split(r"[\s_-]+", f"{fm.get('id', '')} {fm.get('title', '')}".lower()):
-        if len(tok) >= 2 and tok not in _INTENT_STOPWORDS and tok in q:
-            score += 1
-
-    t_words, t_cjk = _extract_intent_features(" ".join(triggers))
     m_words, m_cjk = _extract_intent_features(meta_text)
+    spec_meta_words = (q_specific_words & m_words) - matched_specific_trigger_words
+    spec_meta_cjk = (q_specific_cjk & m_cjk) - matched_specific_trigger_cjk
+    score += 1 * min(4, len(spec_meta_words))
+    score += 1 * min(4, len(spec_meta_cjk))
 
-    score += 2 * len(q_words & t_words)
-    score += 1 * len((q_words & m_words) - t_words)
-    score += 2 * len(q_cjk & t_cjk)
-    score += 1 * len((q_cjk & m_cjk) - t_cjk)
     return score
 
 
@@ -245,7 +304,7 @@ def cmd_activate(
         })
         if not is_catalog_probe:
             score = score_master_intent(query, fm, precomputed_q=pre_q)
-            if score > 0:
+            if score >= MIN_ACTIVATE_SCORE:
                 scored_masters.append((score, mp, fm, mbody))
 
     if is_catalog_probe:
@@ -705,28 +764,106 @@ def cmd_backprop(ws_file_str: str, unit_ref: str, title: str, note: str, as_json
 
 
 
-def cmd_init_run(master_sop_str: str, run_name: str) -> int:
-    master_path = Path(master_sop_str).expanduser().resolve()
-    if not master_path.is_file():
-        print(f"[ERROR] File not found: {master_path}")
+def _render_yaml_scalar_safe(val: str) -> str:
+    cleaned = " ".join(str(val).splitlines()).strip()
+    if cleaned and re.match(r"^[A-Za-z0-9._/-]+$", cleaned):
+        return cleaned
+    return _quote_yaml_scalar(cleaned)
+
+
+def _normalize_run_status_alias(status: Optional[str]) -> Optional[str]:
+    if status is None or not status.strip():
+        return None
+    raw_st = status.strip()
+    if raw_st == "in_progress":
+        return "running"
+    if raw_st == "cancelled":
+        return "abandoned"
+    return raw_st
+
+
+def _quote_yaml_scalar(val: str) -> str:
+    cleaned = " ".join(str(val).splitlines()).strip()
+    escaped = cleaned.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def _resolve_master_for_init_run(
+    master_sop_str: str,
+    master_id: Optional[str] = None,
+) -> Tuple[Optional[Path], Optional[Path], Optional[str]]:
+    """Resolve a master SOP file directly or by `master_id` inside a workspace directory."""
+    cand = Path(master_sop_str).expanduser().resolve()
+    if cand.is_file() and cand.name != "sop-workspace.yaml":
+        ws_file = find_nearest_workspace(cand)
+        return cand, ws_file, None
+
+    ws_path, _, ws_err = resolve_workspace_with_source(master_sop_str)
+    if ws_path is None:
+        return None, None, ws_err or f"File not found: {cand}"
+    if ws_path.name == "SOP.md":
+        return ws_path, ws_path, None
+
+    ctx = load_workspace(ws_path)
+    masters: List[Path] = ctx["masters"]  # type: ignore[assignment]
+    if not masters:
+        return None, ws_path, f"No Master SOPs declared in workspace `{ws_path}`."
+    if not master_id:
+        if len(masters) == 1:
+            return masters[0], ws_path, None
+        return None, ws_path, "Multiple Master SOPs exist in workspace; pass `--master <master_id>` or a direct Master SOP file path."
+
+    target_low = master_id.strip().lower()
+    for mp in masters:
+        if not mp.is_file():
+            continue
+        m_txt, _ = safe_read_text(mp)
+        if not m_txt:
+            continue
+        fm, _ = parse_frontmatter(m_txt)
+        fid = str(fm.get("id", mp.stem)).strip().lower() if fm else mp.stem.lower()
+        if fid == target_low or mp.stem.lower() == target_low or target_low in fid:
+            return mp, ws_path, None
+    return None, ws_path, f"Master SOP `{master_id}` not found in workspace `{ws_path}`."
+
+
+def cmd_init_run(
+    master_sop_str: str,
+    run_name: str,
+    as_json: bool = False,
+    master_id: Optional[str] = None,
+    stage: Optional[str] = None,
+    status: Optional[str] = None,
+) -> int:
+    def fail(msg: str) -> int:
+        if as_json:
+            _emit_json({"ok": False, "error": msg})
+        else:
+            print(f"[ERROR] {msg}")
         return 1
+
+    master_path, ws_file, resolve_err = _resolve_master_for_init_run(master_sop_str, master_id=master_id)
+    if master_path is None:
+        return fail(resolve_err or f"File not found: {master_sop_str}")
 
     m_txt, read_err = safe_read_text(master_path)
     if m_txt is None:
-        print(f"[ERROR] {read_err}")
-        return 1
+        return fail(read_err or f"Cannot read `{master_path}`.")
     fm, _ = parse_frontmatter(m_txt)
     if not fm or fm.get("kind") != "master":
-        print(f"[ERROR] `{master_path.name}` is not a valid `kind: master` SOP.")
-        return 1
+        return fail(f"`{master_path.name}` is not a valid `kind: master` SOP.")
+
+    init_status = _normalize_run_status_alias(status) or "running"
+    if init_status not in VALID_RUN_STATUSES:
+        return fail(f"Invalid run status `{status}` (expected one of {sorted(VALID_RUN_STATUSES)}).")
+    init_stage = (stage or "01_init").strip() or "01_init"
 
     today = dt.date.today().isoformat()
     slug = re.sub(r"[^A-Za-z0-9_-]+", "-", run_name.strip()).strip("-") or "batch"
-    run_id = f"{today}_{slug}"
+    run_id = slug if re.match(r"^\d{4}-\d{2}-\d{2}_", slug) else f"{today}_{slug}"
 
-    ws_file = find_nearest_workspace(master_path)
     registry: Dict[str, Path] = {}
-    if ws_file:
+    if ws_file and ws_file.name == "sop-workspace.yaml":
         ws_ctx = load_workspace(ws_file)
         registry = ws_ctx["registry"]  # type: ignore[assignment]
         run_file = ws_ctx["runs_dir"] / run_id / "run.yaml"  # type: ignore[operator]
@@ -737,13 +874,14 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
     outputs = fm.get("outputs") if isinstance(fm.get("outputs"), list) else []
     units = fm.get("units") if isinstance(fm.get("units"), list) else []
     now_iso = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    sop_id = str(fm.get("id", "unnamed-sop"))
 
     lines = [
         f"# Shared State Bus (SOP.md v{fm.get('sop_version', '0.3')})",
-        f"sop_id: {fm.get('id', 'unnamed-sop')}",
+        f"sop_id: {sop_id}",
         f"run_id: {run_id}",
-        "stage: 01_init",
-        "status: running",
+        f"stage: {_render_yaml_scalar_safe(init_stage)}",
+        f"status: {init_status}",
         f'created_at: "{now_iso}"',
         f'updated_at: "{now_iso}"',
         "",
@@ -793,13 +931,408 @@ def cmd_init_run(master_sop_str: str, run_name: str) -> int:
         run_file.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(str(run_file), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
     except FileExistsError:
-        print(f"[ERROR] Run state file already exists: {run_file}")
-        return 1
+        return fail(f"Run state file already exists: {run_file}")
     except OSError as exc:
-        print(f"[ERROR] Cannot create run state file `{run_file}` ({exc.strerror or exc})")
-        return 1
+        return fail(f"Cannot create run state file `{run_file}` ({exc.strerror or exc})")
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
+
+    if as_json:
+        _emit_json({
+            "ok": True,
+            "sop_id": sop_id,
+            "run_id": run_id,
+            "stage": init_stage,
+            "status": init_status,
+            "file": str(run_file),
+            "created_at": now_iso,
+        })
+        return 0
     print(f"Initialized shared state bus: {run_file}")
+    return 0
+
+
+def _update_top_scalar(lines: List[str], key: str, value_rendered: str) -> List[str]:
+    prefix = f"{key}:"
+    for idx, line in enumerate(lines):
+        if not line.startswith((" ", "\t")) and line.startswith(prefix):
+            lines[idx] = f"{key}: {value_rendered}"
+            return lines
+    lines.append(f"{key}: {value_rendered}")
+    return lines
+
+
+def _update_mapping_entry(lines: List[str], section: str, entry_key: str, rendered_val: str) -> List[str]:
+    for idx, line in enumerate(lines):
+        if line.strip() == f"{section}: {{}}":
+            lines[idx] = f"{section}:"
+            lines.insert(idx + 1, f"  {entry_key}: {rendered_val}")
+            return lines
+        if not line.startswith((" ", "\t")) and line.strip() == f"{section}:":
+            end = idx + 1
+            while end < len(lines) and (lines[end].startswith(("  ", "\t")) or not lines[end].strip()):
+                if lines[end].startswith(f"  {entry_key}:"):
+                    lines[end] = f"  {entry_key}: {rendered_val}"
+                    return lines
+                end += 1
+            insert_at = end
+            while insert_at > idx + 1 and not lines[insert_at - 1].strip():
+                insert_at -= 1
+            lines.insert(insert_at, f"  {entry_key}: {rendered_val}")
+            return lines
+    lines.extend(["", f"{section}:", f"  {entry_key}: {rendered_val}"])
+    return lines
+
+
+def _update_unit_block(
+    lines: List[str],
+    unit_id: str,
+    unit_status: Optional[str],
+    unit_note: Optional[str],
+) -> List[str]:
+    sec_idx = -1
+    for idx, line in enumerate(lines):
+        if line.strip() == "units: {}":
+            lines[idx] = "units:"
+            sec_idx = idx
+            break
+        if not line.startswith((" ", "\t")) and line.strip() == "units:":
+            sec_idx = idx
+            break
+    if sec_idx < 0:
+        lines.extend(["", "units:"])
+        sec_idx = len(lines) - 1
+
+    sec_end = sec_idx + 1
+    while sec_end < len(lines) and (lines[sec_end].startswith(("  ", "\t")) or not lines[sec_end].strip()):
+        sec_end += 1
+
+    u_start = -1
+    normalized_stem = Path(unit_id.replace("sop://", "")).stem.replace(".sop", "")
+    for i in range(sec_idx + 1, sec_end):
+        if lines[i].strip() == f"{unit_id}:" and lines[i].startswith("  ") and not lines[i].startswith("    "):
+            u_start = i
+            break
+    if u_start < 0 and normalized_stem and normalized_stem != unit_id:
+        for i in range(sec_idx + 1, sec_end):
+            if lines[i].strip() == f"{normalized_stem}:" and lines[i].startswith("  ") and not lines[i].startswith("    "):
+                u_start = i
+                unit_id = normalized_stem
+                break
+
+    if u_start < 0:
+        clean_new_uid = normalized_stem if ("/" in unit_id or unit_id.startswith("sop://")) and normalized_stem else unit_id
+        insert_at = sec_end
+        while insert_at > sec_idx + 1 and not lines[insert_at - 1].strip():
+            insert_at -= 1
+        new_block = [
+            f"  {clean_new_uid}:",
+            f"    status: {unit_status or 'running'}",
+            "    gate: auto",
+            f"    notes: {_quote_yaml_scalar(unit_note or '')}",
+        ]
+        lines[insert_at:insert_at] = new_block
+        return lines
+
+    u_end = u_start + 1
+    while u_end < sec_end and (lines[u_end].startswith("    ") or not lines[u_end].strip()):
+        u_end += 1
+
+    updated_status = False
+    updated_notes = False
+    for i in range(u_start + 1, u_end):
+        if unit_status and lines[i].startswith("    status:"):
+            lines[i] = f"    status: {unit_status}"
+            updated_status = True
+        elif unit_note is not None and lines[i].startswith("    notes:"):
+            lines[i] = f"    notes: {_quote_yaml_scalar(unit_note)}"
+            updated_notes = True
+
+    insert_at = u_end
+    while insert_at > u_start + 1 and not lines[insert_at - 1].strip():
+        insert_at -= 1
+    extras: List[str] = []
+    if unit_status and not updated_status:
+        extras.append(f"    status: {unit_status}")
+    if unit_note is not None and not updated_notes:
+        extras.append(f"    notes: {_quote_yaml_scalar(unit_note)}")
+    if extras:
+        lines[insert_at:insert_at] = extras
+    return lines
+
+
+def _update_blockers(lines: List[str], blocker: Optional[str], clear_blockers: bool) -> List[str]:
+    if not clear_blockers and not blocker:
+        return lines
+    idx = -1
+    for i, line in enumerate(lines):
+        if not line.startswith((" ", "\t")) and line.startswith("blockers:"):
+            idx = i
+            break
+    if clear_blockers:
+        if idx >= 0:
+            end = idx + 1
+            while end < len(lines) and lines[end].startswith(("  ", "\t")):
+                end += 1
+            lines[idx:end] = ["blockers: []"]
+        else:
+            lines.append("blockers: []")
+    if blocker:
+        rendered = f"  - {_quote_yaml_scalar(blocker)}"
+        idx = -1
+        for i, line in enumerate(lines):
+            if not line.startswith((" ", "\t")) and line.startswith("blockers:"):
+                idx = i
+                break
+        if idx < 0:
+            lines.extend(["", "blockers:", rendered])
+        elif lines[idx].strip() == "blockers: []":
+            lines[idx] = "blockers:"
+            lines.insert(idx + 1, rendered)
+        else:
+            end = idx + 1
+            while end < len(lines) and lines[end].startswith(("  ", "\t")):
+                if lines[end].strip() == rendered.strip():
+                    return lines
+                end += 1
+            lines.insert(end, rendered)
+    return lines
+
+
+def cmd_update_run(
+    ws_file_str: str,
+    run_id_or_path: str,
+    stage: Optional[str] = None,
+    status: Optional[str] = None,
+    unit: Optional[str] = None,
+    unit_status: Optional[str] = None,
+    unit_note: Optional[str] = None,
+    artifact: Optional[str] = None,
+    blocker: Optional[str] = None,
+    clear_blockers: bool = False,
+    as_json: bool = False,
+    run_dir: Optional[str] = None,
+    master_sop: Optional[str] = None,
+    completed_units: Optional[List[str]] = None,
+    artifacts_map: Optional[Dict[str, Any]] = None,
+    archive: bool = False,
+) -> int:
+    """Atomically advance stage, status, unit progress, artifacts, blockers, or archive state in a run.yaml state bus."""
+    target_label = run_dir or run_id_or_path
+
+    def fail(msg: str) -> int:
+        if as_json:
+            _emit_json({"ok": False, "error": msg, "run_id": target_label})
+        else:
+            print(f"[ERROR] {msg}")
+        return 1
+
+    norm_status: Optional[str] = _normalize_run_status_alias(status)
+    if norm_status is not None and norm_status not in VALID_RUN_STATUSES:
+        return fail(f"Invalid run status `{status}` (expected one of {sorted(VALID_RUN_STATUSES)}).")
+
+    if unit_status is not None and unit_status.strip() not in VALID_RUN_UNIT_STATUSES:
+        return fail(f"Invalid unit status `{unit_status}` (expected one of {sorted(VALID_RUN_UNIT_STATUSES)}).")
+
+    comp_units = [str(u).strip() for u in (completed_units or []) if str(u).strip()]
+    if unit_status is not None and not unit:
+        return fail("`--unit` is required when setting `--unit-status`.")
+
+    run_file: Optional[Path] = None
+    ws_label = ""
+    runs_root_for_archive: Optional[Path] = None
+
+    if run_dir and run_dir.strip():
+        rd = Path(run_dir.strip()).expanduser().resolve()
+        if rd.is_file() and rd.name == "run.yaml":
+            run_file = rd
+            runs_root_for_archive = rd.parent.parent
+        else:
+            run_file = (rd / "run.yaml").resolve()
+            runs_root_for_archive = rd.parent
+        ws_label = str(run_file.parent)
+    else:
+        direct = Path(run_id_or_path).expanduser() if run_id_or_path else Path("")
+        if run_id_or_path and direct.is_file() and direct.name == "run.yaml":
+            run_file = direct.resolve()
+            runs_root_for_archive = run_file.parent.parent
+            ws_label = str(run_file.parent)
+        elif run_id_or_path and direct.is_dir() and (direct / "run.yaml").is_file():
+            run_file = (direct / "run.yaml").resolve()
+            runs_root_for_archive = direct.resolve().parent
+            ws_label = str(run_file.parent)
+        else:
+            clean_id = (run_id_or_path or "").strip()
+            if not clean_id or "/" in clean_id or "\\" in clean_id or ".." in clean_id:
+                return fail(f"Invalid run_id `{run_id_or_path}` (path separators and `..` are forbidden).")
+
+            def _find_date_prefixed_run(base_runs: Path, slug_id: str, expected_master_id: Optional[str] = None) -> Optional[Path]:
+                if not base_runs.is_dir():
+                    return None
+                norm_slug = re.sub(r"[^A-Za-z0-9_-]+", "-", slug_id).strip("-")
+                candidates: List[Path] = []
+                for child in sorted(base_runs.iterdir(), key=lambda p: p.name, reverse=True):
+                    if not child.is_dir() or child.name == RUNS_ARCHIVE_DIRNAME:
+                        continue
+                    if (
+                        re.match(rf"^\d{{4}}-\d{{2}}-\d{{2}}_{re.escape(slug_id)}$", child.name)
+                        or (norm_slug and re.match(rf"^\d{{4}}-\d{{2}}-\d{{2}}_{re.escape(norm_slug)}$", child.name))
+                    ):
+                        rf = (child / "run.yaml").resolve()
+                        if rf.is_file():
+                            candidates.append(rf)
+                if not candidates:
+                    return None
+                if expected_master_id:
+                    want = expected_master_id.strip().lower()
+                    for rf in candidates:
+                        txt, _ = safe_read_text(rf)
+                        if txt:
+                            parsed_rf = parse_yaml_block(txt)
+                            if str(parsed_rf.get("sop_id", "")).strip().lower() == want:
+                                return rf
+                return candidates[0]
+
+            expected_master_slug: Optional[str] = None
+            if master_sop and master_sop.strip():
+                mp = Path(master_sop.strip()).expanduser()
+                if mp.is_file():
+                    m_txt, _ = safe_read_text(mp.resolve())
+                    m_fm, _ = parse_frontmatter(m_txt or "")
+                    if m_fm and m_fm.get("id"):
+                        expected_master_slug = str(m_fm.get("id"))
+                    near_ws = find_nearest_workspace(mp.resolve())
+                    if near_ws:
+                        ctx = load_workspace(near_ws)
+                        runs_root_for_archive = ctx["runs_dir"]  # type: ignore[assignment]
+                        ws_label = str(near_ws)
+                    else:
+                        runs_root_for_archive = (mp.resolve().parent / "runs").resolve()
+                        ws_label = str(mp.resolve().parent)
+                    run_file = (runs_root_for_archive / clean_id / "run.yaml").resolve()
+                    if not run_file.is_file():
+                        prefixed = _find_date_prefixed_run(runs_root_for_archive, clean_id, expected_master_slug)
+                        if prefixed is not None:
+                            run_file = prefixed
+                else:
+                    expected_master_slug = master_sop.strip()
+
+            if run_file is None:
+                ws_path, _, ws_err = resolve_workspace_with_source(ws_file_str)
+                if ws_path is None:
+                    return fail(ws_err or "Workspace not found.")
+                ctx = load_workspace(ws_path)
+                runs_dir: Path = ctx["runs_dir"]  # type: ignore[assignment]
+                runs_root_for_archive = runs_dir
+                run_file = (runs_dir / clean_id / "run.yaml").resolve()
+                try:
+                    run_file.relative_to(runs_dir.resolve())
+                except ValueError:
+                    return fail(f"Path traversal blocked for run_id `{run_id_or_path}`.")
+                if not run_file.is_file():
+                    prefixed = _find_date_prefixed_run(runs_dir, clean_id, expected_master_slug)
+                    if prefixed is not None:
+                        run_file = prefixed
+                ws_label = str(ws_path)
+
+    if not run_file.is_file():
+        return fail(f"Run state file not found: {run_file}")
+
+    now_iso = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+    def _apply_update(cur_txt: str) -> Tuple[Optional[str], Dict[str, Any]]:
+        lines = cur_txt.splitlines()
+        if stage is not None and stage.strip():
+            lines = _update_top_scalar(lines, "stage", _render_yaml_scalar_safe(stage.strip()))
+        if norm_status is not None:
+            lines = _update_top_scalar(lines, "status", norm_status)
+        lines = _update_top_scalar(lines, "updated_at", f'"{now_iso}"')
+
+        if artifact is not None and artifact.strip():
+            raw_art = artifact.strip()
+            if "=" in raw_art:
+                ak, av = raw_art.split("=", 1)
+                ak = re.sub(r"[^A-Za-z0-9_-]+", "_", ak.strip()) or "artifact"
+                av = av.strip()
+            else:
+                ak, av = "latest_artifact", raw_art
+            lines = _update_mapping_entry(lines, "artifacts", ak, _quote_yaml_scalar(av))
+
+        if isinstance(artifacts_map, dict):
+            for raw_k, raw_v in artifacts_map.items():
+                ak = re.sub(r"[^A-Za-z0-9_-]+", "_", str(raw_k).strip())
+                if not ak:
+                    continue
+                if raw_v is None:
+                    rendered_v = "null"
+                elif isinstance(raw_v, bool):
+                    rendered_v = "true" if raw_v else "false"
+                elif isinstance(raw_v, (int, float)):
+                    rendered_v = str(raw_v)
+                else:
+                    rendered_v = _quote_yaml_scalar(str(raw_v))
+                lines = _update_mapping_entry(lines, "artifacts", ak, rendered_v)
+
+        for cu in comp_units:
+            lines = _update_unit_block(lines, cu, "completed", None)
+
+        if unit and unit.strip():
+            lines = _update_unit_block(lines, unit.strip(), unit_status.strip() if unit_status else None, unit_note)
+        elif unit_note is not None and unit_note.strip():
+            lines = _update_top_scalar(lines, "latest_note", _quote_yaml_scalar(unit_note))
+
+        if clear_blockers or (blocker is not None and blocker.strip()):
+            lines = _update_blockers(lines, blocker.strip() if blocker else None, clear_blockers)
+
+        new_txt = "\n".join(lines).rstrip() + "\n"
+        parsed = parse_yaml_block(new_txt)
+        return new_txt, {
+            "run_id": str(parsed.get("run_id", run_file.parent.name)),
+            "sop_id": str(parsed.get("sop_id", "")),
+            "stage": str(parsed.get("stage", "")),
+            "status": str(parsed.get("status", "")),
+            "updated_at": now_iso,
+        }
+
+    write_err, meta = _atomic_modify_file(run_file, _apply_update)
+    if write_err is not None:
+        return fail(write_err)
+
+    final_run_file = run_file
+    archived_flag = False
+    if archive:
+        src_run_dir = run_file.parent
+        base_runs_dir = runs_root_for_archive or src_run_dir.parent
+        if src_run_dir.parent.name != RUNS_ARCHIVE_DIRNAME:
+            archive_parent = (base_runs_dir / RUNS_ARCHIVE_DIRNAME).resolve()
+            dst_run_dir = archive_parent / src_run_dir.name
+            try:
+                archive_parent.mkdir(parents=True, exist_ok=True)
+                if dst_run_dir.exists():
+                    shutil.rmtree(dst_run_dir)
+                shutil.move(str(src_run_dir), str(dst_run_dir))
+                final_run_file = (dst_run_dir / "run.yaml").resolve()
+                archived_flag = True
+            except OSError as exc:
+                return fail(f"Failed to archive run directory `{src_run_dir}` ({exc.strerror or exc})")
+        else:
+            archived_flag = True
+
+    if as_json:
+        _emit_json({
+            "ok": True,
+            "workspace": ws_label,
+            "file": str(final_run_file),
+            "run_id": meta["run_id"],
+            "sop_id": meta["sop_id"],
+            "stage": meta["stage"],
+            "status": meta["status"],
+            "archived": archived_flag,
+            "updated_at": meta["updated_at"],
+        })
+        return 0
+
+    arch_suffix = " [ARCHIVED]" if archived_flag else ""
+    print(f"Updated run state `{meta['run_id']}` -> stage={meta['stage']} status={meta['status']}{arch_suffix} ({final_run_file})")
     return 0
 

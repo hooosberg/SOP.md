@@ -112,7 +112,7 @@ python3 -m unittest discover -s tests -v
 - **Claude Code Hooks**：开箱即用的 `PreToolUse` 确定性拦截模板见 [`integrations/claude-code/`](../integrations/claude-code/)（消费 `sop-md smell --json` 自动拦截 `x` 硬抑制目标）。
 - **GitHub Actions**：
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.9
+- uses: hooosberg/SOP.md@v0.3.10
   with:
     path: "."
     workspace: "sop-workspace.yaml" # 可选
@@ -137,6 +137,7 @@ python3 -m unittest discover -s tests -v
 
 | 版本标签 | 实测 / 测试暴露的核心问题 | 内核改进与验证结果 |
 | :--- | :--- | :--- |
+| [**`v0.3.10`**](./ITERATION_LOG.md#v0310) | 多轮智能体压测暴露通用开发/文件类短句高频误触发 Master SOP（泛词与中文二元分词碰撞），以及 MCP/CLI 缺少 `run.yaml` 原子初始化与进度更新写回闭环 | 升级 `score_master_intent()`（短语凝聚度 + 英文词边界 + 中英双语泛词过滤 + 最低激活阈值 `MIN_ACTIVATE_SCORE=3`）；新增 `init-run` / `update-run` CLI 命令与 `sop_init_run` / `sop_update_run` MCP 工具（扩展至 7 个工具）；`.gitignore` 隔离宿主层 `/hot-context.yaml`（**40 项单测全绿**，`sanitize` CLEAN） |
 | [**`v0.3.9`**](./ITERATION_LOG.md#v039) | 深度审计暴露菱形 `extends:` 覆写丢失、编号 `## 4. Field Notes` 标题 3 处漏匹配、Python 3.11+ 宽松日期写入污染、`sanitize` `.env`/`.toml`/非 UTF-8 盲区、`init-run` 空 `artifacts:` 违反 Schema、PyPI 相对链接 404 及 sdist 缺测试资产 | 一次性清零全部 6 项内核/安全缺陷，4 个官方示例全部通过 `validate-graph`，补齐 `templates/trails.log` 与 `MANIFEST.in`（sdist 全测通过），迁移 PEP 639 打包与 PyPI 绝对链接，新增跨文件版本号与分发强一致性自动化门禁 |
 | [**`v0.3.8`**](./ITERATION_LOG.md#v038) | 2,908 行单体 `scripts/sop_cli.py` 耦合协议内核与 MCP 传输状态，且根目录并存重复 `scripts/` 与多份散落文档 | 拆分为 `sop_md/core/`（6 个零宿主依赖内核模块）+ 扁平 `sop_md/cli.py` 与 `sop_md/mcp.py`，移除 `scripts/`，辅助文档统一收归 `docs/`，新增 AST 内核隔离与全仓 0 死链自动化守卫（**29 项单测全绿**） |
 | [**`v0.3.7`**](./ITERATION_LOG.md#v037) | 重启冷启动 MCP 实测暴露单向 `roots` 接收缺失、`SOP_WORKSPACE` 文件抢跑与跨对话串台隐患、以及 `query="*"` 初始化目录探针误报 `isError: true` | 补齐 MCP `2024-11-05` 双向 `roots/list` 握手与切换原子替换；确立 `explicit -> cwd -> mcp_roots -> env:SOP_WORKSPACE` 严格优先级与 `workspace_source` 溯源；升级 `sop_activate` 零参数/星号初始化面板（`ok: true`）；Windows URI 修复与 25 项单测全绿 |

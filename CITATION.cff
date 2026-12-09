@@ -6,9 +6,9 @@ authors:
   - name: "Hooosberg"
     alias: "hooosberg"
     website: "https://hooosberg.com"
-version: 0.3.9
+version: 0.3.10
 doi: 10.5281/zenodo.24857581
-date-released: "2026-12-08"
+date-released: "2026-12-09"
 license: MIT
 url: "https://github.com/hooosberg/SOP.md"
 identifiers:

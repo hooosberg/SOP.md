@@ -10,4 +10,6 @@ dist/
 /trails.log
 /runs/
 /sop-workspace.yaml
+/hot-context.yaml
+*.hot-context.lock
 *.sop.lock

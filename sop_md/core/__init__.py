@@ -47,6 +47,7 @@ from .engine import (
     cmd_graph,
     cmd_impact,
     cmd_init_run,
+    cmd_update_run,
     insert_field_note,
     score_master_intent,
 )

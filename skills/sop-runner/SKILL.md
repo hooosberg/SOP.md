@@ -19,9 +19,9 @@ compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, OpenA
      - Skip targets under active **`~`** cooldown (`until:YYYY-MM-DD`). When a `~` entry also declares precondition tokens (`req:<cond>`), verify those preconditions before re-routing once the date passes (`[PRECONDITION GATE]`).
      - **NEVER auto-route** to **`x`** hard-inhibited targets; if an `x` entry is older than 150 days, ask the human whether to re-verify.
      - Treat **`!`** transient blips as informational only (zero penalty) and flag stale paths with low recent activity for lightweight confirmation.
-3. **Auto-Resume Unfinished Run State (`run.yaml`)**:
+3. **Auto-Resume & Atomically Update Run State (`run.yaml`)**:
    - Inspect hot `runs/*/run.yaml` (skipping cold `runs/archive/`) for unfinished records (`status` in `running`, `blocked`, `awaiting_signoff`, `staged_for_signoff`) matching the active Master SOP.
-   - Resume from the exact unfinished `stage` and `blockers` without re-running already committed units. Move completed/abandoned batches into `runs/archive/YYYY-QN/` to keep active context bounded.
+   - Start new runs via **`sop_init_run`** (`sop-md init-run`) and persist stage/unit/artifact checkpoints atomically via **`sop_update_run`** (`sop-md update-run`) instead of hand-editing `run.yaml`. Resume from the exact unfinished `stage` and `blockers` without re-running already committed units, and move completed/abandoned batches into `runs/archive/YYYY-QN/` to keep active context bounded.
 4. **Standalone Procedure Mode (Level 0)**:
    - If no `sop-workspace.yaml` exists, read `SOP.md` directly and progressively load child `units/*.sop.md` files as their `inputs` become available in `run.yaml`.
 

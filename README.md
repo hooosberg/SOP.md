@@ -112,7 +112,7 @@ python3 -m unittest discover -s tests -v
 - **Claude Code Hooks**: Ready-to-use deterministic `PreToolUse` hook template in [`integrations/claude-code/`](https://github.com/hooosberg/SOP.md/tree/main/integrations/claude-code) (consumes `sop-md smell --json` to block hard-inhibited `x` targets).
 - **GitHub Actions**:
 ```yaml
-- uses: hooosberg/SOP.md@v0.3.9
+- uses: hooosberg/SOP.md@v0.3.10
   with:
     path: "."
     workspace: "sop-workspace.yaml" # optional
@@ -137,6 +137,7 @@ Rather than rewriting this core overview on every code iteration—or claiming g
 
 | Release Tag | Primary Empirical / Testing Finding | Kernel Adjustment & Verification |
 | :--- | :--- | :--- |
+| [**`v0.3.10`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v0310) | Multi-turn agent stress tests exposed ~70% false Master SOP activation on generic software queries (shared stopword/CJK bigram collisions) and a read-only gap in `run.yaml` MCP/CLI lifecycle updates | Upgraded `score_master_intent()` with phrase cohesion, ASCII word boundaries, bilingual generic stopword filtering & minimum activation threshold (`MIN_ACTIVATE_SCORE=3`); added atomic `init-run`/`update-run` CLI commands and `sop_init_run`/`sop_update_run` MCP tools (7 tools total); added `.gitignore` isolation for host-level `/hot-context.yaml` (**40 unit tests passing**, `sanitize` CLEAN) |
 | [**`v0.3.9`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v039) | Deep audit uncovered diamond `extends:` overwrite bug, numbered `## 4. Field Notes` regex miss, Python 3.11+ loose ISO date writes, `sanitize` `.env`/`.toml`/non-UTF-8 gaps, empty `artifacts:` schema error, PyPI relative 404 links & incomplete sdist | Fixed all 6 kernel/sanitizer bugs, aligned all 4 reference examples & `templates/trails.log`, migrated to PEP 639 + `MANIFEST.in` self-testing sdist, converted PyPI README to absolute links, and added automated cross-file version & distribution consistency guards |
 | [**`v0.3.8`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v038) | Single 2,908-line legacy monolith coupled protocol core with MCP transport state; root directory mixed duplicate `scripts/` and auxiliary docs | Split into `sop_md/core/` (6 pure kernel modules) + flat `sop_md/cli.py` & `sop_md/mcp.py`, removed `scripts/`, grouped auxiliary docs in `docs/`, added AST core-boundary & zero-broken-link guards (**29 passing tests**) |
 | [**`v0.3.7`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md#v037) | Post-restart cold-start MCP audit exposed one-way `roots` handling, `SOP_WORKSPACE` file preemption & cross-chat workspace bleed, and `query="*"` catalog probes returning `isError: true` | Added MCP `2024-11-05` bidirectional `roots/list` + atomic replacement, strict `explicit -> cwd -> mcp_roots -> env:SOP_WORKSPACE` precedence with `workspace_source`, zero-error `sop_activate` catalog bootstrap (`ok: true`), Windows URI fix & 25 passing tests |

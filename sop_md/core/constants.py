@@ -18,7 +18,7 @@ except ImportError:  # Windows stdlib fallback
     fcntl = None  # type: ignore[assignment]
 
 
-CLI_VERSION = "0.3.9"
+CLI_VERSION = "0.3.10"
 MAX_SOP_TEXT_BYTES = 10 * 1024 * 1024
 SKIP_WALK_DIRS = {
     ".git",
@@ -37,6 +37,27 @@ _INTENT_STOPWORDS = {
     "the", "and", "for", "with", "from", "into", "this", "that", "check",
     "run", "how", "please", "help", "before", "after", "our", "all", "are",
 }
+_GENERIC_INTENT_WORDS = {
+    "app", "apps", "project", "projects", "work", "plan", "version", "update",
+    "issue", "tool", "tools", "file", "files", "data", "code", "list", "guide",
+    "system", "process", "status", "report", "design", "review", "product",
+    "products", "release", "note", "notes", "markdown", "chat", "name", "naming",
+    "master", "sop", "workflow", "global", "general", "doc", "docs", "test",
+    "macos", "windows", "linux", "cli", "api", "web", "demo", "e2e", "custom",
+    "choice", "choices", "confirmed", "local", "simple", "mini",
+}
+_CJK_GENERIC_BIGRAMS = {
+    "工作", "项目", "产品", "版本", "计划", "发布", "问题", "流程", "总控",
+    "管理", "文档", "记录", "系统", "方案", "工具", "开发", "内容", "情况",
+    "进度", "研究", "检查", "一下", "我们", "最近", "这个", "那个", "什么",
+    "如何", "怎么", "制作", "上线", "更新", "运营", "软件", "聊天", "规范",
+    "协议", "设计", "思考", "分析", "总结", "汇报", "看看", "帮我", "目前",
+    "近期", "大家", "可以", "需要", "已经", "开始", "继续", "准备", "测试",
+    "新建", "文件", "桌面", "极简", "本地", "菜单", "形态", "希望", "选择",
+    "确认", "直接", "写入", "初始", "应用", "代码", "数据", "功能", "模块",
+    "接口", "配置", "目录", "平台", "服务",
+}
+MIN_ACTIVATE_SCORE = 3
 RFC2119_PATTERN = re.compile(r"\b(MUST|MUST NOT|REQUIRED|SHALL|SHALL NOT|SHOULD|SHOULD NOT|MAY|NEVER)\b")
 FIELD_NOTES_HEADING_RE = re.compile(r"^##\s+(?:\d+\.\s+)?Field Notes\b", re.IGNORECASE)
 STRICT_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")

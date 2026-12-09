@@ -17,7 +17,7 @@ Works across Claude Code, Cursor, Codex CLI, Antigravity, and any MCP-compatible
 }
 ```
 
-Exposes five structured tools: `sop_activate`, `sop_smell`, `sop_trail`, `sop_backprop`, and `sop_validate_graph`.
+Exposes seven structured tools: `sop_activate`, `sop_smell`, `sop_trail`, `sop_backprop`, `sop_init_run`, `sop_update_run`, and `sop_validate_graph`.
 
 ## Option B: Deterministic Claude Code `PreToolUse` Hook
 

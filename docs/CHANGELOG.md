@@ -5,6 +5,15 @@ All notable changes to the `SOP.md` specification and reference tooling will be 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Detailed sanitized field-testing & fuzz-verification reports for each release are tracked in [`ITERATION_LOG.md`](./ITERATION_LOG.md).
 
+## [0.3.10] - 2026-12-09
+
+### Added
+- **Atomic `run.yaml` Lifecycle Tools (`init-run` / `update-run` CLI & `sop_init_run` / `sop_update_run` MCP)**: Closed the read-only run-state gap by adding `sop-md init-run --json` and `sop-md update-run --json` alongside the 6th and 7th MCP tools (`sop_init_run`, `sop_update_run`), supporting locked atomic updates, `in_progress`/`cancelled` status aliases, safe YAML quoting for `stage`/`latest_note`, date-prefixed `YYYY-MM-DD_<run_id>` lookup, and `sop://`/path unit stem resolution.
+- **Host Ephemeral Cache Hygiene (`.gitignore`)**: Added `/hot-context.yaml` and `*.hot-context.lock` to root `.gitignore` so host-layer ephemeral spatial focus caches stay cleanly separated from Git-versioned `SOP.md` procedural contracts.
+
+### Fixed
+- **False Master SOP Activation on Generic Queries (`sop_md/core/constants.py`, `sop_md/core/engine.py`)**: Hardened `score_master_intent()` with phrase cohesion scoring, ASCII word-boundary matching, symmetric English/CJK generic software stopword filtering, and `MIN_ACTIVATE_SCORE = 3`, eliminating false positives on routine file-lookup or code-reading queries while preserving true workflow recall.
+
 ## [0.3.9] - 2026-12-08
 
 ### Fixed
