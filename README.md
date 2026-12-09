@@ -4,7 +4,7 @@
 
 **A Plain-Text Workflow Contract and Bounded Routing Specification for Multi-Step AI Agent Operations**
 
-[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas (`schema/`)**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Iteration & Test Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt)
+[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas (`schema/`)**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Iteration & Test Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt) · [**Reference App (`Tedcub`)**](https://github.com/hooosberg/tedcub)
 
 ---
 
@@ -120,6 +120,8 @@ python3 -m unittest discover -s tests -v
 ```
 
 **Reference Blueprints**: [`examples/multi-project-network/`](https://github.com/hooosberg/SOP.md/tree/main/examples/multi-project-network) · [`examples/financial-reconciliation/`](https://github.com/hooosberg/SOP.md/tree/main/examples/financial-reconciliation) · [`examples/release-governance/`](https://github.com/hooosberg/SOP.md/tree/main/examples/release-governance) · [`examples/information-syndication/`](https://github.com/hooosberg/SOP.md/tree/main/examples/information-syndication)
+
+**Reference Desktop App**: [**Tedcub**](https://github.com/hooosberg/tedcub) — An open-source, local-first, bring-your-own-AI desktop chat OS built natively on `SOP.md` (embedding sparse workflow activation, `trails.log` routing memory, multi-agent task mindmaps, and explicit local permission gates).
 
 ---
 

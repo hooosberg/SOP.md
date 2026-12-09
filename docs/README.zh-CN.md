@@ -4,7 +4,7 @@
 
 **面向多步 AI 智能体作业的纯文本工作流契约与有界路由规范**
 
-[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt)
+[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt) · [**旗舰桌面实例 (`Tedcub`)**](https://github.com/hooosberg/tedcub)
 
 ---
 
@@ -120,6 +120,8 @@ python3 -m unittest discover -s tests -v
 ```
 
 **跨领域参考示例**：[`examples/multi-project-network/`](../examples/multi-project-network/) · [`examples/financial-reconciliation/`](../examples/financial-reconciliation/) · [`examples/release-governance/`](../examples/release-governance/) · [`examples/information-syndication/`](../examples/information-syndication/)
+
+**旗舰桌面参考实例**：[**Tedcub**](https://github.com/hooosberg/tedcub) — 基于 `SOP.md` 原生打造的开源本地优先桌面聊天操作系统（内置稀疏工作流激活、`trails.log` 避坑路由、多角色任务脑图与本地权限闸门，支持 10 秒零配置对接已有 AI 工具）。
 
 ---
 
