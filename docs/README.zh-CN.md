@@ -4,7 +4,34 @@
 
 **面向多步 AI 智能体作业的纯文本工作流契约与有界路由规范**
 
-[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt) · [**旗舰桌面实例 (`Tedcub`)**](https://github.com/hooosberg/tedcub)
+[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt) · [**实战实例：Tedcub**](https://github.com/hooosberg/tedcub) & [**轻声说 NeedleVox**](https://github.com/hooosberg/NeedleVox-App)
+
+---
+
+## 理论落地实战：基于 SOP.md 打造的原生应用
+
+很多人会问：`SOP.md` 这套纯文本工作流契约与时间衰减长期记忆理论，真跑进日常软件里是什么样子？为了亲手验证这套架构哲学，作者基于同一套长期记忆范式打造了**两款真实高频使用的原生应用**——点击下方图标直达对应项目：
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://github.com/hooosberg/tedcub">
+        <img src="https://raw.githubusercontent.com/hooosberg/tedcub/main/docs/assets/tedcub-icon.png" alt="Tedcub 图标" width="72" height="72" />
+      </a><br />
+      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong><br />
+      <sub>开源本地优先桌面聊天操作系统</sub><br /><br />
+      <sub><code>SOP.md</code> 协议的旗舰桌面实战案例。把稀疏工作流激活、<code>trails.log</code> 避坑路由、无损分段长期记忆与本地权限闸门做成微信般顺手的多智能体工作台，10 秒零配置对接已有 AI。</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://github.com/hooosberg/NeedleVox-App">
+        <img src="https://raw.githubusercontent.com/hooosberg/NeedleVox-App/main/assets/app-icon.png" alt="轻声说 NeedleVox 图标" width="72" height="72" />
+      </a><br />
+      <strong><a href="https://github.com/hooosberg/NeedleVox-App">轻声说 NeedleVox</a></strong><br />
+      <sub>4.7 MB 原生离线 Mac 语音输入工具</sub><br /><br />
+      <sub>将 <code>SOP.md</code> 的纯文本外置状态与黏菌时间衰减长期记忆落地到语音编程场景。不塞 2 GB 本地大模型，只用三库分离明文语料 + 热/温/冷衰减评分 + 外部 AI 按需进化，常驻内存仅 ~20 MB。</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -121,7 +148,7 @@ python3 -m unittest discover -s tests -v
 
 **跨领域参考示例**：[`examples/multi-project-network/`](../examples/multi-project-network/) · [`examples/financial-reconciliation/`](../examples/financial-reconciliation/) · [`examples/release-governance/`](../examples/release-governance/) · [`examples/information-syndication/`](../examples/information-syndication/)
 
-**旗舰桌面参考实例**：[**Tedcub**](https://github.com/hooosberg/tedcub) — 基于 `SOP.md` 原生打造的开源本地优先桌面聊天操作系统（内置稀疏工作流激活、`trails.log` 避坑路由、多角色任务脑图与本地权限闸门，支持 10 秒零配置对接已有 AI 工具）。
+**基于本理论打造的参考实例**：[**Tedcub**](https://github.com/hooosberg/tedcub)（原生内嵌 `SOP.md` 的开源本地优先桌面聊天操作系统） · [**轻声说 NeedleVox**](https://github.com/hooosberg/NeedleVox-App)（落地 `SOP.md` 纯文本时间衰减长期记忆模型的 4.7 MB 原生离线 Mac 语音输入工具）。
 
 ---
 
