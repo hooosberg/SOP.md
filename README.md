@@ -8,33 +8,6 @@
 
 ---
 
-## Real-World Implementations (Built to Test This Theory)
-
-People often ask what a plain-text workflow contract and time-decaying long-term memory look like beyond paper specifications. To pressure-test the `SOP.md` philosophy in everyday work, the author built **two native apps** directly on this long-term memory paradigm — click an icon to see the theory running in production:
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <a href="https://github.com/hooosberg/tedcub">
-        <img src="https://raw.githubusercontent.com/hooosberg/tedcub/main/docs/assets/tedcub-icon.png" alt="Tedcub" width="72" height="72" />
-      </a><br />
-      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong><br />
-      <sub>Open-Source Local-First Desktop Chat OS</sub><br /><br />
-      <sub>Flagship desktop implementation of <code>SOP.md</code>. Turns sparse workflow activation, <code>trails.log</code> pitfall routing, segmented long-term memory, and explicit human approval gates into a multi-agent chat workbench with 10-second BYO-AI pairing.</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <a href="https://github.com/hooosberg/NeedleVox-App">
-        <img src="https://raw.githubusercontent.com/hooosberg/NeedleVox-App/main/assets/app-icon.png" alt="NeedleVox" width="72" height="72" />
-      </a><br />
-      <strong><a href="https://github.com/hooosberg/NeedleVox-App">NeedleVox (轻声说)</a></strong><br />
-      <sub>4.7 MB Native macOS Offline Voice Input</sub><br /><br />
-      <sub>Applies <code>SOP.md</code>'s plain-text state &amp; slime-mold time-decaying memory to voice coding. Replaces 2 GB local LLMs with a Lazy 3-Corpus memory (<code>raw</code> / <code>negative</code> / <code>positive</code>) that decays noise on disk and evolves via your external AI agent (~20 MB RAM).</sub>
-    </td>
-  </tr>
-</table>
-
----
-
 ## 1. Core Idea & Position in the Stack
 
 AI agent tooling already has conventions for **tool interfaces** (`MCP`), **stateless atomic capabilities** (`SKILL.md`), and **single-repository coding rules** (`AGENTS.md` / `CLAUDE.md`).
@@ -148,8 +121,6 @@ python3 -m unittest discover -s tests -v
 
 **Reference Blueprints**: [`examples/multi-project-network/`](https://github.com/hooosberg/SOP.md/tree/main/examples/multi-project-network) · [`examples/financial-reconciliation/`](https://github.com/hooosberg/SOP.md/tree/main/examples/financial-reconciliation) · [`examples/release-governance/`](https://github.com/hooosberg/SOP.md/tree/main/examples/release-governance) · [`examples/information-syndication/`](https://github.com/hooosberg/SOP.md/tree/main/examples/information-syndication)
 
-**Real-World Reference Apps**: [**Tedcub**](https://github.com/hooosberg/tedcub) (open-source local-first desktop chat OS embedding `SOP.md` natively) · [**NeedleVox**](https://github.com/hooosberg/NeedleVox-App) (4.7 MB native macOS offline voice input applying `SOP.md`'s plain-text time-decaying long-term memory model).
-
 ---
 
 ## 4. Integration Posture & Known Boundaries
@@ -157,6 +128,33 @@ python3 -m unittest discover -s tests -v
 - **Advisory Prompts vs. Deterministic Gates**: `SKILL.md` + `AGENTS.md` triggers keep trivial one-off prompts zero-overhead, **but prompt instructions are non-deterministic**. Enforce critical contract checks (`validate`, `validate-graph`, `sanitize`) deterministically in **GitHub Actions**, **Git pre-commit hooks**, or client lifecycle hooks (e.g., Claude Code hooks).
 - **Project Maturity & YAML Subset**: `SOP.md` is an early living specification draft by a single author with one Python 3.9+ stdlib reference package ([`sop_md/`](https://github.com/hooosberg/SOP.md/tree/main/sop_md): `core/` kernel + `cli.py` & `mcp.py` entrypoints). To keep zero external dependencies, `sop_md` uses an indentation-based YAML subset parser tailored to `SOP.md` structures; pair [`schema/`](https://github.com/hooosberg/SOP.md/tree/main/schema) with standard JSON Schema Draft 2020-12 validators (`check-jsonschema`) when full YAML/Schema conformance is needed.
 - **Trust & Hygiene Boundaries**: `trails.log` assumes a Git-reviewed local workspace—require `human_signoff` before recording `x` vetoes so untrusted external content cannot poison routing state. `sop-md sanitize` is a lightweight pre-commit hygiene check for accidental personal paths/emails/prefixes, not a replacement for `gitleaks` or `trufflehog`.
+
+---
+
+## Real-World Implementations (Built to Test This Theory)
+
+People often ask what a plain-text workflow contract and time-decaying long-term memory look like beyond paper specifications. To pressure-test the `SOP.md` philosophy in everyday work, the author built **two native apps** directly on this long-term memory paradigm — click an icon to see the theory running in production:
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://github.com/hooosberg/tedcub">
+        <img src="https://raw.githubusercontent.com/hooosberg/tedcub/main/docs/assets/tedcub-icon.png" alt="Tedcub" width="72" height="72" />
+      </a><br />
+      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong><br />
+      <sub>Open-Source Local-First Desktop Chat OS</sub><br /><br />
+      <sub>Flagship desktop implementation of <code>SOP.md</code>. Turns sparse workflow activation, <code>trails.log</code> pitfall routing, segmented long-term memory, and explicit human approval gates into a multi-agent chat workbench with 10-second BYO-AI pairing.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://github.com/hooosberg/NeedleVox-App">
+        <img src="https://raw.githubusercontent.com/hooosberg/NeedleVox-App/main/assets/app-icon.png" alt="NeedleVox" width="72" height="72" />
+      </a><br />
+      <strong><a href="https://github.com/hooosberg/NeedleVox-App">NeedleVox (轻声说)</a></strong><br />
+      <sub>4.7 MB Native macOS Offline Voice Input</sub><br /><br />
+      <sub>Applies <code>SOP.md</code>'s plain-text state &amp; slime-mold time-decaying memory to voice coding. Replaces 2 GB local LLMs with a Lazy 3-Corpus memory (<code>raw</code> / <code>negative</code> / <code>positive</code>) that decays noise on disk and evolves via your external AI agent (~20 MB RAM).</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

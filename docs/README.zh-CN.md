@@ -8,33 +8,6 @@
 
 ---
 
-## 理论落地实战：基于 SOP.md 打造的原生应用
-
-很多人会问：`SOP.md` 这套纯文本工作流契约与时间衰减长期记忆理论，真跑进日常软件里是什么样子？为了亲手验证这套架构哲学，作者基于同一套长期记忆范式打造了**两款真实高频使用的原生应用**——点击下方图标直达对应项目：
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <a href="https://github.com/hooosberg/tedcub">
-        <img src="https://raw.githubusercontent.com/hooosberg/tedcub/main/docs/assets/tedcub-icon.png" alt="Tedcub 图标" width="72" height="72" />
-      </a><br />
-      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong><br />
-      <sub>开源本地优先桌面聊天操作系统</sub><br /><br />
-      <sub><code>SOP.md</code> 协议的旗舰桌面实战案例。把稀疏工作流激活、<code>trails.log</code> 避坑路由、无损分段长期记忆与本地权限闸门做成微信般顺手的多智能体工作台，10 秒零配置对接已有 AI。</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <a href="https://github.com/hooosberg/NeedleVox-App">
-        <img src="https://raw.githubusercontent.com/hooosberg/NeedleVox-App/main/assets/app-icon.png" alt="轻声说 NeedleVox 图标" width="72" height="72" />
-      </a><br />
-      <strong><a href="https://github.com/hooosberg/NeedleVox-App">轻声说 NeedleVox</a></strong><br />
-      <sub>4.7 MB 原生离线 Mac 语音输入工具</sub><br /><br />
-      <sub>将 <code>SOP.md</code> 的纯文本外置状态与黏菌时间衰减长期记忆落地到语音编程场景。不塞 2 GB 本地大模型，只用三库分离明文语料 + 热/温/冷衰减评分 + 外部 AI 按需进化，常驻内存仅 ~20 MB。</sub>
-    </td>
-  </tr>
-</table>
-
----
-
 ## 1. 核心定位与工具栈边界
 
 当前 AI 智能体工具链已有清晰的**工具连接协议**（`MCP`）、**无状态单步技能**（`SKILL.md`）以及**单代码仓规则**（`AGENTS.md` / `CLAUDE.md`）。
@@ -148,8 +121,6 @@ python3 -m unittest discover -s tests -v
 
 **跨领域参考示例**：[`examples/multi-project-network/`](../examples/multi-project-network/) · [`examples/financial-reconciliation/`](../examples/financial-reconciliation/) · [`examples/release-governance/`](../examples/release-governance/) · [`examples/information-syndication/`](../examples/information-syndication/)
 
-**基于本理论打造的参考实例**：[**Tedcub**](https://github.com/hooosberg/tedcub)（原生内嵌 `SOP.md` 的开源本地优先桌面聊天操作系统） · [**轻声说 NeedleVox**](https://github.com/hooosberg/NeedleVox-App)（落地 `SOP.md` 纯文本时间衰减长期记忆模型的 4.7 MB 原生离线 Mac 语音输入工具）。
-
 ---
 
 ## 4. 接入方式与已知边界
@@ -157,6 +128,33 @@ python3 -m unittest discover -s tests -v
 - **提示词软引导 vs. 确定性硬门禁**：通过 `SKILL.md` + `AGENTS.md` 按需触发可让日常普通问答保持零额外开销，**但提示词引导属于非确定性软约束**；团队与生产门禁应在 **GitHub Actions**、**Git pre-commit 钩子**或客户端生命周期 Hooks 中确定性执行 `validate`、`validate-graph` 与 `sanitize`。
 - **项目阶段与受限 YAML 子集**：本项目目前是由单一作者维护的早期演进草案与单一 Python 3.9+ 标准库参考包（[`sop_md/`](../sop_md/)：`core/` 内核 + `cli.py` 与 `mcp.py` 入口）。为保持零外部依赖，CLI 内置缩进式 YAML 子集解析器（不支持完整 YAML 1.2 锚点或任意深层嵌套）；需要严格 Schema 校验时请配合 `check-jsonschema` 使用 [`schema/`](../schema/)。
 - **信任边界与轻量防呆定位**：`trails.log` 假设运行于受 Git 审查的本地工作区——写入永久 `x` 硬否决须经 `human_signoff` 确认，防范外部不可信网页提示词注入投毒；`sop-md sanitize` 是防顺手提交本机路径/私人邮箱的轻量卫生检查，不能替代 `gitleaks` 或 `trufflehog`。
+
+---
+
+## 理论落地实战：基于 SOP.md 打造的原生应用
+
+很多人会问：`SOP.md` 这套纯文本工作流契约与时间衰减长期记忆理论，真跑进日常软件里是什么样子？为了亲手验证这套架构哲学，作者基于同一套长期记忆范式打造了**两款真实高频使用的原生应用**——点击下方图标直达对应项目：
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://github.com/hooosberg/tedcub">
+        <img src="https://raw.githubusercontent.com/hooosberg/tedcub/main/docs/assets/tedcub-icon.png" alt="Tedcub 图标" width="72" height="72" />
+      </a><br />
+      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong><br />
+      <sub>开源本地优先桌面聊天操作系统</sub><br /><br />
+      <sub><code>SOP.md</code> 协议的旗舰桌面实战案例。把稀疏工作流激活、<code>trails.log</code> 避坑路由、无损分段长期记忆与本地权限闸门做成微信般顺手的多智能体工作台，10 秒零配置对接已有 AI。</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://github.com/hooosberg/NeedleVox-App">
+        <img src="https://raw.githubusercontent.com/hooosberg/NeedleVox-App/main/assets/app-icon.png" alt="轻声说 NeedleVox 图标" width="72" height="72" />
+      </a><br />
+      <strong><a href="https://github.com/hooosberg/NeedleVox-App">轻声说 NeedleVox</a></strong><br />
+      <sub>4.7 MB 原生离线 Mac 语音输入工具</sub><br /><br />
+      <sub>将 <code>SOP.md</code> 的纯文本外置状态与黏菌时间衰减长期记忆落地到语音编程场景。不塞 2 GB 本地大模型，只用三库分离明文语料 + 热/温/冷衰减评分 + 外部 AI 按需进化，常驻内存仅 ~20 MB。</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
