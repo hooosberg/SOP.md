@@ -4,7 +4,7 @@
 
 **面向多步 AI 智能体作业的纯文本工作流契约与有界路由规范**
 
-[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt) · [**实战实例：Tedcub**](https://github.com/hooosberg/tedcub) & [**轻声说 NeedleVox**](https://github.com/hooosberg/NeedleVox-App)
+[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**技术白皮书**](https://hooosberg.com/sop/) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt) · [**配套开源：AgentLimb**](https://github.com/hooosberg/AgentLimb) · [**Tedcub**](https://github.com/hooosberg/tedcub) · [**NeedleVox**](https://github.com/hooosberg/NeedleVox-App)
 
 ---
 
@@ -127,13 +127,13 @@ python3 -m unittest discover -s tests -v
 
 - **提示词软引导 vs. 确定性硬门禁**：通过 `SKILL.md` + `AGENTS.md` 按需触发可让日常普通问答保持零额外开销，**但提示词引导属于非确定性软约束**；团队与生产门禁应在 **GitHub Actions**、**Git pre-commit 钩子**或客户端生命周期 Hooks 中确定性执行 `validate`、`validate-graph` 与 `sanitize`。
 - **项目阶段与受限 YAML 子集**：本项目目前是由单一作者维护的早期演进草案与单一 Python 3.9+ 标准库参考包（[`sop_md/`](../sop_md/)：`core/` 内核 + `cli.py` 与 `mcp.py` 入口）。为保持零外部依赖，CLI 内置缩进式 YAML 子集解析器（不支持完整 YAML 1.2 锚点或任意深层嵌套）；需要严格 Schema 校验时请配合 `check-jsonschema` 使用 [`schema/`](../schema/)。
-- **信任边界与轻量防呆定位**：`trails.log` 假设运行于受 Git 审查的本地工作区——写入永久 `x` 硬否决须经 `human_signoff` 确认，防范外部不可信网页提示词注入投毒；`sop-md sanitize` 是防顺手提交本机路径/私人邮箱的轻量卫生检查，不能替代 `gitleaks` 或 `trufflehog`。
+- **信任边界与轻量防呆定位**：`trails.log` 假设运行于受 Git 审查的本地工作区，写入永久 `x` 硬否决须经 `human_signoff` 确认，防范外部不可信网页提示词注入投毒；`sop-md sanitize` 是防顺手提交本机路径/私人邮箱的轻量卫生检查，不能替代 `gitleaks` 或 `trufflehog`。
 
 ---
 
 ## 理论落地实战：基于 SOP.md 打造的原生应用
 
-很多人会问：`SOP.md` 这套纯文本工作流契约与时间衰减长期记忆理论，真跑进日常软件里是什么样子？为了亲手验证这套架构哲学，作者基于同一套长期记忆范式打造了**两款真实高频使用的原生应用**——点击下方图标直达对应项目：
+很多人会问：`SOP.md` 这套纯文本工作流契约与时间衰减长期记忆理论，真跑进日常软件里是什么样子？为了亲手验证这套架构哲学，作者基于同一套长期记忆范式打造了**两款真实高频使用的原生应用**，点击下方图标直达对应项目：
 
 <table>
   <tr>
@@ -155,6 +155,8 @@ python3 -m unittest discover -s tests -v
     </td>
   </tr>
 </table>
+
+需要在流程中驱动真实浏览器操作，可配合开源执行端 [AgentLimb](https://github.com/hooosberg/AgentLimb)；白皮书与实盘记录见 [hooosberg.com/sop/](https://hooosberg.com/sop/)。
 
 ---
 

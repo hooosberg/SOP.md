@@ -4,7 +4,7 @@
 
 **A Plain-Text Workflow Contract and Bounded Routing Specification for Multi-Step AI Agent Operations**
 
-[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas (`schema/`)**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Iteration & Test Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt) · [**Apps: Tedcub**](https://github.com/hooosberg/tedcub) & [**NeedleVox**](https://github.com/hooosberg/NeedleVox-App)
+[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Whitepaper**](https://hooosberg.com/sop/) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas (`schema/`)**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Iteration & Test Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt) · [**Related: AgentLimb**](https://github.com/hooosberg/AgentLimb) · [**Tedcub**](https://github.com/hooosberg/tedcub) · [**NeedleVox**](https://github.com/hooosberg/NeedleVox-App)
 
 ---
 
@@ -12,7 +12,7 @@
 
 AI agent tooling already has conventions for **tool interfaces** (`MCP`), **stateless atomic capabilities** (`SKILL.md`), and **single-repository coding rules** (`AGENTS.md` / `CLAUDE.md`).
 
-When solo developers or small teams run **multi-step, cross-session, and cross-project operations**—such as release governance, financial reconciliation, compliance checks, or multi-channel publishing—failures usually occur between those layers:
+When solo developers or small teams run **multi-step, cross-session, and cross-project operations** (such as release governance, financial reconciliation, compliance checks, or multi-channel publishing), failures usually occur between those layers:
 - Step contracts and shared guardrails drift out of sync across scattered folders;
 - Irreversible actions lack explicit human approval stops (`human_signoff`);
 - Multi-day tasks lose track of progress and blockers across sessions or clients;
@@ -67,7 +67,7 @@ flowchart LR
 
 ### Let Your AI Agent Install & Configure Everything (Recommended)
 
-Copy and paste this single prompt into **Claude Code, Cursor, Codex, Antigravity, Windsurf, or Zed**—any AI agent reading this repository will follow the 3-step setup below automatically:
+Copy and paste this single prompt into **Claude Code, Cursor, Codex, Antigravity, Windsurf, or Zed**; any AI agent reading this repository will follow the 3-step setup below automatically:
 
 ```text
 Install and configure SOP.md (https://github.com/hooosberg/SOP.md) for my workspace:
@@ -127,13 +127,13 @@ python3 -m unittest discover -s tests -v
 
 - **Advisory Prompts vs. Deterministic Gates**: `SKILL.md` + `AGENTS.md` triggers keep trivial one-off prompts zero-overhead, **but prompt instructions are non-deterministic**. Enforce critical contract checks (`validate`, `validate-graph`, `sanitize`) deterministically in **GitHub Actions**, **Git pre-commit hooks**, or client lifecycle hooks (e.g., Claude Code hooks).
 - **Project Maturity & YAML Subset**: `SOP.md` is an early living specification draft by a single author with one Python 3.9+ stdlib reference package ([`sop_md/`](https://github.com/hooosberg/SOP.md/tree/main/sop_md): `core/` kernel + `cli.py` & `mcp.py` entrypoints). To keep zero external dependencies, `sop_md` uses an indentation-based YAML subset parser tailored to `SOP.md` structures; pair [`schema/`](https://github.com/hooosberg/SOP.md/tree/main/schema) with standard JSON Schema Draft 2020-12 validators (`check-jsonschema`) when full YAML/Schema conformance is needed.
-- **Trust & Hygiene Boundaries**: `trails.log` assumes a Git-reviewed local workspace—require `human_signoff` before recording `x` vetoes so untrusted external content cannot poison routing state. `sop-md sanitize` is a lightweight pre-commit hygiene check for accidental personal paths/emails/prefixes, not a replacement for `gitleaks` or `trufflehog`.
+- **Trust & Hygiene Boundaries**: `trails.log` assumes a Git-reviewed local workspace; require `human_signoff` before recording `x` vetoes so untrusted external content cannot poison routing state. `sop-md sanitize` is a lightweight pre-commit hygiene check for accidental personal paths/emails/prefixes, not a replacement for `gitleaks` or `trufflehog`.
 
 ---
 
 ## Real-World Implementations (Built to Test This Theory)
 
-People often ask what a plain-text workflow contract and time-decaying long-term memory look like beyond paper specifications. To pressure-test the `SOP.md` philosophy in everyday work, the author built **two native apps** directly on this long-term memory paradigm — click an icon to see the theory running in production:
+People often ask what a plain-text workflow contract and time-decaying long-term memory look like beyond paper specifications. To pressure-test the `SOP.md` philosophy in everyday work, the author built **two native apps** directly on this long-term memory paradigm. Click an icon to see the theory running in production:
 
 <table>
   <tr>
@@ -156,11 +156,13 @@ People often ask what a plain-text workflow contract and time-decaying long-term
   </tr>
 </table>
 
+For browser actions inside SOP steps, pair with [AgentLimb](https://github.com/hooosberg/AgentLimb) (MIT open-source Chrome MCP). Full specification notes and field write-ups live at [hooosberg.com/sop/](https://hooosberg.com/sop/).
+
 ---
 
 ## 5. Iterative Engineering & Field-Testing Log
 
-Rather than rewriting this core overview on every code iteration—or claiming generalized benchmark percentages before open-sourcing reproducible multi-model evaluation harnesses—each tagged release documents its **sanitized empirical findings, defect fixes, and fuzz/monkey-testing results** in [**`docs/ITERATION_LOG.md`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) and [**GitHub Releases**](https://github.com/hooosberg/SOP.md/releases):
+Rather than rewriting this core overview on every code iteration, or claiming generalized benchmark percentages before open-sourcing reproducible multi-model evaluation harnesses, each tagged release documents its **sanitized empirical findings, defect fixes, and fuzz/monkey-testing results** in [**`docs/ITERATION_LOG.md`**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) and [**GitHub Releases**](https://github.com/hooosberg/SOP.md/releases):
 
 | Release Tag | Primary Empirical / Testing Finding | Kernel Adjustment & Verification |
 | :--- | :--- | :--- |
