@@ -6,6 +6,25 @@ This log records sanitized engineering findings, empirical usage observations, d
 
 ---
 
+<a id="v0311"></a>
+## `v0.3.11` (2026-12-12) — Action-Intent `[x]` Guardrail Evaluator (`evaluate_tool_guard`) & Skip-Not-Abort Semantics
+
+### 1. Empirical Findings from Real Multi-Agent Desktop Host Runs
+Real-world multi-step production runs in embedded desktop hosts (such as Tedcub) and self-debugging workflows exposed two subtle defects in how `[x]` hard-inhibited targets were enforced by reference hooks and host adapters:
+1. **Naive Substring False Positives Across Raw `tool_input` JSON**: Checking `re.search(target, json.dumps(tool_input))` without inspecting tool semantics caused non-path channel/platform `[x]` slugs (e.g., `blocked-chan`) to false-block read-only local code searches (`rg`/`Grep`), file reads (`Read`), internal memory/SOP MCP queries (`sop_smell` / chat history search), local inline unit-test snippets (`node -e` / `python3 -c` containing quoted fixture URLs), and DOM form interactions on unrelated legitimate sites.
+2. **Whole-Run Termination on Single-Item `[x]` Blocks**: Reference hook messages and guardrail specs lacked an explicit **per-item skip-not-abort contract** (`abort_run: false`). When an agent hit a single inhibited target inside a 20-step batch, hosts and external CLI runtimes often aborted the entire mission instead of skipping only that restricted item (or applying the workaround documented in `trails.log`) and finishing the remaining tasks.
+
+### 2. Kernel Upgrades & Verification
+- **Canonical Action-Intent Guardrail Function (`sop_md/core/trails.py`)**: Added zero-dependency `evaluate_tool_guard(tool_name, tool_input, inhibited_items)` (exported from `sop_md` and `sop_md.core`):
+  - Unwraps nested MCP calls (`call_mcp_tool`, `mcp__<server>__<tool>`, `<server>:<tool>`) and normalizes generic permission kinds (`other`/`action`) carrying a shell command payload;
+  - Exempts read-only local file tools, internal SOP/memory MCP servers, and partial streaming frames for non-path slugs, while preserving strict path-level blocking for path-like `[x]` targets (`/`, `~`, `.`);
+  - Applies URL host matching for browser navigation/script tools and quote-aware segmented inspection for shell tools (blocking true outbound commands like `curl`/`wget`/`open`, shell-level `--target`/`--endpoint` flags, and inline scripts invoking HTTP clients like `fetch()`/`requests.`, while allowing local `rg`/`git` and local test fixtures);
+  - Returns explicit `action: "skip_target_only"` and `abort_run: False` with actionable skip-or-workaround guidance.
+- **Reference Hook & Normative Spec Alignment**: Upgraded `integrations/claude-code/check_routing_gate.py` to delegate directly to `evaluate_tool_guard()`, and codified the Action-Intent Boundary & Per-Item Skip-Not-Abort invariants across `SPEC.md` (§8.3), `skills/sop-runner/SKILL.md`, and `sop_md/mcp.py` instructions.
+- **Verification (`tests/test_sop_cli.py`)**: Added end-to-end unit and live subprocess hook tests covering false-positive immunity, true-positive enforcement, generic tool-kind normalization, and skip-not-abort payloads (**43 unit tests passing**, `sop-md sanitize` CLEAN).
+
+---
+
 <a id="v0310"></a>
 ## `v0.3.10` (2026-12-09) — Intent Scoring Noise Reduction & Atomic `run.yaml` Write-Back (`sop_init_run` / `sop_update_run`)
 

@@ -7,13 +7,13 @@
     "url": "https://github.com/hooosberg/SOP.md",
     "source": "github"
   },
-  "version": "0.3.10",
+  "version": "0.3.11",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "sop-md",
-      "version": "0.3.10",
+      "version": "0.3.11",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

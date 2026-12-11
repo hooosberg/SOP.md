@@ -1,6 +1,6 @@
 # `SOP.md` Specification (v0.3)
 
-- **Version**: `0.3.10`
+- **Version**: `0.3.11`
 - **Status**: Draft / Living Standard
 - **Originated by**: Hooosberg ([@hooosberg](https://hooosberg.com))
 - **DOI**: `10.5281/zenodo.24857581` (CERN Zenodo Concept DOI — resolves to latest release)
@@ -172,4 +172,6 @@ Compliant tooling (such as [`sop_md/`](./sop_md/)) statically validates:
 To ensure deterministic host integration alongside `MCP` and `SKILL.md` without brittle prose scraping:
 1. **Structured CLI JSON Output (`--json`)**: Core inspection, write, and validation commands (`validate`, `validate-graph`, `activate`, `smell`, `trail`, `backprop`, `init-run`, `update-run`, `impact`, `sanitize`) MUST support a `--json` flag emitting valid UTF-8 JSON to `stdout` while preserving standard non-zero exit codes on validation failures or errors.
 2. **Stdio MCP Bridge (`sop-md mcp`)**: Reference tooling MAY expose a zero-dependency JSON-RPC 2.0 stdio Model Context Protocol (MCP) server providing structured tools (`sop_activate`, `sop_smell`, `sop_trail`, `sop_backprop`, `sop_init_run`, `sop_update_run`, `sop_validate_graph`) so any MCP-capable host can query workflow contracts, manage `run.yaml` checkpoints, append trails, backpropagate Field Notes, and verify graphs natively.
-3. **Deterministic Host Hooks**: Lifecycle hooks (such as the Claude Code `PreToolUse` hook in `integrations/claude-code/`) SHOULD invoke `sop-md smell --json` or `sop-md validate-graph --json` to block calls to hard-inhibited (`x`) targets before execution proceeds.
+3. **Deterministic Host Hooks & Action-Intent Guardrail Semantics**: Lifecycle hooks (such as the Claude Code `PreToolUse` hook in `integrations/claude-code/`) and embedded agent harnesses SHOULD invoke `sop-md smell --json` / `evaluate_tool_guard()` to enforce hard-inhibited (`x`) targets under two normative invariants:
+   - **Action-Intent Boundary**: Non-path external channel/platform `[x]` slugs MUST match active outbound, navigation, publish-flag, or external-channel intent — NEVER false-blocking read-only local file inspection, memory/SOP queries, local unit-test fixture strings, or DOM operations on unrelated legitimate sites.
+   - **Per-Item Skip-Not-Abort Semantics**: Blocking a single `[x]` target MUST NOT abort an entire multi-step run (`abort_run: false`). Hosts and agents SHOULD skip only the restricted item (or apply the workaround recorded in its `trails.log` note) and continue completing all remaining tasks.

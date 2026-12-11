@@ -88,7 +88,33 @@ def main() -> int:
     if not inhibited:
         return 0
 
-    haystack = json.dumps(payload.get("tool_input", {}), ensure_ascii=False).lower()
+    tool_name = str(payload.get("tool_name") or payload.get("toolName") or "")
+    tool_input = payload.get("tool_input", {})
+
+    # Prefer core intent-aware `evaluate_tool_guard` (distinguishes active outbound/publish/path actions
+    # from read-only local inspection, memory queries, and local unit-test fixture strings).
+    here = Path(__file__).resolve()
+    if len(here.parents) > 2:
+        repo_root = here.parents[2]
+        if (repo_root / "sop_md" / "core" / "trails.py").is_file() and str(repo_root) not in sys.path:
+            sys.path.insert(0, str(repo_root))
+    try:
+        from sop_md.core.trails import evaluate_tool_guard  # type: ignore[import-not-found]
+    except Exception:
+        evaluate_tool_guard = None  # type: ignore[assignment]
+
+    if evaluate_tool_guard is not None:
+        decision = evaluate_tool_guard(tool_name, tool_input, inhibited)
+        if not decision.get("allowed", True):
+            sys.stderr.write(
+                f"[SOP.md Routing Gate] {decision.get('reason')}\n"
+                "Confirm under human_signoff or log a verified `+` trail before re-enabling this target.\n"
+            )
+            return 2
+        return 0
+
+    # Minimal standalone fallback if `sop_md` package is not importable in this Python environment
+    haystack = json.dumps(tool_input, ensure_ascii=False).lower()
     for item in inhibited:
         target = str(item.get("target", "")).strip()
         status = str(item.get("status", ""))
@@ -96,8 +122,9 @@ def main() -> int:
             continue
         if re.search(rf"(?<![a-z0-9_-]){re.escape(target.lower())}(?![a-z0-9_-])", haystack):
             sys.stderr.write(
-                f"[SOP.md Routing Gate] Blocked tool call referencing hard-inhibited target `{target}` "
-                f"({status} | {item.get('latest', '')}). Confirm under human_signoff or log a verified `+` trail first.\n"
+                f"[SOP.md Routing Gate] Blocked tool call targeting hard-inhibited `{target}` "
+                f"({status} | {item.get('latest', '')}). Skip only this restricted item (or apply the workaround "
+                "in its note) and continue finishing all remaining tasks — do NOT abort the entire run.\n"
             )
             return 2
     return 0

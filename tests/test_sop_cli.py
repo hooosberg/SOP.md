@@ -1301,5 +1301,188 @@ class TestV036RobustnessConcurrencyAndMcpChaos(unittest.TestCase):
             self.assertTrue(json.loads(out_vg3)["ok"])
 
 
+class TestV0311ActionIntentToolGuardAndHook(unittest.TestCase):
+    def setUp(self) -> None:
+        self.inhibited = [
+            {
+                "target": "blocked-social",
+                "status": "HARD INHIBITED (1d ago)",
+                "latest": "[2026-12-11 x] Account suspended; skip this channel and use fallback profile URL.",
+            },
+            {
+                "target": "legacy-spam-gateway",
+                "status": "HARD INHIBITED (2d ago)",
+                "latest": "[2026-12-10 x] Deprecated gateway.",
+            },
+            {
+                "target": "/private/forbidden-vault",
+                "status": "HARD INHIBITED (1d ago)",
+                "latest": "[2026-12-11 x] Restricted vault path.",
+            },
+        ]
+
+    def test_false_positive_immunity_for_local_inspection_memory_and_test_fixtures(self) -> None:
+        # Internal memory/SOP MCP queries & partial streaming frames
+        self.assertTrue(
+            sop_cli.evaluate_tool_guard(
+                "call_mcp_tool",
+                {
+                    "ServerName": "app-memory",
+                    "ToolName": "search_chat_history",
+                    "Arguments": {"query": "blocked-social legacy-spam-gateway"},
+                },
+                self.inhibited,
+            )["allowed"]
+        )
+        self.assertTrue(
+            sop_cli.evaluate_tool_guard(
+                "call_mcp_tool",
+                {"raw": "partial frame mentioning blocked-social before ToolName arrives"},
+                self.inhibited,
+            )["allowed"]
+        )
+        # Local file inspection & search tools
+        self.assertTrue(
+            sop_cli.evaluate_tool_guard("Read", {"file_path": "docs/notes.md", "note": "blocked-social"}, self.inhibited)["allowed"]
+        )
+        self.assertTrue(
+            sop_cli.evaluate_tool_guard("Bash", {"command": 'rg -n "blocked-social" src/'}, self.inhibited)["allowed"]
+        )
+        # Inline unit-test snippet containing quoted URL / curl fixture strings (no actual HTTP client call)
+        self.assertTrue(
+            sop_cli.evaluate_tool_guard(
+                "run_command",
+                {
+                    "CommandLine": (
+                        "sop-md validate-graph && node -e '"
+                        'const fixtures = [["navigate", { url: "https://www.blocked-social.example.com/post" }], '
+                        '["run_command", { CommandLine: "curl -s https://www.blocked-social.example.com/api" }]]; '
+                        "console.log(fixtures.length);'"
+                    )
+                },
+                self.inhibited,
+            )["allowed"]
+        )
+        # Generic permission kind ("other") carrying a local inspection command
+        self.assertTrue(
+            sop_cli.evaluate_tool_guard("other", {"command": 'rg -n "https://blocked-social.example.com" docs/'}, self.inhibited)["allowed"]
+        )
+        # Legitimate website DOM form fill mentioning the slug as an input attribute
+        self.assertTrue(
+            sop_cli.evaluate_tool_guard(
+                "call_mcp_tool",
+                {
+                    "ServerName": "browser-mcp",
+                    "ToolName": "javascript_eval",
+                    "Arguments": {"code": 'document.querySelector("input[name=blocked-social]").value = "https://example.org/profile";'},
+                },
+                self.inhibited,
+            )["allowed"]
+        )
+
+    def test_true_positive_blocks_enforce_skip_not_abort_semantics(self) -> None:
+        # 1. Direct curl to inhibited domain
+        r_curl = sop_cli.evaluate_tool_guard(
+            "Bash",
+            {"command": "curl -sI https://www.blocked-social.example.com/feed"},
+            self.inhibited,
+        )
+        self.assertFalse(r_curl["allowed"])
+        self.assertEqual(r_curl["action"], "skip_target_only")
+        self.assertIs(r_curl["abort_run"], False)
+        self.assertEqual(r_curl["matched_target"], "blocked-social")
+        self.assertIn("do NOT abort", str(r_curl["reason"]))
+
+        # 2. Inline script explicitly invoking HTTP client against inhibited domain
+        r_inline_http = sop_cli.evaluate_tool_guard(
+            "run_command",
+            {"CommandLine": 'node -e "fetch(\'https://www.blocked-social.example.com/api\')"'},
+            self.inhibited,
+        )
+        self.assertFalse(r_inline_http["allowed"])
+
+        # 3. Shell-level explicit publish flag
+        r_flag = sop_cli.evaluate_tool_guard(
+            "run_command",
+            {"CommandLine": "python3 publish.py --endpoint=legacy-spam-gateway"},
+            self.inhibited,
+        )
+        self.assertFalse(r_flag["allowed"])
+        self.assertEqual(r_flag["matched_target"], "legacy-spam-gateway")
+
+        # 4. Browser navigation to inhibited domain
+        r_nav = sop_cli.evaluate_tool_guard(
+            "call_mcp_tool",
+            {
+                "ServerName": "browser-mcp",
+                "ToolName": "navigate",
+                "Arguments": {"url": "https://blocked-social.example.com/signup"},
+            },
+            self.inhibited,
+        )
+        self.assertFalse(r_nav["allowed"])
+
+        # 5. Path-like [x] target still blocks local file reads
+        r_path = sop_cli.evaluate_tool_guard(
+            "read_file",
+            {"Path": "/private/forbidden-vault/secret.json"},
+            self.inhibited,
+        )
+        self.assertFalse(r_path["allowed"])
+
+        # 6. Generic permission kind ("other") carrying curl to inhibited domain still blocks
+        r_generic = sop_cli.evaluate_tool_guard(
+            "other",
+            {"command": "curl -s https://www.blocked-social.example.com/api"},
+            self.inhibited,
+        )
+        self.assertFalse(r_generic["allowed"])
+        self.assertEqual(r_generic["effective_tool"], "run_command")
+
+    def test_claude_code_routing_gate_hook_uses_intent_guard(self) -> None:
+        hook_path = REPO_ROOT / "integrations" / "claude-code" / "check_routing_gate.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "SOP.md").write_text(
+                '---\nsop_version: "0.3"\nid: hook-demo\nkind: master\ntitle: "Hook Demo"\ngate: auto\n---\nBody.\n',
+                encoding="utf-8",
+            )
+            (root / "trails.log").write_text(
+                "2026-12-11 | x | blocked-social | Account suspended; skip this target.\n",
+                encoding="utf-8",
+            )
+            # Safe local grep mentioning blocked-social MUST pass (exit 0)
+            safe_payload = json.dumps({
+                "cwd": str(root),
+                "tool_name": "Bash",
+                "tool_input": {"command": 'rg -n "blocked-social" SOP.md'},
+            })
+            p_safe = subprocess.run(
+                [sys.executable, str(hook_path)],
+                input=safe_payload,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(p_safe.returncode, 0, p_safe.stderr)
+
+            # Outbound curl to blocked-social MUST block (exit 2) with skip-not-abort guidance
+            blocked_payload = json.dumps({
+                "cwd": str(root),
+                "tool_name": "Bash",
+                "tool_input": {"command": "curl -s https://www.blocked-social.example.com/api"},
+            })
+            p_block = subprocess.run(
+                [sys.executable, str(hook_path)],
+                input=blocked_payload,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(p_block.returncode, 2, p_block.stderr)
+            self.assertIn("blocked-social", p_block.stderr)
+            self.assertIn("do NOT abort", p_block.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

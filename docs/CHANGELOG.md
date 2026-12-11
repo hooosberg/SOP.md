@@ -5,6 +5,14 @@ All notable changes to the `SOP.md` specification and reference tooling will be 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Detailed sanitized field-testing & fuzz-verification reports for each release are tracked in [`ITERATION_LOG.md`](./ITERATION_LOG.md).
 
+## [0.3.11] - 2026-12-12
+
+### Added
+- **Action-Intent `[x]` Tool Guard Evaluator (`sop_md/core/trails.py`)**: Added pure, zero-dependency `evaluate_tool_guard(tool_name, tool_input, inhibited_items)` (exported via `sop_md` and `sop_md.core`) implementing MCP unwrapping, quote-aware segmented shell command inspection, explicit URL-host matching for browser actions, path-target protection, and structured per-item skip-not-abort decisions (`action: "skip_target_only"`, `abort_run: false`).
+
+### Fixed
+- **False-Positive Blocks & Whole-Run Aborts in Reference Routing Hook (`integrations/claude-code/check_routing_gate.py`, `SPEC.md`, `skills/sop-runner/SKILL.md`, `sop_md/mcp.py`)**: Upgraded the official Claude Code `PreToolUse` hook to delegate to `evaluate_tool_guard()` so read-only local file searches (`Read`/`Grep`/`rg`), memory/SOP MCP queries, and local `node -e` / `python3 -c` unit-test fixture strings are never false-blocked by external channel `[x]` slugs, while genuine outbound calls, publish flags, browser navigations, and path-like `[x]` targets are cleanly blocked with explicit skip-not-abort instructions.
+
 ## [0.3.10] - 2026-12-09
 
 ### Added

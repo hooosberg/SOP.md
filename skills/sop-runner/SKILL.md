@@ -17,7 +17,7 @@ compatibility: Works across any SKILL.md-compatible AI agent (Claude Code, OpenA
    - Check the scoped `routing` / `routing_guardrails` returned by `sop_activate`, or call **`sop_smell(workspace="<project_abs_path>")`** (CLI fallback: `sop-md smell <workspace>`):
      - Prioritize high-weight **`+`** healthy targets.
      - Skip targets under active **`~`** cooldown (`until:YYYY-MM-DD`). When a `~` entry also declares precondition tokens (`req:<cond>`), verify those preconditions before re-routing once the date passes (`[PRECONDITION GATE]`).
-     - **NEVER auto-route** to **`x`** hard-inhibited targets; if an `x` entry is older than 150 days, ask the human whether to re-verify.
+     - **NEVER auto-route** to **`x`** hard-inhibited targets; treat **`x`** as a **per-target skip-not-abort guardrail** — skip only the restricted item (or apply the documented workaround in its `trails.log` note) and continue completing all remaining tasks, rather than aborting the entire run. If an `x` entry is older than 150 days, ask the human whether to re-verify.
      - Treat **`!`** transient blips as informational only (zero penalty) and flag stale paths with low recent activity for lightweight confirmation.
 3. **Auto-Resume & Atomically Update Run State (`run.yaml`)**:
    - Inspect hot `runs/*/run.yaml` (skipping cold `runs/archive/`) for unfinished records (`status` in `running`, `blocked`, `awaiting_signoff`, `staged_for_signoff`) matching the active Master SOP.

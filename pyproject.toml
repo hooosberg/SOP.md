@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sop-md"
-version = "0.3.10"
+version = "0.3.11"
 description = "Zero-dependency plain-text workflow contract validator, time-decaying routing CLI, and stdio MCP server for SOP.md (v0.3)."
 readme = "README.md"
 license = "MIT"
