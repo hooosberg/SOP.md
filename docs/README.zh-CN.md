@@ -4,7 +4,7 @@
 
 **面向多步 AI 智能体作业的纯文本工作流契约与有界路由规范**
 
-[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**技术白皮书**](https://hooosberg.com/sop/) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt) · [**配套开源：AgentLimb**](https://github.com/hooosberg/AgentLimb) · [**Tedcub**](https://github.com/hooosberg/tedcub) · [**NeedleVox**](https://github.com/hooosberg/NeedleVox-App)
+[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**技术白皮书**](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt) · [**配套开源：AgentLimb**](https://agentlimb.com/?utm_source=sop_md&utm_medium=readme) · [**Tedcub**](https://tedcub.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme) · [**NeedleVox**](https://needlevox.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme)
 
 ---
 
@@ -138,25 +138,25 @@ python3 -m unittest discover -s tests -v
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="https://github.com/hooosberg/tedcub">
+      <a href="https://tedcub.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme">
         <img src="https://raw.githubusercontent.com/hooosberg/tedcub/main/docs/assets/tedcub-icon.png" alt="Tedcub 图标" width="72" height="72" />
       </a><br />
-      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong><br />
+      <strong><a href="https://tedcub.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme">Tedcub</a></strong> · <a href="https://github.com/hooosberg/tedcub">GitHub</a><br />
       <sub>开源本地优先桌面聊天操作系统</sub><br /><br />
       <sub><code>SOP.md</code> 协议的旗舰桌面实战案例。把稀疏工作流激活、<code>trails.log</code> 避坑路由、无损分段长期记忆与本地权限闸门做成微信般顺手的多智能体工作台，10 秒零配置对接已有 AI。</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <a href="https://github.com/hooosberg/NeedleVox-App">
+      <a href="https://needlevox.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme">
         <img src="https://raw.githubusercontent.com/hooosberg/NeedleVox-App/main/assets/app-icon.png" alt="轻声说 NeedleVox 图标" width="72" height="72" />
       </a><br />
-      <strong><a href="https://github.com/hooosberg/NeedleVox-App">轻声说 NeedleVox</a></strong><br />
+      <strong><a href="https://needlevox.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme">轻声说 NeedleVox</a></strong> · <a href="https://github.com/hooosberg/NeedleVox-App">GitHub</a><br />
       <sub>4.7 MB 原生离线 Mac 语音输入工具</sub><br /><br />
       <sub>将 <code>SOP.md</code> 的纯文本外置状态与黏菌时间衰减长期记忆落地到语音编程场景。不塞 2 GB 本地大模型，只用三库分离明文语料 + 热/温/冷衰减评分 + 外部 AI 按需进化，常驻内存仅 ~20 MB。</sub>
     </td>
   </tr>
 </table>
 
-需要在流程中驱动真实浏览器操作，可配合开源执行端 [AgentLimb](https://github.com/hooosberg/AgentLimb)；白皮书与实盘记录见 [hooosberg.com/sop/](https://hooosberg.com/sop/)。
+需要在流程中驱动真实浏览器操作，可配合开源执行端 [AgentLimb](https://agentlimb.com/?utm_source=sop_md&utm_medium=readme)（[GitHub](https://github.com/hooosberg/AgentLimb)）；Mac 录屏演示工具推荐 [恰录 LeanTake](https://leantake.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme)（4.6 MB 零导出等待）；白皮书与实盘记录见 [hooosberg.com/sop/](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme)，系统课程见 [hooosberg.com/courses/](https://hooosberg.com/courses/?utm_source=sop_md&utm_medium=readme)。
 
 ---
 

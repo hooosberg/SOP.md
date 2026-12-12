@@ -4,7 +4,7 @@
 
 **A Plain-Text Workflow Contract and Bounded Routing Specification for Multi-Step AI Agent Operations**
 
-[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Whitepaper**](https://hooosberg.com/sop/) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas (`schema/`)**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Iteration & Test Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt) · [**Related: AgentLimb**](https://github.com/hooosberg/AgentLimb) · [**Tedcub**](https://github.com/hooosberg/tedcub) · [**NeedleVox**](https://github.com/hooosberg/NeedleVox-App)
+[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Whitepaper**](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas (`schema/`)**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Iteration & Test Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt) · [**Related: AgentLimb**](https://agentlimb.com/?utm_source=sop_md&utm_medium=readme) · [**Tedcub**](https://tedcub.hooosberg.com/?utm_source=sop_md&utm_medium=readme) · [**NeedleVox**](https://needlevox.hooosberg.com/?utm_source=sop_md&utm_medium=readme)
 
 ---
 
@@ -138,25 +138,25 @@ People often ask what a plain-text workflow contract and time-decaying long-term
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="https://github.com/hooosberg/tedcub">
+      <a href="https://tedcub.hooosberg.com/?utm_source=sop_md&utm_medium=readme">
         <img src="https://raw.githubusercontent.com/hooosberg/tedcub/main/docs/assets/tedcub-icon.png" alt="Tedcub" width="72" height="72" />
       </a><br />
-      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong><br />
+      <strong><a href="https://tedcub.hooosberg.com/?utm_source=sop_md&utm_medium=readme">Tedcub</a></strong> · <a href="https://github.com/hooosberg/tedcub">GitHub</a><br />
       <sub>Open-Source Local-First Desktop Chat OS</sub><br /><br />
       <sub>Flagship desktop implementation of <code>SOP.md</code>. Turns sparse workflow activation, <code>trails.log</code> pitfall routing, segmented long-term memory, and explicit human approval gates into a multi-agent chat workbench with 10-second BYO-AI pairing.</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <a href="https://github.com/hooosberg/NeedleVox-App">
+      <a href="https://needlevox.hooosberg.com/?utm_source=sop_md&utm_medium=readme">
         <img src="https://raw.githubusercontent.com/hooosberg/NeedleVox-App/main/assets/app-icon.png" alt="NeedleVox" width="72" height="72" />
       </a><br />
-      <strong><a href="https://github.com/hooosberg/NeedleVox-App">NeedleVox (轻声说)</a></strong><br />
+      <strong><a href="https://needlevox.hooosberg.com/?utm_source=sop_md&utm_medium=readme">NeedleVox (轻声说)</a></strong> · <a href="https://github.com/hooosberg/NeedleVox-App">GitHub</a><br />
       <sub>4.7 MB Native macOS Offline Voice Input</sub><br /><br />
       <sub>Applies <code>SOP.md</code>'s plain-text state &amp; slime-mold time-decaying memory to voice coding. Replaces 2 GB local LLMs with a Lazy 3-Corpus memory (<code>raw</code> / <code>negative</code> / <code>positive</code>) that decays noise on disk and evolves via your external AI agent (~20 MB RAM).</sub>
     </td>
   </tr>
 </table>
 
-For browser actions inside SOP steps, pair with [AgentLimb](https://github.com/hooosberg/AgentLimb) (MIT open-source Chrome MCP). Full specification notes and field write-ups live at [hooosberg.com/sop/](https://hooosberg.com/sop/).
+For browser actions inside SOP steps, pair with [AgentLimb](https://agentlimb.com/?utm_source=sop_md&utm_medium=readme) ([GitHub](https://github.com/hooosberg/AgentLimb), MIT open-source Chrome MCP); for recording crisp Mac walkthroughs and demos, see [LeanTake](https://leantake.hooosberg.com/?utm_source=sop_md&utm_medium=readme) (4.6 MB native screen recorder). Full specification notes and field write-ups live at [hooosberg.com/sop/](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme).
 
 ---
 
