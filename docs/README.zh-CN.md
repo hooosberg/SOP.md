@@ -4,7 +4,7 @@
 
 **面向多步 AI 智能体作业的纯文本工作流契约与有界路由规范**
 
-[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**联合技术报告 (v3.1)**](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_CN.md)（[网页学术版](https://hooosberg.com/sop/report/?utm_source=sop_md&utm_medium=readme) · [Zenodo 报告 DOI](https://doi.org/10.5281/zenodo.25184179) · [English](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_EN.md)） · [**技术白皮书**](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt) · [**生态矩阵：Tedcub**](https://github.com/hooosberg/tedcub) · [**Tedcub-9B**](https://github.com/hooosberg/tedcub-9b) · [**Tedcub Robot**](https://github.com/hooosberg/tedcub-robot) · [**AgentLimb**](https://github.com/hooosberg/AgentLimb) · [**NeedleVox**](https://needlevox.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme)
+[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**联合技术报告 (v3.1)**](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_CN.md)（[网页学术版](https://hooosberg.com/sop/report/?utm_source=sop_md&utm_medium=readme) · [Zenodo 报告 DOI](https://doi.org/10.5281/zenodo.25184179) · [English](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_EN.md)） · [**技术白皮书**](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt) · [**生态矩阵：Tedcub**](https://github.com/hooosberg/tedcub) · [**Tedcub-9B**](https://github.com/hooosberg/tedcub-9b) · [**Tedcub Robot**](https://github.com/hooosberg/tedcub-robot) · [**AgentLimb**](https://github.com/hooosberg/AgentLimb)
 
 ---
 
@@ -138,7 +138,7 @@ python3 -m unittest discover -s tests -v
 
 ## 理论落地实战与具身真物理实证反馈
 
-很多人会问：`SOP.md` 这套纯文本工作流契约与时间衰减长期记忆，真放到复杂真实系统里跑起来是什么效果？目前这套范式已跨越**桌面协作 OS、真物理 MuJoCo 具身机器人工作台与原生离线语音工具**三个真实项目接受压力验证：
+很多人会问：`SOP.md` 这套纯文本工作流契约与时间衰减长期记忆，真放到复杂真实系统里跑起来是什么效果？目前这套范式已跨越**桌面协作 OS、真物理 MuJoCo 具身机器人工作台与跨平台浏览器 MCP 执行桥接器**三个开源项目接受压力验证：
 
 <table>
   <tr>
@@ -159,12 +159,12 @@ python3 -m unittest discover -s tests -v
       <sub>将零训练 <code>SOP.md</code> 长期记忆落入 4 形态真物理仿真，带盲盒感知、1mm 严格物理裁判与 6 层抗记忆投毒门禁。</sub>
     </td>
     <td width="33%" align="center" valign="top">
-      <a href="https://needlevox.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme">
-        <img src="https://raw.githubusercontent.com/hooosberg/NeedleVox-App/main/assets/app-icon.png" alt="轻声说 NeedleVox 图标" width="68" height="68" />
+      <a href="https://github.com/hooosberg/AgentLimb">
+        <img src="https://raw.githubusercontent.com/hooosberg/AgentLimb/main/icons/icon128.png" alt="AgentLimb 图标" width="68" height="68" />
       </a><br />
-      <strong><a href="https://needlevox.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme">轻声说 NeedleVox</a></strong> · <a href="https://github.com/hooosberg/NeedleVox-App">GitHub</a><br />
-      <sub>4.7 MB 原生离线 Mac 语音输入工具</sub><br /><br />
-      <sub>将 <code>SOP.md</code> 的纯文本外置状态与时间衰减记忆落地到语音编程，三库明文语料 + 外部 AI 进化，常驻内存 ~20 MB。</sub>
+      <strong><a href="https://github.com/hooosberg/AgentLimb">AgentLimb</a></strong> · <a href="https://agentlimb.com/?utm_source=sop_md&utm_medium=readme">官网</a><br />
+      <sub>Chrome MV3 + 本地 MCP 浏览器桥接（MIT · 5.0★）</sub><br /><br />
+      <sub>承载 <code>SOP.md</code> 真实网页自动化步骤：复用日常登录态、多标签与多 Profile 后台并发、免弹窗静默上传及 4 层结构化故障定责。</sub>
     </td>
   </tr>
 </table>

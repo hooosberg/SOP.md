@@ -4,7 +4,7 @@
 
 **A Plain-Text Workflow Contract and Bounded Routing Specification for Multi-Step AI Agent Operations**
 
-[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Technical Report (v3.1)**](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_EN.md) ([Web Edition](https://hooosberg.com/sop/report/?utm_source=sop_md&utm_medium=readme) · [Zenodo DOI](https://doi.org/10.5281/zenodo.25184179) · [中文报告](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_CN.md)) · [**Whitepaper**](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas (`schema/`)**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Iteration & Test Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt) · [**Ecosystem: Tedcub**](https://github.com/hooosberg/tedcub) · [**Tedcub-9B**](https://github.com/hooosberg/tedcub-9b) · [**Tedcub Robot**](https://github.com/hooosberg/tedcub-robot) · [**AgentLimb**](https://github.com/hooosberg/AgentLimb) · [**NeedleVox**](https://needlevox.hooosberg.com/?utm_source=sop_md&utm_medium=readme)
+[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Technical Report (v3.1)**](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_EN.md) ([Web Edition](https://hooosberg.com/sop/report/?utm_source=sop_md&utm_medium=readme) · [Zenodo DOI](https://doi.org/10.5281/zenodo.25184179) · [中文报告](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_CN.md)) · [**Whitepaper**](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas (`schema/`)**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Iteration & Test Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt) · [**Ecosystem: Tedcub**](https://github.com/hooosberg/tedcub) · [**Tedcub-9B**](https://github.com/hooosberg/tedcub-9b) · [**Tedcub Robot**](https://github.com/hooosberg/tedcub-robot) · [**AgentLimb**](https://github.com/hooosberg/AgentLimb)
 
 ---
 
@@ -138,7 +138,7 @@ python3 -m unittest discover -s tests -v
 
 ## Real-World Implementations & Embodied Empirical Feedback
 
-To test whether plain-text workflow contracts (`*.sop.md`) and append-only time-decaying routing ledgers (`trails.log`) hold up beyond desktop scripts, the `SOP.md` paradigm has been implemented and stress-tested across **three live open-source/native systems**—spanning a desktop multi-agent OS, a real-physics MuJoCo embodied robot workbench, and a native offline voice tool:
+To test whether plain-text workflow contracts (`*.sop.md`) and append-only time-decaying routing ledgers (`trails.log`) hold up beyond desktop scripts, the `SOP.md` paradigm has been implemented and stress-tested across **three live open-source systems**—spanning a desktop multi-agent OS, a real-physics MuJoCo embodied robot workbench, and a local Chrome MV3 + MCP browser bridge:
 
 <table>
   <tr>
@@ -159,12 +159,12 @@ To test whether plain-text workflow contracts (`*.sop.md`) and append-only time-
       <sub>Applies zero-training <code>SOP.md</code> memory to 4 robot morphologies in MuJoCo 3.3+ with blind-box perception, 1mm strict verification, and 6-rule anti-poisoning governance.</sub>
     </td>
     <td width="33%" align="center" valign="top">
-      <a href="https://needlevox.hooosberg.com/?utm_source=sop_md&utm_medium=readme">
-        <img src="https://raw.githubusercontent.com/hooosberg/NeedleVox-App/main/assets/app-icon.png" alt="NeedleVox" width="68" height="68" />
+      <a href="https://github.com/hooosberg/AgentLimb">
+        <img src="https://raw.githubusercontent.com/hooosberg/AgentLimb/main/icons/icon128.png" alt="AgentLimb" width="68" height="68" />
       </a><br />
-      <strong><a href="https://needlevox.hooosberg.com/?utm_source=sop_md&utm_medium=readme">NeedleVox</a></strong> · <a href="https://github.com/hooosberg/NeedleVox-App">GitHub</a><br />
-      <sub>4.7 MB Native macOS Offline Voice Input</sub><br /><br />
-      <sub>Applies <code>SOP.md</code>'s plain-text state &amp; time-decaying memory to voice coding via a Lazy 3-Corpus ledger (<code>raw</code> / <code>negative</code> / <code>positive</code>) using ~20 MB RAM.</sub>
+      <strong><a href="https://github.com/hooosberg/AgentLimb">AgentLimb</a></strong> · <a href="https://agentlimb.com/?utm_source=sop_md&utm_medium=readme">Site</a><br />
+      <sub>Chrome MV3 + Local MCP Bridge (MIT · 5.0★ CWS)</sub><br /><br />
+      <sub>Executes <code>SOP.md</code> web workflows across logged-in background tabs &amp; profiles with silent <code>upload_file</code>, state-delta digests, and 4-layer fault attribution.</sub>
     </td>
   </tr>
 </table>
