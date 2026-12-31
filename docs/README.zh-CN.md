@@ -1,10 +1,10 @@
 # SOP.md
 
-[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![Technical Report](https://img.shields.io/badge/Technical%20Report-v3.1%20(EN%20%7C%20%E4%B8%AD%E6%96%87)-0f766e.svg)](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_CN.md) [![Report DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25184179.svg)](https://doi.org/10.5281/zenodo.25184179) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![License: MIT](https://img.shields.io/badge/License-MIT-555555.svg)](../LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-555555.svg)](../LICENSE)
 
 **面向多步 AI 智能体作业的纯文本工作流契约与有界路由规范**
 
-[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**联合技术报告 (v3.1)**](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_CN.md)（[网页学术版](https://hooosberg.com/sop/report/?utm_source=sop_md&utm_medium=readme) · [Zenodo 报告 DOI](https://doi.org/10.5281/zenodo.25184179) · [English](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_EN.md)） · [**技术白皮书**](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas (`schema/`)**](../schema/) · [**迭代与测试日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**Agent 索引 (`llms.txt`)**](../llms.txt) · [**生态矩阵：Tedcub**](https://github.com/hooosberg/tedcub) · [**Tedcub-9B**](https://github.com/hooosberg/tedcub-9b) · [**Tedcub Robot**](https://github.com/hooosberg/tedcub-robot) · [**AgentLimb**](https://github.com/hooosberg/AgentLimb)
+[**English**](../README.md) · [**简体中文**](./README.zh-CN.md) · [**完整规范 (RFC 2119)**](../SPEC.md) · [**Schemas**](../schema/) · [**联合技术报告 (v3.1)**](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_CN.md)（[网页版](https://hooosberg.com/sop/report/) · [DOI: 10.5281/zenodo.25184179](https://doi.org/10.5281/zenodo.25184179) · [English](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_EN.md)） · [**归档 DOI: 10.5281/zenodo.24857581**](https://doi.org/10.5281/zenodo.24857581) · [**SWH**](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) · [**Marketplace Action**](https://github.com/marketplace/actions/sop-md-validator-sanitizer) · [**迭代日志**](./ITERATION_LOG.md) · [**变更日志**](./CHANGELOG.md) · [**`llms.txt`**](../llms.txt) · [**安全政策**](../SECURITY.md)
 
 ---
 
@@ -133,6 +133,7 @@ python3 -m unittest discover -s tests -v
 - **提示词软引导 vs. 确定性硬门禁**：通过 `SKILL.md` + `AGENTS.md` 按需触发可让日常普通问答保持零额外开销，**但提示词引导属于非确定性软约束**；团队与生产门禁应在 **GitHub Actions**、**Git pre-commit 钩子**或客户端生命周期 Hooks 中确定性执行 `validate`、`validate-graph` 与 `sanitize`。
 - **项目阶段与受限 YAML 子集**：本项目目前是由单一作者维护的早期演进草案与单一 Python 3.9+ 标准库参考包（[`sop_md/`](../sop_md/)：`core/` 内核 + `cli.py` 与 `mcp.py` 入口）。为保持零外部依赖，CLI 内置缩进式 YAML 子集解析器（不支持完整 YAML 1.2 锚点或任意深层嵌套）；需要严格 Schema 校验时请配合 `check-jsonschema` 使用 [`schema/`](../schema/)。
 - **信任边界与 6 层抗投毒治理**：`trails.log` 假设运行于受 Git 审查的本地工作区，写入永久 `x` 硬否决须经 `human_signoff` 确认。自 `v0.3.14` 起，纯标准库模块 `sop_md/core/governance.py` 在 `trail` 与 `backprop` 写入前确定性执行 6 层抗记忆投毒校验（拦截空内容、提示词注入/绕过护栏指令、凭据与本机个人路径、未过检/安灯态的虚假 `[+]` 写入、无解法失败语义误标 `[+]` 以及静默覆写生效 `[x]` 硬抑制）；`sop-md sanitize` 定位为提交前轻量防呆检查，不能替代 `gitleaks` 或 `trufflehog`。
+- **适合谁 / 不适合谁**：适合需要跨目录、跨天或多 Agent 管理本地重复流程（发版、对账、多渠道分发等）的个人开发者或小团队。如果你只需要单仓库代码规范（直接用 `AGENTS.md` 即可）、分布式云端任务队列，或带外部消息中间件的完整 YAML 编排引擎，不需要引入本项目。欢迎在 [Discussions](https://github.com/hooosberg/SOP.md/discussions) 或 Issues 交流边界问题与实战反馈。
 
 ---
 
@@ -146,25 +147,25 @@ python3 -m unittest discover -s tests -v
       <a href="https://github.com/hooosberg/tedcub">
         <img src="https://raw.githubusercontent.com/hooosberg/tedcub/main/docs/assets/tedcub-icon.png" alt="Tedcub 图标" width="68" height="68" />
       </a><br />
-      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong> · <a href="https://tedcub.hooosberg.com/zh?utm_source=sop_md&utm_medium=readme">官网</a> · <a href="https://github.com/hooosberg/tedcub/discussions">社区讨论</a><br />
-      <sub>免费开源桌面端（macOS &amp; Windows · MIT）</sub><br /><br />
-      <sub>不想手配命令行？官方开箱内置 <code>SOP.md</code> 的本地多搭档桌面台：可视化 SOP 图谱、<code>trails.log</code> 避坑路由、88.4% KV 缓存长记忆与社区 SOP 配方共享。</sub>
+      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong> · <a href="https://github.com/hooosberg/tedcub/discussions">社区讨论</a><br />
+      <sub>开源桌面端（macOS &amp; Windows · MIT）</sub><br /><br />
+      <sub>内置 <code>SOP.md</code> 的本地多搭档桌面端：可视化 SOP 图谱、<code>trails.log</code> 避坑路由与分段纯文本记忆。</sub>
     </td>
     <td width="34%" align="center" valign="top">
       <a href="https://github.com/hooosberg/tedcub-robot">
         <img src="https://raw.githubusercontent.com/hooosberg/tedcub-robot/main/docs/assets/tedcub-robot-icon.png" alt="Tedcub Robot 图标" width="68" height="68" />
       </a><br />
-      <strong><a href="https://github.com/hooosberg/tedcub-robot">Tedcub Robot</a></strong> · <a href="https://hooosberg.com/apps/tedcub-robot/?utm_source=sop_md&utm_medium=readme">产品页</a><br />
-      <sub>真物理 MuJoCo 具身实验工作台（Apache-2.0）</sub><br /><br />
-      <sub>将零训练 <code>SOP.md</code> 长期记忆落入 4 形态真物理仿真，带盲盒感知、1mm 严格物理裁判与 6 层抗记忆投毒门禁。</sub>
+      <strong><a href="https://github.com/hooosberg/tedcub-robot">Tedcub Robot</a></strong><br />
+      <sub>MuJoCo 具身实验工作台（Apache-2.0）</sub><br /><br />
+      <sub>将零训练 <code>SOP.md</code> 长期记忆落入 4 形态仿真，带盲盒感知与 1mm 严格物理裁判。</sub>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="https://github.com/hooosberg/AgentLimb">
         <img src="https://raw.githubusercontent.com/hooosberg/AgentLimb/main/icons/icon128.png" alt="AgentLimb 图标" width="68" height="68" />
       </a><br />
-      <strong><a href="https://github.com/hooosberg/AgentLimb">AgentLimb</a></strong> · <a href="https://agentlimb.com/?utm_source=sop_md&utm_medium=readme">官网</a><br />
-      <sub>Chrome MV3 + 本地 MCP 浏览器桥接（MIT · 5.0★）</sub><br /><br />
-      <sub>承载 <code>SOP.md</code> 真实网页自动化步骤：复用日常登录态、多标签与多 Profile 后台并发、免弹窗静默上传及 4 层结构化故障定责。</sub>
+      <strong><a href="https://github.com/hooosberg/AgentLimb">AgentLimb</a></strong><br />
+      <sub>Chrome MV3 + 本地 MCP 桥接（MIT）</sub><br /><br />
+      <sub>承载 <code>SOP.md</code> 网页步骤：复用日常登录态、多标签后台操作、静默上传与增量快照。</sub>
     </td>
   </tr>
 </table>

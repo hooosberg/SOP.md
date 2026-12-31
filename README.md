@@ -1,10 +1,10 @@
 # SOP.md
 
-[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-SOP.md%20Validator-blue.svg)](https://github.com/marketplace/actions/sop-md-validator-sanitizer) [![Technical Report](https://img.shields.io/badge/Technical%20Report-v3.1%20(EN%20%7C%20%E4%B8%AD%E6%96%87)-0f766e.svg)](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_EN.md) [![Report DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25184179.svg)](https://doi.org/10.5281/zenodo.25184179) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857581.svg)](https://doi.org/10.5281/zenodo.24857581) [![SWH](https://archive.softwareheritage.org/badge/origin/https://github.com/hooosberg/SOP.md/)](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) [![License: MIT](https://img.shields.io/badge/License-MIT-555555.svg)](https://github.com/hooosberg/SOP.md/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/sop-md.svg)](https://pypi.org/project/sop-md/) [![Spec Validation CI](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml/badge.svg)](https://github.com/hooosberg/SOP.md/actions/workflows/validate.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-555555.svg)](https://github.com/hooosberg/SOP.md/blob/main/LICENSE)
 
 **A Plain-Text Workflow Contract and Bounded Routing Specification for Multi-Step AI Agent Operations**
 
-[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Technical Report (v3.1)**](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_EN.md) ([Web Edition](https://hooosberg.com/sop/report/?utm_source=sop_md&utm_medium=readme) · [Zenodo DOI](https://doi.org/10.5281/zenodo.25184179) · [中文报告](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_CN.md)) · [**Whitepaper**](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas (`schema/`)**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Iteration & Test Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**Agent Index (`llms.txt`)**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt) · [**Ecosystem: Tedcub**](https://github.com/hooosberg/tedcub) · [**Tedcub-9B**](https://github.com/hooosberg/tedcub-9b) · [**Tedcub Robot**](https://github.com/hooosberg/tedcub-robot) · [**AgentLimb**](https://github.com/hooosberg/AgentLimb)
+[**English**](https://github.com/hooosberg/SOP.md/blob/main/README.md) · [**简体中文**](https://github.com/hooosberg/SOP.md/blob/main/docs/README.zh-CN.md) · [**Specification (RFC 2119)**](https://github.com/hooosberg/SOP.md/blob/main/SPEC.md) · [**Schemas**](https://github.com/hooosberg/SOP.md/tree/main/schema) · [**Technical Report (v3.1)**](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_EN.md) ([Web](https://hooosberg.com/sop/report/) · [DOI: 10.5281/zenodo.25184179](https://doi.org/10.5281/zenodo.25184179) · [中文](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_CN.md)) · [**Archive (DOI: 10.5281/zenodo.24857581)**](https://doi.org/10.5281/zenodo.24857581) · [**SWH**](https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/hooosberg/SOP.md) · [**Marketplace Action**](https://github.com/marketplace/actions/sop-md-validator-sanitizer) · [**Iteration Log**](https://github.com/hooosberg/SOP.md/blob/main/docs/ITERATION_LOG.md) · [**Changelog**](https://github.com/hooosberg/SOP.md/blob/main/docs/CHANGELOG.md) · [**`llms.txt`**](https://github.com/hooosberg/SOP.md/blob/main/llms.txt) · [**Security**](https://github.com/hooosberg/SOP.md/blob/main/SECURITY.md)
 
 ---
 
@@ -133,6 +133,7 @@ python3 -m unittest discover -s tests -v
 - **Advisory Prompts vs. Deterministic Gates**: `SKILL.md` + `AGENTS.md` triggers keep trivial one-off prompts zero-overhead, **but prompt instructions are non-deterministic**. Enforce critical contract checks (`validate`, `validate-graph`, `sanitize`) deterministically in **GitHub Actions**, **Git pre-commit hooks**, or client lifecycle hooks (e.g., Claude Code hooks).
 - **Project Maturity & YAML Subset**: `SOP.md` is an early living specification draft by a single author with one Python 3.9+ stdlib reference package ([`sop_md/`](https://github.com/hooosberg/SOP.md/tree/main/sop_md): `core/` kernel + `cli.py` & `mcp.py` entrypoints). To keep zero external dependencies, `sop_md` uses an indentation-based YAML subset parser tailored to `SOP.md` structures; pair [`schema/`](https://github.com/hooosberg/SOP.md/tree/main/schema) with standard JSON Schema Draft 2020-12 validators (`check-jsonschema`) when full YAML/Schema conformance is needed.
 - **Trust & Hygiene Boundaries**: `trails.log` assumes a Git-reviewed local workspace; require `human_signoff` before recording `x` vetoes so untrusted external content cannot poison routing state. Since `v0.3.14`, `sop_md/core/governance.py` deterministically applies a 6-layer anti-poisoning gate on `trail` and `backprop` writes (blocking blank entries, prompt-injection/bypass payloads, credentials/local home paths, unverified `[+]` writes after failed/halted runs, failure-word misattributions, and silent `[+]` overrides of active `[x]` vetoes). `sop-md sanitize` is a lightweight pre-commit hygiene check for accidental personal paths/emails/prefixes, not a replacement for `gitleaks` or `trufflehog`.
+- **Where It Fits / Where It Doesn't**: Best suited for solo developers or small teams managing recurring local workflows across multiple folders, days, or agents (releases, reconciliations, multi-channel ops). Not a good fit if you only need single-repo coding instructions (`AGENTS.md` is enough), a distributed cloud job queue, or a full-spec YAML orchestration engine with external brokers. Feedback and edge-case reports are welcome in [Discussions](https://github.com/hooosberg/SOP.md/discussions) or Issues.
 
 ---
 
@@ -146,25 +147,25 @@ To test whether plain-text workflow contracts (`*.sop.md`) and append-only time-
       <a href="https://github.com/hooosberg/tedcub">
         <img src="https://raw.githubusercontent.com/hooosberg/tedcub/main/docs/assets/tedcub-icon.png" alt="Tedcub" width="68" height="68" />
       </a><br />
-      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong> · <a href="https://tedcub.hooosberg.com/?utm_source=sop_md&utm_medium=readme">Site</a> · <a href="https://github.com/hooosberg/tedcub/discussions">Discussions</a><br />
-      <sub>Free Local-First Desktop App (macOS &amp; Windows · MIT)</sub><br /><br />
-      <sub>Prefer a GUI over raw CLI plumbing? Official desktop reference app with <code>SOP.md</code> built in: visual SOP graph, <code>trails.log</code> routing, 88.4% KV-cache memory, and community workflow recipes.</sub>
+      <strong><a href="https://github.com/hooosberg/tedcub">Tedcub</a></strong> · <a href="https://github.com/hooosberg/tedcub/discussions">Discussions</a><br />
+      <sub>Local-First Desktop App (macOS &amp; Windows · MIT)</sub><br /><br />
+      <sub>Desktop reference client with <code>SOP.md</code> built in: visual SOP graph, <code>trails.log</code> routing, and segmented plain-text memory.</sub>
     </td>
     <td width="34%" align="center" valign="top">
       <a href="https://github.com/hooosberg/tedcub-robot">
         <img src="https://raw.githubusercontent.com/hooosberg/tedcub-robot/main/docs/assets/tedcub-robot-icon.png" alt="Tedcub Robot" width="68" height="68" />
       </a><br />
-      <strong><a href="https://github.com/hooosberg/tedcub-robot">Tedcub Robot</a></strong> · <a href="https://hooosberg.com/en/apps/tedcub-robot/?utm_source=sop_md&utm_medium=readme">Overview</a><br />
-      <sub>Real-Physics MuJoCo Embodied Workbench (Apache-2.0)</sub><br /><br />
-      <sub>Applies zero-training <code>SOP.md</code> memory to 4 robot morphologies in MuJoCo 3.3+ with blind-box perception, 1mm strict verification, and 6-rule anti-poisoning governance.</sub>
+      <strong><a href="https://github.com/hooosberg/tedcub-robot">Tedcub Robot</a></strong><br />
+      <sub>MuJoCo Embodied Workbench (Apache-2.0)</sub><br /><br />
+      <sub>Applies zero-training <code>SOP.md</code> memory to 4 robot morphologies in MuJoCo 3.3+ with blind-box perception and 1mm verification.</sub>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="https://github.com/hooosberg/AgentLimb">
         <img src="https://raw.githubusercontent.com/hooosberg/AgentLimb/main/icons/icon128.png" alt="AgentLimb" width="68" height="68" />
       </a><br />
-      <strong><a href="https://github.com/hooosberg/AgentLimb">AgentLimb</a></strong> · <a href="https://agentlimb.com/?utm_source=sop_md&utm_medium=readme">Site</a><br />
-      <sub>Chrome MV3 + Local MCP Bridge (MIT · 5.0★ CWS)</sub><br /><br />
-      <sub>Executes <code>SOP.md</code> web workflows across logged-in background tabs &amp; profiles with silent <code>upload_file</code>, state-delta digests, and 4-layer fault attribution.</sub>
+      <strong><a href="https://github.com/hooosberg/AgentLimb">AgentLimb</a></strong><br />
+      <sub>Chrome MV3 + Local MCP Bridge (MIT)</sub><br /><br />
+      <sub>Executes <code>SOP.md</code> web workflows across logged-in background tabs &amp; profiles with silent <code>upload_file</code> and state-delta digests.</sub>
     </td>
   </tr>
 </table>
@@ -198,7 +199,7 @@ Running autonomous multi-step loops under strict physical verification surfaced 
 > - **Desktop & Bounded Context Economics (`v3.1`)**: [**Co-Designing `SOP.md` and `Tedcub` (EN)**](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_EN.md) · [**Web Edition**](https://hooosberg.com/sop/report/?utm_source=sop_md&utm_medium=readme) · [**Zenodo Report DOI (`10.5281/zenodo.25184179`)**](https://doi.org/10.5281/zenodo.25184179) · [**中文完整版 (ZH)**](https://github.com/hooosberg/SOP.md/blob/main/paper/SOP_Tedcub_Technical_Report_CN.md) · [**Zero-Key Benchmarks (`paper/`)**](https://github.com/hooosberg/SOP.md/tree/main/paper)
 > - **Embodied Real-Physics Report (`v0.8.1`)**: [**Tedcub Robot Technical Report (MD)**](https://github.com/hooosberg/tedcub-robot/blob/main/docs/TECHNICAL_REPORT.md) · [**Standalone PDF**](https://github.com/hooosberg/tedcub-robot/blob/main/docs/Tedcub_Robot_Technical_Report_v0.8.1.pdf) · [**Release v0.8.1 (1080p Cold vs Warm Video)**](https://github.com/hooosberg/tedcub-robot/releases/tag/v0.8.1)
 
-For zero-API-cost local execution across `SOP.md`, `Tedcub`, and `AgentLimb`, try [**Tedcub-9B**](https://github.com/hooosberg/tedcub-9b) ([Hugging Face](https://huggingface.co/hooosberg/tedcub-9b), Apache-2.0 `Qwen3.5-9B` fine-tune · `ollama run hf.co/hooosberg/tedcub-9b:Q4_K_M`, ~5 GB VRAM at `num_ctx 16384`). For browser actions inside SOP steps, pair with [AgentLimb](https://agentlimb.com/?utm_source=sop_md&utm_medium=readme) ([GitHub](https://github.com/hooosberg/AgentLimb), MIT open-source Chrome MCP); for recording crisp Mac walkthroughs and demos, see [LeanTake](https://leantake.hooosberg.com/?utm_source=sop_md&utm_medium=readme) (4.6 MB native screen recorder). Full specification notes and field write-ups live at [hooosberg.com/sop/](https://hooosberg.com/sop/?utm_source=sop_md&utm_medium=readme).
+For local offline execution across `SOP.md`, `Tedcub`, and `AgentLimb`, see [**Tedcub-9B**](https://github.com/hooosberg/tedcub-9b) ([Hugging Face](https://huggingface.co/hooosberg/tedcub-9b), Apache-2.0 `Qwen3.5-9B` fine-tune · `ollama run hf.co/hooosberg/tedcub-9b:Q4_K_M`). For browser actions inside SOP steps, see [AgentLimb](https://github.com/hooosberg/AgentLimb) (MIT Chrome MCP). Specification notes live at [hooosberg.com/sop/](https://hooosberg.com/sop/).
 
 ---
 
