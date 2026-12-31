@@ -8,9 +8,7 @@
 
 Please do not open a public issue for undisclosed security vulnerabilities (for example, path traversal, command/hook injection in `integrations/`, or bypasses in `sop_md/core/governance.py` / `sanitize`).
 
-Report privately via:
-1. **GitHub Security Advisories** (preferred): **Security → Advisories → Report a vulnerability** on this repository.
-2. **Email**: `zikedece@proton.me` with subject `[SOP.md Security] <short summary>`.
+Report privately via **GitHub Security Advisories**: open the repository's **Security → Advisories → Report a vulnerability** page.
 
 Include the `sop-md` version, OS/Python version, minimal reproduction steps, and impact.
 
